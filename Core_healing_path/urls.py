@@ -96,4 +96,21 @@ urlpatterns = [
         views.edit_transformation,
         name="edit_transformation",
     ),
+    path("start-healing/", views.start_healing_flow, name="start_healing_flow"),
+    path("choose-stage/", views.choose_stage, name="choose_stage"),
+    path(
+        "healing-session-choice/",
+        views.healing_session_choice,
+        name="healing_session_choice",
+    ),
+    path(
+        "start-new-session/",
+        views.start_new_session,
+        name="start_new_session",
+    ),
+    path(
+        "continue-session/",
+        views.continue_session,
+        name="continue_session",
+    ),
 ]

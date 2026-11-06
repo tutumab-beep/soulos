@@ -4,79 +4,483 @@
 {% block title %}Awareness Lens - SoulOS{% endblock %}
 
 {% block content %}
-<a href="{% url 'core_healing_path:transformation_log' %}">← Back to Transformation Log</a>
+
+{% comment %}
+AWARENESS LENS
+
+Purpose:
+Discover why tension exists and what is creating it.
+
+Flow:
+Attention → Origin → Belief → Awareness → Overlooked Truth
+
+Awareness Scale:
+1 Hidden
+2 Faint
+3 Vague
+4 Emerging Awareness
+5 Noticing
+6 Recognizing
+7 Understanding
+8 Seeing Clearly
+9 Deep Insight
+10 Fully Aware
+{% endcomment %}
+
+{# BACK NAVIGATION #}
+<a href="{% url 'core_healing_path:transformation_log' %}">
+    ← Back to Transformation Log
+</a>
+
+{# PAGE INTRODUCTION #}
 <div class="card">
+
     <h1>👁️ Awareness Lens</h1>
+
+    <p>
+        Tension is a signal. Awareness helps you understand
+        why the signal exists and what it may be revealing.
+    </p>
+
 </div>
 
+{# PREVIOUS TENSION RECORD #}
 {% if tension_log %}
+
 <div class="card">
-    <h3>🔍 Trigger Record</h3>
-    <p><strong>Belief/Thought:</strong> {{ tension_log.entry }}</p>
-    <p><strong>Intensity:</strong> {{ tension_log.intensity }}/10</p>
-    <p><strong>Trigger Type:</strong> {{ tension_log.trigger }}</p>
-    <p><strong>Timestamp:</strong> {{ tension_log.created_at|date:"M d, Y H:i" }}</p>
+
+    <h3>🔍 Tension Record</h3>
+
+    <p>
+        <strong>Observation:</strong>
+        {{ tension_log.entry }}
+    </p>
+
+    <p>
+        <strong>Intensity:</strong>
+        {{ tension_log.intensity }}/10
+    </p>
+
+    <p>
+        <strong>Area:</strong>
+        {{ tension_log.get_trigger_display|default:tension_log.trigger }}
+    </p>
+
+    <p>
+        <strong>Recorded:</strong>
+        {{ tension_log.created_at|date:"M d, Y H:i" }}
+    </p>
+
 </div>
+
 {% endif %}
 
+{# AWARENESS INVESTIGATION #}
 <div class="card">
-    <h3>💡 Is this a thought or an emotion?</h3>
-    <p>Consider the belief above. Choose what best describes it.</p>
 
-    <form method="post" action="{% url 'core_healing_path:log_awareness' %}">
+    <h3>💡 Awareness Investigation</h3>
+
+    <p>
+        Move through each question slowly.
+        You do not need to force an answer.
+    </p>
+
+    <form
+        id="awarenessForm"
+        method="post"
+        action="{% url 'core_healing_path:log_awareness' %}"
+    >
+
         {% csrf_token %}
+
         {{ form.non_field_errors }}
 
+        {# CONNECT TO TENSION RECORD #}
         {% if tension_log %}
-        <input type="hidden" name="parent_log" value="{{ tension_log.id }}">
+
+        <input
+            type="hidden"
+            name="parent_log"
+            value="{{ tension_log.id }}"
+        >
+
         {% endif %}
 
+        {# REASON FOR TENSION #}
         <div class="form-group">
-            <label>Awareness Type:</label>
-            <div style="display: flex; gap: 1rem; margin-top: 0.5rem;">
-                <button type="button" class="btn btn-primary" onclick="selectAwarenessType('thought')">This is thought</button>
-                <button type="button" class="btn btn-primary" onclick="selectAwarenessType('emotion')">This is emotion</button>
+
+            <label for="whyExists">
+                Why is this tension trying to get my attention?
+            </label>
+
+            <textarea
+                id="whyExists"
+                rows="4"
+                placeholder="Describe what this tension may be communicating."
+                required
+            ></textarea>
+
+        </div>
+
+        {# ORIGIN OF TENSION #}
+        <div class="form-group">
+
+            <label for="tensionOrigin">
+                What is the origin of this tension?
+            </label>
+
+            <select id="tensionOrigin" required>
+
+                <option value="">
+                    Select an origin...
+                </option>
+
+                <optgroup label="Time and experience">
+
+                    <option value="Recent Event">
+                        Recent Event
+                    </option>
+
+                    <option value="Past Experience">
+                        Past Experience
+                    </option>
+
+                    <option value="Painful Memory">
+                        Painful Memory
+                    </option>
+
+                    <option value="Fear of the Future">
+                        Fear of the Future
+                    </option>
+
+                </optgroup>
+
+                <optgroup label="Change and uncertainty">
+
+                    <option value="Uncertainty">
+                        Uncertainty
+                    </option>
+
+                    <option value="Unexpected Change">
+                        Unexpected Change
+                    </option>
+
+                    <option value="Life Transition">
+                        Life Transition
+                    </option>
+
+                    <option value="Loss">
+                        Loss
+                    </option>
+
+                </optgroup>
+
+                <optgroup label="Relationships and connection">
+
+                    <option value="Conflict">
+                        Conflict
+                    </option>
+
+                    <option value="Rejection">
+                        Rejection
+                    </option>
+
+                    <option value="Disconnection">
+                        Disconnection
+                    </option>
+
+                    <option value="Unmet Relationship Need">
+                        Unmet Relationship Need
+                    </option>
+
+                </optgroup>
+
+                <optgroup label="Pressure and expectations">
+
+                    <option value="Pressure">
+                        Pressure
+                    </option>
+
+                    <option value="Unmet Expectation">
+                        Unmet Expectation
+                    </option>
+
+                    <option value="Responsibility">
+                        Responsibility
+                    </option>
+
+                    <option value="Comparison">
+                        Comparison
+                    </option>
+
+                    <option value="Need for Control">
+                        Need for Control
+                    </option>
+
+                </optgroup>
+
+                <optgroup label="Identity and inner experience">
+
+                    <option value="Identity">
+                        Identity
+                    </option>
+
+                    <option value="Self-Doubt">
+                        Self-Doubt
+                    </option>
+
+                    <option value="Fear">
+                        Fear
+                    </option>
+
+                    <option value="Shame or Guilt">
+                        Shame or Guilt
+                    </option>
+
+                    <option value="Purpose or Meaning">
+                        Purpose or Meaning
+                    </option>
+
+                </optgroup>
+
+                <optgroup label="Not yet clear">
+
+                    <option value="Several Things Together">
+                        Several Things Together
+                    </option>
+
+                    <option value="I Am Not Sure">
+                        I Am Not Sure
+                    </option>
+
+                    <option value="Something Else">
+                        Something Else
+                    </option>
+
+                </optgroup>
+
+            </select>
+
+        </div>
+
+        {# BELIEF INVESTIGATION #}
+        <div class="form-group">
+
+            <label for="beliefInput">
+                What am I believing about this?
+            </label>
+
+            <textarea
+                id="beliefInput"
+                rows="4"
+                placeholder="Write the belief, assumption, or meaning you have given this experience."
+                required
+            ></textarea>
+
+        </div>
+
+        {# AWARENESS SLIDER #}
+        <div class="form-group">
+
+            <label for="awarenessSlider">
+                How clearly can I see what is creating this tension?
+            </label>
+
+            <input
+                type="range"
+                id="awarenessSlider"
+                min="1"
+                max="10"
+                step="1"
+                value="5"
+                aria-describedby="awarenessWord"
+            >
+
+            <div
+                id="awarenessWord"
+                aria-live="polite"
+                style="
+                    text-align:center;
+                    font-size:1.3rem;
+                    font-weight:700;
+                    margin-top:10px;
+                "
+            >
+                Noticing
             </div>
-            {{ form.awareness_type }}
-            {{ form.awareness_type.errors }}
+
         </div>
 
+        {# OVERLOOKED TRUTH #}
         <div class="form-group">
-            <label for="id_entry">Your Reflection:</label>
-            {{ form.entry }}
-            {{ form.entry.errors }}
+
+            <label for="blindSpot">
+                What truth, possibility, or perspective might I be overlooking?
+            </label>
+
+            <textarea
+                id="blindSpot"
+                rows="4"
+                placeholder="Consider another perspective, possibility, need, or truth."
+            ></textarea>
+
         </div>
 
+        {# EMOTION FIELD KEPT FOR EXISTING FORM VALIDATION #}
         <div class="form-group">
-            <label for="id_emotion">Emotion:</label>
-            {{ form.emotion }}
-            {{ form.emotion.errors }}
-        </div>
 
-        <button type="submit" class="btn btn-primary">Save Awareness Entry</button>
+    <label for="id_emotion">
+        What emotion is most present right now?
+    </label>
+
+    <p class="form-help">
+        Choose the emotion that best matches your experience beneath the tension.
+    </p>
+
+    {{ form.emotion }}
+
+    {{ form.emotion.errors }}
+
+</div>
+
+        {# EXISTING DJANGO FIELDS USED FOR SAVING #}
+       <div style="display:none;">
+
+    {{ form.entry }}
+    {{ form.entry.errors }}
+
+</div>
+
+<div class="form-group">
+
+    <label for="{{ form.awareness_type.id_for_label }}">
+        Awareness Type
+    </label>
+
+    {{ form.awareness_type }}
+
+    {{ form.awareness_type.errors }}
+
+</div>
+
+        {# SAVE BUTTON #}
+        <button
+            type="submit"
+            class="btn btn-primary form-submit-btn"
+        >
+            Save Awareness Entry
+        </button>
+
     </form>
+
 </div>
 
+{# PREVIOUS AWARENESS ENTRIES #}
 <div class="card">
+
     <h3>Recent Awareness Entries</h3>
+
     {% for log in logs %}
-        <div class="form-group">
-            <p>{{ log.entry }}</p>
-            <p><strong>Type:</strong> <span>{{ log.awareness_type }}</span></p>
-            <p><strong>Emotion:</strong> <span>{{ log.emotion }}</span></p>
-            <small>{{ log.created_at|date:"M d, Y H:i" }}</small>
-        </div>
+
+    <div class="form-group">
+
+        <p>
+            {{ log.entry|linebreaksbr }}
+        </p>
+
+        {% if log.emotion %}
+
+        <p>
+            <strong>Emotion:</strong>
+            {{ log.emotion }}
+        </p>
+
+        {% endif %}
+
+        <small>
+            {{ log.created_at|date:"M d, Y H:i" }}
+        </small>
+
+    </div>
+
     {% empty %}
-        <p>No awareness entries yet.</p>
+
+    <p>
+        No awareness entries yet.
+        Begin by investigating the tension above.
+    </p>
+
     {% endfor %}
+
 </div>
 
+{# SLIDER AND SAVING LOGIC #}
 <script>
-function selectAwarenessType(type) {
-    const select = document.getElementById('id_awareness_type');
-    if (select) {
-        select.value = type;
+document.addEventListener("DOMContentLoaded", function () {
+
+    const form = document.getElementById("awarenessForm");
+    const slider = document.getElementById("awarenessSlider");
+    const word = document.getElementById("awarenessWord");
+    const whyExists = document.getElementById("whyExists");
+    const origin = document.getElementById("tensionOrigin");
+    const belief = document.getElementById("beliefInput");
+    const blindSpot = document.getElementById("blindSpot");
+    const entryField = document.getElementById("id_entry");
+    const awarenessType = document.getElementById("id_awareness_type");
+
+    const scale = {
+        1: "Hidden",
+        2: "Faint",
+        3: "Vague",
+        4: "Emerging Awareness",
+        5: "Noticing",
+        6: "Recognizing",
+        7: "Understanding",
+        8: "Seeing Clearly",
+        9: "Deep Insight",
+        10: "Fully Aware"
+    };
+
+    function updateAwarenessWord() {
+        word.textContent = scale[slider.value];
     }
-}
+
+    updateAwarenessWord();
+
+    slider.addEventListener("input", updateAwarenessWord);
+
+    if (awarenessType) {
+        awarenessType.value = "thought";
+    }
+
+    form.addEventListener("submit", function () {
+
+        if (!entryField) {
+            return;
+        }
+
+        const completeEntry = [
+            "WHY THIS TENSION NEEDS MY ATTENTION:",
+            whyExists.value.trim(),
+            "",
+            "ORIGIN:",
+            origin.value,
+            "",
+            "WHAT I AM BELIEVING:",
+            belief.value.trim(),
+            "",
+            "AWARENESS LEVEL:",
+            slider.value + "/10 - " + scale[slider.value],
+            "",
+            "TRUTH, POSSIBILITY, OR PERSPECTIVE I MAY BE OVERLOOKING:",
+            blindSpot.value.trim() || "Not identified yet."
+        ].join("\n");
+
+        entryField.value = completeEntry;
+
+    });
+
+});
 </script>
+
 {% endblock %}

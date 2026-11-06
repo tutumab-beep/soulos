@@ -332,6 +332,60 @@ def save_awareness_and_redirect(request):
 
 
 @login_required
+def start_healing_flow(request):
+    """Start healing flow - begins from tension observer stage."""
+    return redirect("core_healing_path:tension_observer")
+
+
+@login_required
+def choose_stage(request):
+    """Choose a specific stage directly."""
+    context = {
+        "stage_choices": STAGE_CHOICES,
+    }
+    return render(request, "core_healing_path/choose_stage.html", context)
+
+
+@login_required
+def healing_session_choice(request):
+    """Ask user if they want to start new or continue where they left off."""
+    active_journey = get_active_journey(request.user)
+    context = {
+        "active_journey": active_journey,
+    }
+    return render(request, "core_healing_path/healing_session_choice.html", context)
+
+
+@login_required
+def start_new_session(request):
+    """Start a new healing session."""
+    # Mark any existing active journeys as paused to allow starting fresh
+    TransformationJourney.objects.filter(user=request.user, status="active").update(
+        status="paused"
+    )
+    return redirect("core_healing_path:tension_observer")
+
+
+@login_required
+def continue_session(request):
+    """Continue where user left off."""
+    active_journey = get_active_journey(request.user)
+    if active_journey:
+        stage_url_map = {
+            "tension_observer": "core_healing_path:tension_observer",
+            "awareness_lens": "core_healing_path:awareness_lens",
+            "belief_anchor": "core_healing_path:belief_anchor",
+            "thought_analyzer": "core_healing_path:thought_analyzer",
+            "alignment_practice": "core_healing_path:alignment_practice",
+            "clarity_flow": "core_healing_path:clarity_flow",
+        }
+        url_name = stage_url_map.get(active_journey.current_stage)
+        if url_name:
+            return redirect(url_name)
+    return redirect("core_healing_path:tension_observer")
+
+
+@login_required
 def toggle_reminder(request):
     if request.method == "POST":
         today = date.today()

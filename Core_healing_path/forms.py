@@ -33,18 +33,41 @@ class EditableSelect(Input):
             f'{input_html}<datalist id="datalist_{name}">{options_html}</datalist>'
         )
 
-
 class TensionObserverForm(forms.ModelForm):
+
     trigger = forms.CharField(
-        label="Trigger",
+        label="What area of life is creating the tension?",
         max_length=100,
         required=False,
-        widget=EditableSelect(choices=TRIGGER_CHOICES, attrs={"class": "form-control"}),
+        widget=EditableSelect(
+            choices=TRIGGER_CHOICES,
+            attrs={
+                "class": "form-control",
+                "placeholder": "Start typing or choose an area..."
+            },
+        ),
+    )
+
+    emotion = forms.ChoiceField(
+        label="What emotion is most present right now?",
+        choices=EMOTION_CHOICES,
+        required=False,
+        widget=forms.Select(
+            attrs={"class": "form-control"}
+        ),
     )
 
     class Meta:
         model = HealingLog
-        fields = ["stage", "entry", "intensity", "trigger"]
+
+        fields = [
+            "stage",
+            "entry",
+            "intensity",
+            "trigger",
+            "emotion",
+        ]
+
         widgets = {
             "stage": forms.HiddenInput(),
             "entry": forms.Textarea(
@@ -66,12 +89,20 @@ class TensionObserverForm(forms.ModelForm):
 
 
 class AwarenessLensForm(forms.ModelForm):
-    emotion = forms.CharField(
-        label="Emotion",
-        max_length=100,
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["entry"].required = False
+
+    emotion = forms.ChoiceField(
+        label="What emotion is most present right now?",
+        choices=EMOTION_CHOICES,
         required=False,
-        widget=EditableSelect(choices=EMOTION_CHOICES, attrs={"class": "form-control"}),
+        widget=forms.Select(
+            attrs={"class": "form-control"}
+        ),
     )
+
     awareness_type = forms.ChoiceField(
         label="Awareness Type",
         choices=[
@@ -80,12 +111,21 @@ class AwarenessLensForm(forms.ModelForm):
             ("emotion", "This is emotion"),
         ],
         required=True,
-        widget=forms.Select(attrs={"class": "form-control"}),
+        widget=forms.Select(
+            attrs={"class": "form-control"}
+        ),
     )
 
     class Meta:
         model = HealingLog
-        fields = ["stage", "entry", "emotion", "awareness_type"]
+
+        fields = [
+            "stage",
+            "entry",
+            "emotion",
+            "awareness_type",
+        ]
+
         widgets = {
             "stage": forms.HiddenInput(),
             "entry": forms.Textarea(
@@ -96,8 +136,6 @@ class AwarenessLensForm(forms.ModelForm):
                 }
             ),
         }
-
-
 class BeliefAnchorForm(forms.ModelForm):
     limiting_belief = forms.CharField(
         label="Limiting Belief",

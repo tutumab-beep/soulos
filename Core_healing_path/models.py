@@ -29,23 +29,89 @@ STAGE_CHOICES = [
 TRANSFORMATION_ORDER = [s[0] for s in STAGE_CHOICES]
 
 TRIGGER_CHOICES = [
-    ("", "Select a trigger..."),
-    ("work", "Work"),
+    ("", "Select an area of tension..."),
+
+    # Body
+    ("body", "Body & Physical Wellbeing"),
+
+    # Mind
+    ("thoughts", "Thoughts & Mental Activity"),
+    ("self_doubt", "Self-Doubt"),
+    ("fear", "Fear & Anxiety"),
+    ("uncertainty", "Uncertainty"),
+
+    # Emotions
+    ("anger", "Anger"),
+    ("sadness", "Sadness"),
+    ("loneliness", "Loneliness"),
+    ("frustration", "Frustration"),
+    ("shame", "Shame"),
+    ("guilt", "Guilt"),
+
+    # Relationships
     ("family", "Family"),
-    ("health", "Health"),
-    ("finances", "Finances"),
-    ("self-doubt", "Self-Doubt"),
-    ("relationships", "Relationships"),
+    ("relationship", "Romantic Relationship"),
+    ("friendship", "Friendship"),
+    ("social", "Social Interaction"),
+
+    # Life
+    ("work", "Work & Career"),
+    ("finances", "Money & Finances"),
+    ("responsibility", "Responsibilities"),
+    ("time", "Time Pressure"),
+
+    # Meaning
+    ("purpose", "Purpose & Meaning"),
+    ("identity", "Identity"),
+    ("growth", "Personal Growth"),
+    ("future", "Future Concerns"),
+
+    # Change
+    ("loss", "Loss"),
+    ("transition", "Life Transition"),
+    ("unknown", "Something I Can't Explain"),
 ]
 
 EMOTION_CHOICES = [
     ("", "Select an emotion..."),
+
+    # Fear Family
     ("fear", "Fear"),
-    ("anger", "Anger"),
-    ("joy", "Joy"),
-    ("sadness", "Sadness"),
-    ("calm", "Calm"),
     ("anxiety", "Anxiety"),
+    ("worry", "Worry"),
+    ("overwhelm", "Overwhelm"),
+
+    # Sadness Family
+    ("sadness", "Sadness"),
+    ("grief", "Grief"),
+    ("disappointment", "Disappointment"),
+    ("loneliness", "Loneliness"),
+
+    # Anger Family
+    ("anger", "Anger"),
+    ("frustration", "Frustration"),
+    ("resentment", "Resentment"),
+
+    # Self Relationship
+    ("shame", "Shame"),
+    ("guilt", "Guilt"),
+    ("self_doubt", "Self-Doubt"),
+
+    # Awareness & Energy
+    ("confusion", "Confusion"),
+    ("numbness", "Numbness"),
+
+    # Positive States
+    ("hope", "Hope"),
+    ("relief", "Relief"),
+    ("peace", "Peace"),
+    ("clarity", "Clarity"),
+    ("joy", "Joy"),
+    ("calm", "Calm"),
+
+    # Other
+    ("mixed", "Mixed Emotions"),
+    ("not_sure", "Not Sure"),
 ]
 
 LIMITING_BELIEF_CHOICES = [

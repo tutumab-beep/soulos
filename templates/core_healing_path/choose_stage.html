@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Choose Stage - Core Healing Path{% endblock %}
+{% block content %}
+<div class="card">
+    <h1>Choose the stage you want directly</h1>
+    <p>Select a specific stage to work on.</p>
+    
+    <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1.5rem;">
+        {% for stage_key, stage_name in stage_choices %}
+        <a href="{% url 'core_healing_path:'|add:stage_key %}" class="btn btn-primary">{{ stage_name }}</a>
+        {% endfor %}
+    </div>
+    
+    <div style="margin-top: 2rem;">
+        <a href="{% url 'core_healing_path:dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+</div>
+{% endblock %}

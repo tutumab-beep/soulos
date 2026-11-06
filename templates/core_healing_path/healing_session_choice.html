@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Healing Session - Core Healing Path{% endblock %}
+{% block content %}
+<div class="card">
+    <h1>Healing Session Options</h1>
+    <p>Would you like to start a new healing session or continue where you left off?</p>
+    
+    <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1.5rem;">
+        <a href="{% url 'core_healing_path:start_new_session' %}" class="btn btn-primary">Start New Session</a>
+        {% if active_journey %}
+        <a href="{% url 'core_healing_path:continue_session' %}" class="btn btn-secondary">Continue Where You Left Off ({{ active_journey.get_current_stage_display }})</a>
+        {% else %}
+        <a href="{% url 'core_healing_path:continue_session' %}" class="btn btn-secondary">Continue Where You Left Off</a>
+        {% endif %}
+    </div>
+    
+    <div style="margin-top: 2rem;">
+        <a href="{% url 'core_healing_path:dashboard' %}" class="btn btn-outline">Back to Dashboard</a>
+    </div>
+</div>
+{% endblock %}

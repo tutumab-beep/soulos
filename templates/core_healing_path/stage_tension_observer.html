@@ -1,54 +1,183 @@
 {% extends "base.html" %}
 {% load static %}
 
+{#
+TENSION OBSERVER
+
+Purpose:
+Help users observe tension before reacting.
+
+Awareness Scale:
+1 = Whispering
+2 = Stirring
+3 = Emerging
+4 = Present
+5 = Strong
+6 = Pressing
+7 = Consuming
+8 = Dominating
+9 = Overwhelming
+10 = Total
+#}
+
 {% block title %}Tension Observer - SoulOS{% endblock %}
 
 {% block content %}
-<a href="{% url 'core_healing_path:transformation_log' %}">← Back to Transformation Log</a>
+
+{# BACK BUTTON #}
+<a href="{% url 'core_healing_path:transformation_log' %}">
+    ← Back to Transformation Log
+</a>
+
+{# INTRODUCTION #}
 <div class="card">
+
     <h1>🔍 Tension Observer</h1>
+
+    <p>
+        Every tension carries information.
+        Pause and notice what this experience is asking you to become aware of.
+    </p>
+
 </div>
 
+{# HEALING PROMPT #}
 <div class="card">
+
     <h3>💡 Healing Prompt</h3>
-    <p>{{ healing_prompt }}</p>
-</div>
 
-<div class="card">
+    <p>
+        What is this tension asking you to notice?
+    </p>
+
     <form method="post" action="{% url 'core_healing_path:log_tension' %}">
+
         {% csrf_token %}
+
         {{ form.non_field_errors }}
+
+        {# OBSERVATION FIELD #}
         <div class="form-group">
-            <label for="id_entry">Your Observation:</label>
+
+            <label for="id_entry">
+                What do you notice right now?
+            </label>
+
             {{ form.entry }}
+
             {{ form.entry.errors }}
+
         </div>
+
+        {# INTENSITY SLIDER #}
         <div class="form-group">
-            <label>Intensity: <span id="intensityValue">{{ form.intensity.value|default:"5" }}</span>/10</label>
-            {{ form.intensity }}
+
+            <label>
+                Intensity
+            </label>
+
+            <input
+                type="range"
+                id="intensitySlider"
+                name="intensity"
+                min="1"
+                max="10"
+                value="{{ form.intensity.value|default:'5' }}"
+            >
+
+            <div id="intensityWord">
+                Strong
+            </div>
+
             {{ form.intensity.errors }}
+
         </div>
+
+        {# BODY LOCATION #}
         <div class="form-group">
-            <label for="id_trigger">Trigger:</label>
+            <label for="id_trigger">
+              Which area of life is most connected to this tension?
+            </label>
+
             {{ form.trigger }}
+
             {{ form.trigger.errors }}
+
         </div>
-        <button type="submit" class="btn btn-primary form-submit-btn">Log Tension & Continue to Awareness Lens →</button>
+
+        {# SAVE BUTTON #}
+        <button
+            type="submit"
+            class="btn btn-primary form-submit-btn">
+
+            Save & Continue →
+
+        </button>
+
     </form>
+
 </div>
 
+{# PREVIOUS OBSERVATIONS #}
 <div class="card">
+
     <h3>Recent Observations</h3>
+
     {% for log in logs %}
+
         <div class="form-group">
+
             <p>{{ log.entry }}</p>
-            <p><strong>Intensity:</strong> <span>{{ log.intensity }}/10</span></p>
-            <p><strong>Trigger:</strong> <span>{{ log.get_trigger_display }}</span></p>
-            <small>{{ log.created_at|date:"M d, Y H:i" }}</small>
-            <a href="{% url 'core_healing_path:edit_tension' log.id %}">Edit</a>
+
+            <p>
+                <strong>Intensity:</strong>
+                {{ log.intensity }}/10
+            </p>
+
+            <small>
+                {{ log.created_at|date:"M d, Y H:i" }}
+            </small>
+
         </div>
+
     {% empty %}
-        <p>No observations yet. Start by logging your first entry above.</p>
+
+        <p>
+            No observations yet.
+            Start with what you notice right now.
+        </p>
+
     {% endfor %}
+
 </div>
+
+{# SLIDER SCRIPT #}
+<script>
+
+const slider = document.getElementById("intensitySlider");
+const word = document.getElementById("intensityWord");
+
+const scale = {
+    1: "Whispering",
+    2: "Stirring",
+    3: "Emerging",
+    4: "Present",
+    5: "Strong",
+    6: "Pressing",
+    7: "Consuming",
+    8: "Dominating",
+    9: "Overwhelming",
+    10: "Total"
+};
+
+function updateWord() {
+    word.textContent = scale[slider.value];
+}
+
+updateWord();
+
+slider.addEventListener("input", updateWord);
+
+</script>
+
 {% endblock %}

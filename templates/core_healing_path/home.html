@@ -8,11 +8,15 @@
 <div class="app-card app-6">
     <h1>Core Healing Path</h1>
 
-    <p>Your journey to healing and transformation starts here.</p>
-
+   {% if active_journey %}
+    <a class="btn" href="{% url active_stage_url %}">
+        Continue Journey
+    </a>
+{% else %}
     <a class="btn" href="{% url 'core_healing_path:tension_observer' %}">
         Start Healing
     </a>
+{% endif %}
 
     <br><br>
 

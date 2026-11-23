@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Active Anticipations - Soul Anticipate - SoulOS{% endblock %}
+
+{% block content %}
+<div class="active-anticipations-page">
+    <header class="page-header">
+        <h1>⏳ Active Anticipations</h1>
+        <p class="page-description">Anticipations waiting for their reminder to arrive.</p>
+        <a href="{% url 'soul_anticipate:dashboard' %}" class="btn btn-sm btn-outline">← Back to Dashboard</a>
+    </header>
+
+    {% if anticipations %}
+    <div class="anticipations-list">
+        {% for anticipation in anticipations %}
+        <div class="anticipation-card card">
+            <div class="anticipation-header">
+                <h3>{{ anticipation.title }}</h3>
+                <span class="status-badge status-waiting">Waiting</span>
+            </div>
+
+            <div class="anticipation-body">
+                <p><strong>Planned Action:</strong> {{ anticipation.planned_action }}</p>
+
+                <div class="prediction-item">
+                    <span class="prediction-label">Predicted Obstacle:</span>
+                    <span class="prediction-value">{{ anticipation.get_predicted_obstacle_display|default:anticipation.predicted_obstacle }}</span>
+                </div>
+
+                <div class="prediction-item">
+                    <span class="prediction-label">Predicted Thought:</span>
+                    <span class="prediction-value">"{{ anticipation.predicted_thought }}"</span>
+                </div>
+
+                <div class="prediction-item">
+                    <span class="prediction-label">Predicted Emotion:</span>
+                    <span class="prediction-value">{{ anticipation.get_predicted_emotion_display|default:anticipation.predicted_emotion }}</span>
+                </div>
+
+                <div class="prediction-item">
+                    <span class="prediction-label">Planned Response:</span>
+                    <span class="prediction-value">{{ anticipation.planned_response }}</span>
+                </div>
+
+                <div class="reminder-item">
+                    <span class="prediction-label">Reminder:</span>
+                    <span class="prediction-value">{{ anticipation.reminder_date|date:"M d, Y \a\t H:i" }}</span>
+                </div>
+            </div>
+
+            <div class="anticipation-footer">
+                <a href="{% url 'soul_anticipate:reality_check' anticipation.id %}" class="btn btn-primary btn-sm">Review Now</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <p>No active anticipations yet.</p>
+        <a href="{% url 'soul_anticipate:anticipation_create' %}" class="btn btn-primary">Create Anticipation</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

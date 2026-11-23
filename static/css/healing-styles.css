@@ -7,17 +7,19 @@
 /* ── Design tokens ─────────────────────────────────────────────── */
 :root {
   /* Brand & surfaces */
-  --color-primary: #2563eb;
-  --color-primary-hover: #1d4ed8;
-  --color-primary-active: #1e40af;
-  --color-primary-soft: rgba(37, 99, 235, 0.10);
-  --color-primary-contrast: #ffffff;
+  --color-primary: #5b6cff;
+  --color-primary-hover: #4b5df2;
+  --color-primary-active: #3c4ed9;
+  --color-primary-soft: rgba(91,108,255,.12);
 
-  --color-bg: #f5f7fb;
+  --color-bg: #eaf2ff;
   --color-surface: #ffffff;
-  --color-surface-muted: #f8fafc;
-  --color-border: #e5eaf3;
-  --color-border-strong: #d4dceb;
+  --color-surface-muted: #f5f8fe;
+
+  --color-border: #d7e3f7;
+  --color-border-strong: #a8b4d8;
+
+  --color-primary-contrast: #ffffff;
 
   /* Text */
   --color-text: #0f172a;
@@ -401,9 +403,30 @@ ul, ol { padding-left: 1.25rem; }
 .sn-highlight-box { background: var(--color-surface-muted); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); }
 .sn-highlight-label { font-size: var(--text-xs); font-weight: 600; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
 
+/* ── Stage Header ──────────────────────────────────────────────── */
+.stage-header {
+    padding-bottom: var(--space-3);
+    border-bottom: none;
+}
+
+.stage-number {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--color-primary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: var(--space-1);
+}
+
+.stage-guidance {
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+    margin-top: var(--space-1);
+    font-style: italic;
+}
+
 /* ── Footer ────────────────────────────────────────────────────── */
 footer {
-  margin-top: auto;
   border-top: 1px solid var(--color-border);
   background: var(--color-surface);
 }

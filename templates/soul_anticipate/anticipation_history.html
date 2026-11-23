@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Anticipation History - Soul Anticipate - SoulOS{% endblock %}
+
+{% block content %}
+<div class="anticipation-history-page">
+    <header class="page-header">
+        <h1>📜 Anticipation History</h1>
+        <p class="page-description">Timeline of your predictions and reality checks.</p>
+        <a href="{% url 'soul_anticipate:dashboard' %}" class="btn btn-sm btn-outline">← Back to Dashboard</a>
+    </header>
+
+    {% if reality_checks %}
+    <div class="history-timeline">
+        {% for check in reality_checks %}
+        <div class="history-card card">
+            <div class="history-header">
+                <h3>{{ check.anticipation.title }}</h3>
+                <span class="history-date">{{ check.reviewed_at|date:"M d, Y" }}</span>
+            </div>
+
+            <div class="history-body">
+                <div class="comparison-row">
+                    <span class="label">Predicted Thought:</span>
+                    <span class="value">"{{ check.anticipation.predicted_thought }}"</span>
+                </div>
+                <div class="comparison-row">
+                    <span class="label">Outcome:</span>
+                    <span class="value outcome-{{ check.outcome }}">{{ check.get_outcome_display }}</span>
+                </div>
+                <div class="comparison-row">
+                    <span class="label">Actually Happened:</span>
+                    <span class="value">{{ check.actual_result }}</span>
+                </div>
+                {% if check.surprise %}
+                <div class="comparison-row">
+                    <span class="label">Surprised By:</span>
+                    <span class="value">{{ check.surprise }}</span>
+                </div>
+                {% endif %}
+                {% if check.learning %}
+                <div class="comparison-row">
+                    <span class="label">Learned:</span>
+                    <span class="value">{{ check.learning }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <p>No reviewed anticipations yet.</p>
+        <a href="{% url 'soul_anticipate:anticipation_active' %}" class="btn btn-primary">View Active Anticipations</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -5,7 +5,7 @@
 <div class="card">
     <h1>Core Healing Path</h1>
     <p>Your journey to healing and transformation starts here.</p>
-    
+
     <div style="margin: 1.5rem 0;">
         <h3>Choose step to access and start healing</h3>
         <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1rem;">
@@ -13,12 +13,28 @@
             <a href="{% url 'core_healing_path:choose_stage' %}" class="btn btn-secondary">Choose the stage you want directly</a>
         </div>
     </div>
-    
+
     <div style="margin: 1.5rem 0; padding-top: 1.5rem; border-top: 1px solid var(--border-color, #e5e7eb);">
         <h3>Session Options</h3>
         <div style="margin-top: 1rem;">
             <a href="{% url 'core_healing_path:healing_session_choice' %}" class="btn btn-outline">Start New or Continue Where You Left Off</a>
         </div>
+    </div>
+
+    <div style="margin: 2rem 0; padding-top: 2rem; border-top: 1px solid var(--border-color, #e5e7eb);">
+        <h3>Journey Overview</h3>
+        <div style="margin-top: 1rem; line-height: 2;">
+            <p><strong>Tension Observer</strong><br><span style="color: var(--color-text-muted);">→ Notice tension</span></p>
+            <p><strong>Awareness Lens</strong><br><span style="color: var(--color-text-muted);">→ Observe clearly</span></p>
+            <p><strong>Belief Anchor</strong><br><span style="color: var(--color-text-muted);">→ Discover meaning</span></p>
+            <p><strong>Thought Analyzer</strong><br><span style="color: var(--color-text-muted);">→ Observe mental patterns</span></p>
+            <p><strong>Alignment Practice</strong><br><span style="color: var(--color-text-muted);">→ Choose aligned action</span></p>
+            <p><strong>Clarity Flow</strong><br><span style="color: var(--color-text-muted);">→ Capture understanding</span></p>
+        </div>
+        <p style="margin-top: 1rem; font-size: var(--text-sm); color: var(--color-text-secondary);">
+            The purpose of this journey is not to eliminate discomfort.<br>
+            The purpose is to understand your experience so clearly that you are no longer controlled by it.
+        </p>
     </div>
 </div>
 {% endblock %}

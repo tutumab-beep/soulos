@@ -30,16 +30,13 @@ TRANSFORMATION_ORDER = [s[0] for s in STAGE_CHOICES]
 
 TRIGGER_CHOICES = [
     ("", "Select an area of tension..."),
-
     # Body
     ("body", "Body & Physical Wellbeing"),
-
     # Mind
     ("thoughts", "Thoughts & Mental Activity"),
     ("self_doubt", "Self-Doubt"),
     ("fear", "Fear & Anxiety"),
     ("uncertainty", "Uncertainty"),
-
     # Emotions
     ("anger", "Anger"),
     ("sadness", "Sadness"),
@@ -47,25 +44,21 @@ TRIGGER_CHOICES = [
     ("frustration", "Frustration"),
     ("shame", "Shame"),
     ("guilt", "Guilt"),
-
     # Relationships
     ("family", "Family"),
     ("relationship", "Romantic Relationship"),
     ("friendship", "Friendship"),
     ("social", "Social Interaction"),
-
     # Life
     ("work", "Work & Career"),
     ("finances", "Money & Finances"),
     ("responsibility", "Responsibilities"),
     ("time", "Time Pressure"),
-
     # Meaning
     ("purpose", "Purpose & Meaning"),
     ("identity", "Identity"),
     ("growth", "Personal Growth"),
     ("future", "Future Concerns"),
-
     # Change
     ("loss", "Loss"),
     ("transition", "Life Transition"),
@@ -74,33 +67,27 @@ TRIGGER_CHOICES = [
 
 EMOTION_CHOICES = [
     ("", "Select an emotion..."),
-
     # Fear Family
     ("fear", "Fear"),
     ("anxiety", "Anxiety"),
     ("worry", "Worry"),
     ("overwhelm", "Overwhelm"),
-
     # Sadness Family
     ("sadness", "Sadness"),
     ("grief", "Grief"),
     ("disappointment", "Disappointment"),
     ("loneliness", "Loneliness"),
-
     # Anger Family
     ("anger", "Anger"),
     ("frustration", "Frustration"),
     ("resentment", "Resentment"),
-
     # Self Relationship
     ("shame", "Shame"),
     ("guilt", "Guilt"),
     ("self_doubt", "Self-Doubt"),
-
     # Awareness & Energy
     ("confusion", "Confusion"),
     ("numbness", "Numbness"),
-
     # Positive States
     ("hope", "Hope"),
     ("relief", "Relief"),
@@ -108,7 +95,6 @@ EMOTION_CHOICES = [
     ("clarity", "Clarity"),
     ("joy", "Joy"),
     ("calm", "Calm"),
-
     # Other
     ("mixed", "Mixed Emotions"),
     ("not_sure", "Not Sure"),
@@ -189,7 +175,6 @@ class HealingLog(models.Model):
     limiting_belief = models.CharField(max_length=255, blank=True)
     custom_affirmation = models.CharField(max_length=255, blank=True)
     reframe = models.CharField(max_length=255, blank=True)
-    coping_strategy = models.CharField(max_length=100, blank=True)
     ritual = models.CharField(max_length=100, blank=True)
     gratitude_notes = models.TextField(blank=True)
     insight_type = models.CharField(max_length=100, blank=True)
@@ -202,6 +187,31 @@ class HealingLog(models.Model):
         blank=True,
         related_name="awareness_entries",
     )
+
+    # Stage 1 - Tension Observer
+    body_location = models.CharField(max_length=100, blank=True)
+    observation_response = models.TextField(blank=True)
+
+    # Stage 4 - Thought Analyzer
+    thought_pattern_type = models.CharField(max_length=100, blank=True)
+    thought_value = models.CharField(max_length=100, blank=True)
+
+    # Stage 5 - Alignment Practice
+    alignment_action = models.CharField(max_length=255, blank=True)
+    stop_action = models.CharField(max_length=255, blank=True)
+    continue_action = models.CharField(max_length=255, blank=True)
+    awareness_practice = models.CharField(max_length=255, blank=True)
+    challenge_situation = models.CharField(max_length=255, blank=True)
+    response_plan = models.CharField(max_length=255, blank=True)
+
+    # Stage 6 - Clarity Flow
+    understanding = models.TextField(blank=True)
+    surprise = models.TextField(blank=True)
+    perspective_shift = models.TextField(blank=True)
+    illusion_released = models.TextField(blank=True)
+    clarity_statement = models.TextField(blank=True)
+    remember_later = models.TextField(blank=True)
+    gratitude = models.TextField(blank=True)
 
     created_at = models.DateTimeField(default=timezone.now)
 

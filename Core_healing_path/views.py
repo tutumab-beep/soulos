@@ -109,12 +109,58 @@ STAGE_URL_MAP = {
 }
 
 HEALING_PROMPTS = {
-    "tension_observer": "What triggered this tension? Where do you feel it in your body?",
-    "awareness_lens": "Is this a thought or an emotion? What evidence supports or contradicts it?",
-    "belief_anchor": "What positive belief can replace this thought? Who supports this belief?",
-    "thought_analyzer": "What patterns do you notice? How intense is this thought on a scale of 1-10?",
-    "alignment_practice": "What are you grateful for today? What ritual can bring you peace?",
-    "clarity_flow": "What insight have you gained? How does this change your perspective?",
+    "tension_observer": "What tension is present right now? Pause. Observe before explaining. Notice what is present without trying to fix it.",
+    "awareness_lens": "What do you notice right now? What thoughts are appearing? What emotions are present? What seems urgent? What are you trying to avoid? What are you trying to control? Can you observe this experience without changing it?",
+    "belief_anchor": "What belief might be connected to this experience? What assumption are you making? Where did this belief come from? How has this belief influenced your decisions? Does this belief still serve you? What might change if you questioned this belief?",
+    "thought_analyzer": "What thought keeps repeating? How strong does this thought feel? What emotion strengthens this thought? What evidence seems to support this thought? What evidence challenges this thought? What happens if you do not follow this thought? What is the thought trying to make you do? What would happen if this thought was allowed to exist without action?",
+    "alignment_practice": "What understanding emerged during this session? What action is aligned with that understanding? What action will you stop doing? What action will you continue doing? What awareness will you return to today? What situation may challenge this understanding? How will you respond when that situation appears?",
+    "clarity_flow": "What understanding emerged? What surprised you? What changed in how you see this situation? What illusion lost power today? What became clearer? What will you remember from this session?",
+}
+
+STAGE_GUIDANCE = {
+    "tension_observer": "Observe before explaining.",
+    "awareness_lens": "Awareness begins when observation replaces reaction.",
+    "belief_anchor": "Before changing a belief, understand it.",
+    "thought_analyzer": "Not every thought needs to be followed.",
+    "alignment_practice": "You can act even when tension is present.",
+    "clarity_flow": "Clarity emerges from understanding.",
+}
+
+STAGE_INTRODUCTIONS = {
+    "tension_observer": "Every tension carries information. Pause before trying to solve it. Observe the experience before turning it into a story.",
+    "awareness_lens": "Tension is a signal. Awareness helps you observe the signal before interpreting it.",
+    "belief_anchor": "Beliefs influence how experiences are interpreted. Before changing a belief, understand it.",
+    "thought_analyzer": "Thoughts often grow around tension. Not every thought reflects reality. Observe the thought before following it.",
+    "alignment_practice": "Alignment means acting from understanding rather than reaction.",
+    "clarity_flow": "Clarity appears when understanding becomes visible.",
+}
+
+TRANSITION_CARDS = {
+    "tension_observer": {
+        "title": "Tension Observer Complete",
+        "message": "You have noticed the tension. Now explore what is happening without judgment.",
+        "next_stage": "Awareness Lens",
+    },
+    "awareness_lens": {
+        "title": "Awareness Lens Complete",
+        "message": "You have observed the experience clearly. Now discover the beliefs that shape it.",
+        "next_stage": "Belief Anchor",
+    },
+    "belief_anchor": {
+        "title": "Belief Anchor Complete",
+        "message": "You have discovered your beliefs. Now observe the thoughts that grow around them.",
+        "next_stage": "Thought Analyzer",
+    },
+    "thought_analyzer": {
+        "title": "Thought Analyzer Complete",
+        "message": "You have observed your thought patterns. Now translate understanding into aligned action.",
+        "next_stage": "Alignment Practice",
+    },
+    "alignment_practice": {
+        "title": "Alignment Practice Complete",
+        "message": "You have chosen aligned action. Now capture the clarity that has emerged.",
+        "next_stage": "Clarity Flow",
+    },
 }
 
 
@@ -255,6 +301,9 @@ def stage_view(request, stage_key):
         "stage_key": stage_key,
         "stage_name": stage_name,
         "healing_prompt": HEALING_PROMPTS.get(stage_key, ""),
+        "stage_guidance": STAGE_GUIDANCE.get(stage_key, ""),
+        "stage_introduction": STAGE_INTRODUCTIONS.get(stage_key, ""),
+        "transition_card": TRANSITION_CARDS.get(stage_key),
         "form": form,
         "logs": logs,
         "suggestion": suggestion,
@@ -452,6 +501,8 @@ def log_tension(request):
             entry=request.POST.get("tension_text", ""),
             intensity=request.POST.get("intensity", 5),
             trigger=request.POST.get("trigger", ""),
+            body_location=request.POST.get("body_location", ""),
+            observation_response=request.POST.get("observation_response", ""),
         )
         transformation, _ = Transformation.objects.get_or_create(
             user=request.user, status="active"
@@ -512,7 +563,8 @@ def log_thought(request):
             stage="thought_analyzer",
             entry=request.POST.get("thought", ""),
             intensity=request.POST.get("intensity", 5),
-            coping_strategy=request.POST.get("coping_strategy", ""),
+            thought_pattern_type=request.POST.get("thought_pattern_type", ""),
+            thought_value=request.POST.get("thought_value", ""),
         )
         transformation = Transformation.objects.filter(
             user=request.user, status="active"
@@ -530,8 +582,13 @@ def log_alignment_practice(request):
         log = HealingLog.objects.create(
             user=request.user,
             stage="alignment_practice",
-            entry=request.POST.get("reflection", ""),
-            ritual=request.POST.get("ritual", ""),
+            entry=request.POST.get("understanding", ""),
+            alignment_action=request.POST.get("alignment_action", ""),
+            stop_action=request.POST.get("stop_action", ""),
+            continue_action=request.POST.get("continue_action", ""),
+            awareness_practice=request.POST.get("awareness_practice", ""),
+            challenge_situation=request.POST.get("challenge_situation", ""),
+            response_plan=request.POST.get("response_plan", ""),
         )
         transformation = Transformation.objects.filter(
             user=request.user, status="active"
@@ -549,8 +606,14 @@ def log_celebration(request):
         log = HealingLog.objects.create(
             user=request.user,
             stage="clarity_flow",
-            entry=request.POST.get("joy", ""),
-            clarity_notes=request.POST.get("gratitude", ""),
+            entry=request.POST.get("understanding", ""),
+            understanding=request.POST.get("understanding", ""),
+            surprise=request.POST.get("surprise", ""),
+            perspective_shift=request.POST.get("perspective_shift", ""),
+            illusion_released=request.POST.get("illusion_released", ""),
+            clarity_statement=request.POST.get("clarity_statement", ""),
+            remember_later=request.POST.get("remember_later", ""),
+            gratitude=request.POST.get("gratitude", ""),
         )
         transformation = Transformation.objects.filter(
             user=request.user, status="active"

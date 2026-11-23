@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Create Anticipation - Soul Anticipate - SoulOS{% endblock %}
+
+{% block content %}
+<div class="create-anticipation-page">
+    <header class="page-header">
+        <h1>🔮 Create Anticipation</h1>
+        <p class="page-description">Predict yourself before the moment arrives.</p>
+        <a href="{% url 'soul_anticipate:dashboard' %}" class="btn btn-sm btn-outline">← Back to Dashboard</a>
+    </header>
+
+    <div class="card">
+        <h2>Anticipate Your Future Self</h2>
+        <p>
+            Soul Anticipate is not about predicting the world.
+            It is about anticipating your future thoughts,
+            emotions, distractions, and obstacles before they arrive.
+        </p>
+
+        <form method="POST" class="anticipation-form">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label for="title">Title <span class="required">*</span></label>
+                <input
+                    type="text"
+                    id="title"
+                    name="title"
+                    required
+                    maxlength="200"
+                    placeholder="e.g. CV Learning, SoulOS Deployment, Relationship Conversation, Exercise"
+                >
+                <small class="form-help">What are you planning to do?</small>
+            </div>
+
+            <div class="form-group">
+                <label for="planned_action">What are you planning to do? <span class="required">*</span></label>
+                <textarea id="planned_action" name="planned_action" required rows="4" placeholder="Describe your planned action..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="predicted_obstacle">What obstacle is most likely to appear? <span class="required">*</span></label>
+                <select id="predicted_obstacle" name="predicted_obstacle" required>
+                    <option value="">Select an obstacle...</option>
+                    {% for value, label in obstacle_choices %}
+                    <option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="predicted_thought">What thought will probably appear?</label>
+                <textarea id="predicted_thought" name="predicted_thought" rows="3" placeholder="e.g. 'I'll do it later.', 'I need more information.', 'I'm not ready.'"></textarea>
+                <small class="form-help">What thought might show up when the obstacle appears?</small>
+            </div>
+
+            <div class="form-group">
+                <label for="predicted_emotion">What emotion will probably appear? <span class="required">*</span></label>
+                <select id="predicted_emotion" name="predicted_emotion" required>
+                    <option value="">Select an emotion...</option>
+                    {% for value, label in emotion_choices %}
+                    <option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="planned_response">What will you do when it happens?</label>
+                <textarea id="planned_response" name="planned_response" rows="3" placeholder="e.g. Start for 5 minutes, Continue anyway, Open Tension Observer, Take a short pause..."></textarea>
+                <small class="form-help">Your planned response when the predicted thought or emotion appears.</small>
+            </div>
+
+            <div class="form-group">
+                <label for="reminder_schedule">Reminder Schedule <span class="required">*</span></label>
+                <select id="reminder_schedule" name="reminder_schedule" required>
+                    <option value="">When should you be reminded?</option>
+                    {% for value, label in reminder_choices %}
+                    <option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group" id="custom-datetime-group" style="display: none;">
+                <label for="custom_datetime">Custom DateTime</label>
+                <input type="datetime-local" id="custom_datetime" name="custom_datetime">
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Save Anticipation</button>
+                <a href="{% url 'soul_anticipate:dashboard' %}" class="btn btn-outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.getElementById('reminder_schedule').addEventListener('change', function() {
+    const customGroup = document.getElementById('custom-datetime-group');
+    if (this.value === 'custom') {
+        customGroup.style.display = 'block';
+    } else {
+        customGroup.style.display = 'none';
+    }
+});
+</script>
+{% endblock %}

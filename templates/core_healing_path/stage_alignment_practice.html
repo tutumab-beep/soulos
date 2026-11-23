@@ -2,15 +2,110 @@
 {% block title %}Alignment Practice - SoulOS{% endblock %}
 {% block content %}
 <a href="{% url 'core_healing_path:transformation_log' %}">← Back to Transformation Log</a>
-<h1>Alignment Practice</h1>
-<p>What ritual will you practice today?</p>
+
+{# STAGE HEADER #}
+<div class="card stage-header">
+    <p class="stage-number">Stage {{ current_stage_index|add:1 }} of {{ total_stages }}</p>
+    <h1>⚖️ Alignment Practice</h1>
+    <p class="stage-guidance">{{ stage_guidance }}</p>
+</div>
+
+{# INTRODUCTION #}
+<div class="card">
+    <p>
+        Alignment means acting from understanding rather than reaction.
+    </p>
+</div>
+
 <form method="post" action="{% url 'core_healing_path:log_alignment_practice' %}">
     {% csrf_token %}
+    {{ form.non_field_errors }}
     <input type="hidden" name="stage" value="alignment_practice">
-    <label>Ritual:</label>
-    <input type="text" name="ritual">
-    <label>Reflection:</label>
-    <textarea name="reflection" rows="4"></textarea>
-    <button type="submit">Save & Continue →</button>
+
+    <div class="card">
+        <h3>💡 Alignment Questions</h3>
+
+        <div class="form-group">
+            <label for="id_entry">
+                What understanding emerged during this session?
+            </label>
+            {{ form.entry }}
+            {{ form.entry.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="id_alignment_action">
+                What action is aligned with that understanding?
+            </label>
+            {{ form.alignment_action }}
+            {{ form.alignment_action.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="id_stop_action">
+                What action will you stop doing?
+            </label>
+            {{ form.stop_action }}
+            {{ form.stop_action.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="id_continue_action">
+                What action will you continue doing?
+            </label>
+            {{ form.continue_action }}
+            {{ form.continue_action.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="id_awareness_practice">
+                What awareness will you return to today?
+            </label>
+            {{ form.awareness_practice }}
+            {{ form.awareness_practice.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="id_challenge_situation">
+                What situation may challenge this understanding?
+            </label>
+            {{ form.challenge_situation }}
+            {{ form.challenge_situation.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="id_response_plan">
+                How will you respond when that situation appears?
+            </label>
+            {{ form.response_plan }}
+            {{ form.response_plan.errors }}
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>🧘 Optional Quick Practices</h3>
+        <p>Choose any practices that feel helpful:</p>
+        <div class="form-group">
+            <label><input type="checkbox" name="quick_practice" value="observe_before_reacting"> Observe before reacting</label>
+        </div>
+        <div class="form-group">
+            <label><input type="checkbox" name="quick_practice" value="conscious_pause"> Take one conscious pause</label>
+        </div>
+        <div class="form-group">
+            <label><input type="checkbox" name="quick_practice" value="notice_without_solving"> Notice tension without solving it</label>
+        </div>
+        <div class="form-group">
+            <label><input type="checkbox" name="quick_practice" value="question_automatic_thoughts"> Question automatic thoughts</label>
+        </div>
+        <div class="form-group">
+            <label><input type="checkbox" name="quick_practice" value="allow_uncertainty"> Allow uncertainty</label>
+        </div>
+        <div class="form-group">
+            <label><input type="checkbox" name="quick_practice" value="continue_despite_discomfort"> Continue despite discomfort</label>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary form-submit-btn">Save & Continue →</button>
 </form>
+
 {% endblock %}

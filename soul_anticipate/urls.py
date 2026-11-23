@@ -49,4 +49,19 @@ urlpatterns = [
         views.toggle_milestone,
         name="toggle_milestone",
     ),
+    path("anticipate/create/", views.anticipation_create, name="anticipation_create"),
+    path("anticipate/active/", views.anticipation_active, name="anticipation_active"),
+    path(
+        "anticipate/<uuid:anticipation_id>/reality-check/",
+        views.reality_check,
+        name="reality_check",
+    ),
+    path(
+        "anticipate/history/", views.anticipation_history, name="anticipation_history"
+    ),
+    path(
+        "anticipate/insights/",
+        views.anticipation_insights,
+        name="anticipation_insights",
+    ),
 ]

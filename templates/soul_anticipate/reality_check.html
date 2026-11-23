@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Reality Check - Soul Anticipate - SoulOS{% endblock %}
+
+{% block content %}
+<div class="reality-check-page">
+    <header class="page-header">
+        <h1>🔍 Reality Check</h1>
+        <p class="page-description">Compare your prediction with what actually happened.</p>
+        <a href="{% url 'soul_anticipate:anticipation_active' %}" class="btn btn-sm btn-outline">← Back to Active</a>
+    </header>
+
+    <div class="card">
+        <h2>{{ anticipation.title }}</h2>
+
+        <div class="prediction-summary">
+            <h3>You Predicted:</h3>
+            <div class="prediction-row">
+                <span class="label">Thought:</span>
+                <span class="value">"{{ anticipation.predicted_thought }}"</span>
+            </div>
+            <div class="prediction-row">
+                <span class="label">Obstacle:</span>
+                <span class="value">{{ anticipation.get_predicted_obstacle_display|default:anticipation.predicted_obstacle }}</span>
+            </div>
+            <div class="prediction-row">
+                <span class="label">Emotion:</span>
+                <span class="value">{{ anticipation.get_predicted_emotion_display|default:anticipation.predicted_emotion }}</span>
+            </div>
+            <div class="prediction-row">
+                <span class="label">Planned Response:</span>
+                <span class="value">{{ anticipation.planned_response }}</span>
+            </div>
+        </div>
+
+        <form method="POST" class="reality-check-form">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label>Did it happen?</label>
+                <div class="outcome-options">
+                    <label class="outcome-option">
+                        <input type="radio" name="outcome" value="yes" required>
+                        Yes
+                    </label>
+                    <label class="outcome-option">
+                        <input type="radio" name="outcome" value="no">
+                        No
+                    </label>
+                    <label class="outcome-option">
+                        <input type="radio" name="outcome" value="partially">
+                        Partially
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="actual_result">What actually happened?</label>
+                <textarea id="actual_result" name="actual_result" rows="4" placeholder="Describe what actually happened..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="surprise">What surprised you?</label>
+                <textarea id="surprise" name="surprise" rows="3" placeholder="What was unexpected about this experience?"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="learning">What did you learn?</label>
+                <textarea id="learning" name="learning" rows="3" placeholder="What did you learn about yourself?"></textarea>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Save Reality Check</button>
+                <a href="{% url 'soul_anticipate:anticipation_active' %}" class="btn btn-outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,25 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
 
-{#
-TENSION OBSERVER
-
-Purpose:
-Help users observe tension before reacting.
-
-Awareness Scale:
-1 = Whispering
-2 = Stirring
-3 = Emerging
-4 = Present
-5 = Strong
-6 = Pressing
-7 = Consuming
-8 = Dominating
-9 = Overwhelming
-10 = Total
-#}
-
 {% block title %}Tension Observer - SoulOS{% endblock %}
 
 {% block content %}
@@ -29,25 +10,34 @@ Awareness Scale:
     ← Back to Transformation Log
 </a>
 
+{# STAGE HEADER #}
+<div class="card stage-header">
+    <p class="stage-number">Stage {{ current_stage_index|add:1 }} of {{ total_stages }}</p>
+    <h1>🔍 Tension Observer</h1>
+    <p class="stage-guidance">{{ stage_guidance }}</p>
+</div>
+
 {# INTRODUCTION #}
 <div class="card">
-
-    <h1>🔍 Tension Observer</h1>
-
     <p>
         Every tension carries information.
-        Pause and notice what this experience is asking you to become aware of.
+        Pause before trying to solve it.
+        Observe the experience before turning it into a story.
     </p>
-
 </div>
 
 {# HEALING PROMPT #}
 <div class="card">
-
     <h3>💡 Healing Prompt</h3>
 
     <p>
-        What is this tension asking you to notice?
+        What tension is present right now?
+
+        Pause.
+
+        Observe before explaining.
+
+        Notice what is present without trying to fix it.
     </p>
 
     <form method="post" action="{% url 'core_healing_path:log_tension' %}">
@@ -60,7 +50,7 @@ Awareness Scale:
         <div class="form-group">
 
             <label for="id_entry">
-                What do you notice right now?
+                Describe the tension you're feeling...
             </label>
 
             {{ form.entry }}
@@ -95,6 +85,19 @@ Awareness Scale:
 
         {# BODY LOCATION #}
         <div class="form-group">
+
+            <label for="id_body_location">
+                Where do you feel this tension?
+            </label>
+
+            {{ form.body_location }}
+
+            {{ form.body_location.errors }}
+
+        </div>
+
+        {# LIFE AREA (trigger) #}
+        <div class="form-group">
             <label for="id_trigger">
               Which area of life is most connected to this tension?
             </label>
@@ -102,6 +105,19 @@ Awareness Scale:
             {{ form.trigger }}
 
             {{ form.trigger.errors }}
+
+        </div>
+
+        {# OBSERVATION RESPONSE #}
+        <div class="form-group">
+
+            <label for="id_observation_response">
+                What happens when you simply observe this tension for a moment?
+            </label>
+
+            {{ form.observation_response }}
+
+            {{ form.observation_response.errors }}
 
         </div>
 
@@ -133,6 +149,13 @@ Awareness Scale:
                 <strong>Intensity:</strong>
                 {{ log.intensity }}/10
             </p>
+
+            {% if log.body_location %}
+            <p>
+                <strong>Body location:</strong>
+                {{ log.body_location }}
+            </p>
+            {% endif %}
 
             <small>
                 {{ log.created_at|date:"M d, Y H:i" }}

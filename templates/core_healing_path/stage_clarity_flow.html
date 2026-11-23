@@ -2,15 +2,86 @@
 {% block title %}Clarity Flow - SoulOS{% endblock %}
 {% block content %}
 <a href="{% url 'core_healing_path:transformation_log' %}">← Back to Transformation Log</a>
-<h1>Clarity Flow</h1>
-<p>What breakthrough or insight have you gained?</p>
+
+{# STAGE HEADER #}
+<div class="card stage-header">
+    <p class="stage-number">Stage {{ current_stage_index|add:1 }} of {{ total_stages }}</p>
+    <h1>🌊 Clarity Flow</h1>
+    <p class="stage-guidance">{{ stage_guidance }}</p>
+</div>
+
+{# INTRODUCTION #}
+<div class="card">
+    <p>
+        Clarity appears when understanding becomes visible.
+    </p>
+</div>
+
 <form method="post" action="{% url 'core_healing_path:log_celebration' %}">
     {% csrf_token %}
+    {{ form.non_field_errors }}
     <input type="hidden" name="stage" value="clarity_flow">
-    <label>Joy:</label>
-    <textarea name="joy" rows="4"></textarea>
-    <label>Gratitude:</label>
-    <textarea name="gratitude" rows="3"></textarea>
-    <button type="submit">Save & View Transformation Log →</button>
+
+    <div class="card">
+        <h3>💡 Clarity Questions</h3>
+
+        <div class="form-group">
+            <label for="id_understanding">
+                What understanding emerged?
+            </label>
+            {{ form.understanding }}
+            {{ form.understanding.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="id_surprise">
+                What surprised you?
+            </label>
+            {{ form.surprise }}
+            {{ form.surprise.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="id_perspective_shift">
+                What changed in how you see this situation?
+            </label>
+            {{ form.perspective_shift }}
+            {{ form.perspective_shift.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="id_illusion_released">
+                What illusion lost power today?
+            </label>
+            {{ form.illusion_released }}
+            {{ form.illusion_released.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="id_clarity_statement">
+                What became clearer?
+            </label>
+            {{ form.clarity_statement }}
+            {{ form.clarity_statement.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="id_remember_later">
+                What will you remember from this session?
+            </label>
+            {{ form.remember_later }}
+            {{ form.remember_later.errors }}
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>🙏 Gratitude (Optional)</h3>
+        <p>What are you grateful for after this reflection?</p>
+        {{ form.gratitude }}
+        {{ form.gratitude.errors }}
+    </div>
+
+    <button type="submit" class="btn btn-primary form-submit-btn">Save & View Transformation Log →</button>
 </form>
+
 {% endblock %}

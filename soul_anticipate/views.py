@@ -7,7 +7,14 @@ from django.db.models import Avg, Count
 from datetime import timedelta
 import json
 
-from .models import FutureDirection, AlignmentEntry, Milestone
+from .models import (
+    FutureDirection,
+    AlignmentEntry,
+    Milestone,
+    Anticipation,
+    RealityCheck,
+    AnticipationInsight,
+)
 
 
 @login_required
@@ -37,11 +44,49 @@ def dashboard(request):
         or 0
     )
 
+    # Anticipation stats for dashboard cards
+    active_anticipations = Anticipation.objects.filter(
+        user=request.user, status="waiting"
+    ).count()
+    completed_anticipations = Anticipation.objects.filter(
+        user=request.user, status__in=["completed", "reviewed"]
+    ).count()
+
+    total_reviewed = RealityCheck.objects.filter(
+        anticipation__user=request.user
+    ).count()
+    correct_predictions = RealityCheck.objects.filter(
+        anticipation__user=request.user, outcome="yes"
+    ).count()
+    prediction_accuracy = round(
+        (correct_predictions / total_reviewed * 100) if total_reviewed > 0 else 0
+    )
+
+    # Upcoming check-ins for dashboard card
+    upcoming_anticipations = Anticipation.objects.filter(
+        user=request.user, status="waiting"
+    ).order_by("reminder_date")[:3]
+    upcoming_checkins = []
+    for ant in upcoming_anticipations:
+        delta = ant.reminder_date - timezone.now()
+        days_remaining = max(delta.days, 0)
+        upcoming_checkins.append(
+            {
+                "title": ant.title,
+                "time": ant.reminder_date.strftime("%H:%M"),
+                "days_remaining": days_remaining,
+            }
+        )
+
     context = {
         "active_direction": active_direction,
         "recent_alignments": recent_alignments,
         "alignment_streak": streak,
         "avg_alignment_score": round(avg_score, 1),
+        "active_anticipations": active_anticipations,
+        "completed_anticipations": completed_anticipations,
+        "prediction_accuracy": prediction_accuracy,
+        "upcoming_checkins": upcoming_checkins,
     }
 
     return render(request, "soul_anticipate/dashboard.html", context)
@@ -463,3 +508,196 @@ def toggle_milestone(request, milestone_id):
         return JsonResponse({"success": True, "completed": milestone.completed})
 
     return JsonResponse({"success": False})
+
+
+@login_required
+def anticipation_create(request):
+    """Create a new anticipation - predict yourself"""
+    OBSTACLE_CHOICES = [
+        ("laziness", "Laziness"),
+        ("fear", "Fear"),
+        ("anxiety", "Anxiety"),
+        ("urgency", "Urgency"),
+        ("overthinking", "Overthinking"),
+        ("excitement", "Excitement"),
+        ("perfectionism", "Perfectionism"),
+        ("self_doubt", "Self Doubt"),
+        ("procrastination", "Procrastination"),
+        ("fatigue", "Fatigue"),
+        ("distraction", "Distraction"),
+        ("unknown", "Unknown"),
+        ("custom", "Custom"),
+    ]
+
+    EMOTION_CHOICES = [
+        ("fear", "Fear"),
+        ("excitement", "Excitement"),
+        ("anxiety", "Anxiety"),
+        ("frustration", "Frustration"),
+        ("boredom", "Boredom"),
+        ("doubt", "Doubt"),
+        ("resistance", "Resistance"),
+        ("uncertainty", "Uncertainty"),
+        ("other", "Other"),
+    ]
+
+    REMINDER_CHOICES = [
+        ("5_minutes", "5 minutes"),
+        ("15_minutes", "15 minutes"),
+        ("30_minutes", "30 minutes"),
+        ("1_hour", "1 hour"),
+        ("3_hours", "3 hours"),
+        ("6_hours", "6 hours"),
+        ("12_hours", "12 hours"),
+        ("tomorrow", "Tomorrow"),
+        ("2_days", "2 Days"),
+        ("3_days", "3 Days"),
+        ("1_week", "1 Week"),
+        ("custom", "Custom DateTime"),
+    ]
+
+    if request.method == "POST":
+        reminder_schedule = request.POST.get("reminder_schedule", "tomorrow")
+        reminder_date = timezone.now()
+
+        if reminder_schedule == "5_minutes":
+            reminder_date = timezone.now() + timezone.timedelta(minutes=5)
+        elif reminder_schedule == "15_minutes":
+            reminder_date = timezone.now() + timezone.timedelta(minutes=15)
+        elif reminder_schedule == "30_minutes":
+            reminder_date = timezone.now() + timezone.timedelta(minutes=30)
+        elif reminder_schedule == "1_hour":
+            reminder_date = timezone.now() + timezone.timedelta(hours=1)
+        elif reminder_schedule == "3_hours":
+            reminder_date = timezone.now() + timezone.timedelta(hours=3)
+        elif reminder_schedule == "6_hours":
+            reminder_date = timezone.now() + timezone.timedelta(hours=6)
+        elif reminder_schedule == "12_hours":
+            reminder_date = timezone.now() + timezone.timedelta(hours=12)
+        elif reminder_schedule == "tomorrow":
+            reminder_date = (timezone.now() + timezone.timedelta(days=1)).replace(
+                hour=9, minute=0, second=0, microsecond=0
+            )
+        elif reminder_schedule == "2_days":
+            reminder_date = timezone.now() + timezone.timedelta(days=2)
+        elif reminder_schedule == "3_days":
+            reminder_date = timezone.now() + timezone.timedelta(days=3)
+        elif reminder_schedule == "1_week":
+            reminder_date = timezone.now() + timezone.timedelta(weeks=1)
+        elif reminder_schedule == "custom":
+            custom_date = request.POST.get("custom_datetime")
+            if custom_date:
+                from datetime import datetime
+
+                reminder_date = datetime.fromisoformat(custom_date)
+
+        Anticipation.objects.create(
+            user=request.user,
+            title=request.POST.get("title", ""),
+            planned_action=request.POST.get("planned_action", ""),
+            predicted_obstacle=request.POST.get("predicted_obstacle", ""),
+            predicted_thought=request.POST.get("predicted_thought", ""),
+            predicted_emotion=request.POST.get("predicted_emotion", ""),
+            planned_response=request.POST.get("planned_response", ""),
+            reminder_date=reminder_date,
+            status="waiting",
+        )
+        messages.success(request, "Anticipation saved successfully.")
+        return redirect("soul_anticipate:anticipation_active")
+
+    context = {
+        "obstacle_choices": OBSTACLE_CHOICES,
+        "emotion_choices": EMOTION_CHOICES,
+        "reminder_choices": REMINDER_CHOICES,
+    }
+    return render(request, "soul_anticipate/create_anticipation.html", context)
+
+
+@login_required
+def anticipation_active(request):
+    """Display all active (waiting) anticipations"""
+    anticipations = Anticipation.objects.filter(
+        user=request.user, status="waiting"
+    ).order_by("reminder_date")
+    context = {"anticipations": anticipations}
+    return render(request, "soul_anticipate/active_anticipations.html", context)
+
+
+@login_required
+def reality_check(request, anticipation_id):
+    """Review a due anticipation - reality check"""
+    anticipation = get_object_or_404(
+        Anticipation, id=anticipation_id, user=request.user
+    )
+
+    if request.method == "POST":
+        RealityCheck.objects.create(
+            anticipation=anticipation,
+            outcome=request.POST.get("outcome", ""),
+            actual_result=request.POST.get("actual_result", ""),
+            surprise=request.POST.get("surprise", ""),
+            learning=request.POST.get("learning", ""),
+        )
+        anticipation.status = "reviewed"
+        anticipation.save()
+        messages.success(request, "Reality check saved.")
+        return redirect("soul_anticipate:anticipation_active")
+
+    context = {"anticipation": anticipation}
+    return render(request, "soul_anticipate/reality_check.html", context)
+
+
+@login_required
+def anticipation_history(request):
+    """Show timeline of reviewed anticipations"""
+    reality_checks = (
+        RealityCheck.objects.filter(anticipation__user=request.user)
+        .select_related("anticipation")
+        .order_by("-reviewed_at")
+    )
+    context = {"reality_checks": reality_checks}
+    return render(request, "soul_anticipate/anticipation_history.html", context)
+
+
+@login_required
+def anticipation_insights(request):
+    """Generate statistics and pattern discovery"""
+    total = Anticipation.objects.filter(user=request.user).count()
+    reviewed = RealityCheck.objects.filter(anticipation__user=request.user).count()
+    correct = RealityCheck.objects.filter(
+        anticipation__user=request.user, outcome="yes"
+    ).count()
+    accuracy = round((correct / reviewed * 100) if reviewed > 0 else 0, 1)
+
+    # Most common obstacle
+    obstacle_counts = (
+        Anticipation.objects.filter(user=request.user)
+        .values("predicted_obstacle")
+        .annotate(count=Count("predicted_obstacle"))
+        .order_by("-count")
+    )
+
+    # Most common thought
+    thought_counts = (
+        Anticipation.objects.filter(user=request.user)
+        .values("predicted_thought")
+        .annotate(count=Count("predicted_thought"))
+        .order_by("-count")
+    )
+
+    # Most common emotion
+    emotion_counts = (
+        Anticipation.objects.filter(user=request.user)
+        .values("predicted_emotion")
+        .annotate(count=Count("predicted_emotion"))
+        .order_by("-count")
+    )
+
+    context = {
+        "total_predictions": total,
+        "prediction_accuracy": accuracy,
+        "obstacle_counts": obstacle_counts,
+        "thought_counts": thought_counts,
+        "emotion_counts": emotion_counts,
+    }
+    return render(request, "soul_anticipate/anticipation_insights.html", context)

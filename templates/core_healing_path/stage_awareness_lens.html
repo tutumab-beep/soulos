@@ -5,43 +5,24 @@
 
 {% block content %}
 
-{% comment %}
-AWARENESS LENS
-
-Purpose:
-Discover why tension exists and what is creating it.
-
-Flow:
-Attention → Origin → Belief → Awareness → Overlooked Truth
-
-Awareness Scale:
-1 Hidden
-2 Faint
-3 Vague
-4 Emerging Awareness
-5 Noticing
-6 Recognizing
-7 Understanding
-8 Seeing Clearly
-9 Deep Insight
-10 Fully Aware
-{% endcomment %}
-
 {# BACK NAVIGATION #}
 <a href="{% url 'core_healing_path:transformation_log' %}">
     ← Back to Transformation Log
 </a>
 
-{# PAGE INTRODUCTION #}
-<div class="card">
-
+{# STAGE HEADER #}
+<div class="card stage-header">
+    <p class="stage-number">Stage {{ current_stage_index|add:1 }} of {{ total_stages }}</p>
     <h1>👁️ Awareness Lens</h1>
+    <p class="stage-guidance">{{ stage_guidance }}</p>
+</div>
 
+{# INTRODUCTION #}
+<div class="card">
     <p>
-        Tension is a signal. Awareness helps you understand
-        why the signal exists and what it may be revealing.
+        Tension is a signal.
+        Awareness helps you observe the signal before interpreting it.
     </p>
-
 </div>
 
 {# PREVIOUS TENSION RECORD #}
@@ -83,6 +64,7 @@ Awareness Scale:
     <p>
         Move through each question slowly.
         You do not need to force an answer.
+        Simply notice what is already present.
     </p>
 
     <form
@@ -106,175 +88,108 @@ Awareness Scale:
 
         {% endif %}
 
-        {# REASON FOR TENSION #}
+        {# WHAT DO YOU NOTICE #}
         <div class="form-group">
 
-            <label for="whyExists">
-                Why is this tension trying to get my attention?
+            <label for="noticeField">
+                What do you notice right now?
             </label>
 
             <textarea
-                id="whyExists"
-                rows="4"
-                placeholder="Describe what this tension may be communicating."
+                id="noticeField"
+                rows="3"
+                placeholder="Simply notice what is already present..."
                 required
             ></textarea>
 
         </div>
 
-        {# ORIGIN OF TENSION #}
+        {# WHAT THOUGHTS ARE APPEARING #}
         <div class="form-group">
 
-            <label for="tensionOrigin">
-                What is the origin of this tension?
-            </label>
-
-            <select id="tensionOrigin" required>
-
-                <option value="">
-                    Select an origin...
-                </option>
-
-                <optgroup label="Time and experience">
-
-                    <option value="Recent Event">
-                        Recent Event
-                    </option>
-
-                    <option value="Past Experience">
-                        Past Experience
-                    </option>
-
-                    <option value="Painful Memory">
-                        Painful Memory
-                    </option>
-
-                    <option value="Fear of the Future">
-                        Fear of the Future
-                    </option>
-
-                </optgroup>
-
-                <optgroup label="Change and uncertainty">
-
-                    <option value="Uncertainty">
-                        Uncertainty
-                    </option>
-
-                    <option value="Unexpected Change">
-                        Unexpected Change
-                    </option>
-
-                    <option value="Life Transition">
-                        Life Transition
-                    </option>
-
-                    <option value="Loss">
-                        Loss
-                    </option>
-
-                </optgroup>
-
-                <optgroup label="Relationships and connection">
-
-                    <option value="Conflict">
-                        Conflict
-                    </option>
-
-                    <option value="Rejection">
-                        Rejection
-                    </option>
-
-                    <option value="Disconnection">
-                        Disconnection
-                    </option>
-
-                    <option value="Unmet Relationship Need">
-                        Unmet Relationship Need
-                    </option>
-
-                </optgroup>
-
-                <optgroup label="Pressure and expectations">
-
-                    <option value="Pressure">
-                        Pressure
-                    </option>
-
-                    <option value="Unmet Expectation">
-                        Unmet Expectation
-                    </option>
-
-                    <option value="Responsibility">
-                        Responsibility
-                    </option>
-
-                    <option value="Comparison">
-                        Comparison
-                    </option>
-
-                    <option value="Need for Control">
-                        Need for Control
-                    </option>
-
-                </optgroup>
-
-                <optgroup label="Identity and inner experience">
-
-                    <option value="Identity">
-                        Identity
-                    </option>
-
-                    <option value="Self-Doubt">
-                        Self-Doubt
-                    </option>
-
-                    <option value="Fear">
-                        Fear
-                    </option>
-
-                    <option value="Shame or Guilt">
-                        Shame or Guilt
-                    </option>
-
-                    <option value="Purpose or Meaning">
-                        Purpose or Meaning
-                    </option>
-
-                </optgroup>
-
-                <optgroup label="Not yet clear">
-
-                    <option value="Several Things Together">
-                        Several Things Together
-                    </option>
-
-                    <option value="I Am Not Sure">
-                        I Am Not Sure
-                    </option>
-
-                    <option value="Something Else">
-                        Something Else
-                    </option>
-
-                </optgroup>
-
-            </select>
-
-        </div>
-
-        {# BELIEF INVESTIGATION #}
-        <div class="form-group">
-
-            <label for="beliefInput">
-                What am I believing about this?
+            <label for="thoughtsField">
+                What thoughts are appearing?
             </label>
 
             <textarea
-                id="beliefInput"
-                rows="4"
-                placeholder="Write the belief, assumption, or meaning you have given this experience."
-                required
+                id="thoughtsField"
+                rows="3"
+                placeholder="Notice the thoughts without analyzing them..."
+            ></textarea>
+
+        </div>
+
+        {# WHAT EMOTIONS ARE PRESENT #}
+        <div class="form-group">
+
+            <label for="emotionsField">
+                What emotions are present?
+            </label>
+
+            <textarea
+                id="emotionsField"
+                rows="3"
+                placeholder="Notice emotions without judging them..."
+            ></textarea>
+
+        </div>
+
+        {# WHAT SEEMS URGENT #}
+        <div class="form-group">
+
+            <label for="urgentField">
+                What seems urgent?
+            </label>
+
+            <textarea
+                id="urgentField"
+                rows="3"
+                placeholder="Notice what feels urgent..."
+            ></textarea>
+
+        </div>
+
+        {# WHAT ARE YOU TRYING TO AVOID #}
+        <div class="form-group">
+
+            <label for="avoidField">
+                What are you trying to avoid?
+            </label>
+
+            <textarea
+                id="avoidField"
+                rows="3"
+                placeholder="Notice what you may be avoiding..."
+            ></textarea>
+
+        </div>
+
+        {# WHAT ARE YOU TRYING TO CONTROL #}
+        <div class="form-group">
+
+            <label for="controlField">
+                What are you trying to control?
+            </label>
+
+            <textarea
+                id="controlField"
+                rows="3"
+                placeholder="Notice what you may be trying to control..."
+            ></textarea>
+
+        </div>
+
+        {# CAN YOU OBSERVE WITHOUT CHANGING #}
+        <div class="form-group">
+
+            <label for="observeField">
+                Can you observe this experience without changing it?
+            </label>
+
+            <textarea
+                id="observeField"
+                rows="3"
+                placeholder="Simply observe, without needing to change anything..."
             ></textarea>
 
         </div>
@@ -283,7 +198,7 @@ Awareness Scale:
         <div class="form-group">
 
             <label for="awarenessSlider">
-                How clearly can I see what is creating this tension?
+                How clearly can you observe this experience?
             </label>
 
             <input
@@ -311,21 +226,6 @@ Awareness Scale:
 
         </div>
 
-        {# OVERLOOKED TRUTH #}
-        <div class="form-group">
-
-            <label for="blindSpot">
-                What truth, possibility, or perspective might I be overlooking?
-            </label>
-
-            <textarea
-                id="blindSpot"
-                rows="4"
-                placeholder="Consider another perspective, possibility, need, or truth."
-            ></textarea>
-
-        </div>
-
         {# EMOTION FIELD KEPT FOR EXISTING FORM VALIDATION #}
         <div class="form-group">
 
@@ -344,7 +244,7 @@ Awareness Scale:
 </div>
 
         {# EXISTING DJANGO FIELDS USED FOR SAVING #}
-       <div style="display:none;">
+       <div style="display:none:">
 
     {{ form.entry }}
     {{ form.entry.errors }}
@@ -421,24 +321,27 @@ document.addEventListener("DOMContentLoaded", function () {
     const form = document.getElementById("awarenessForm");
     const slider = document.getElementById("awarenessSlider");
     const word = document.getElementById("awarenessWord");
-    const whyExists = document.getElementById("whyExists");
-    const origin = document.getElementById("tensionOrigin");
-    const belief = document.getElementById("beliefInput");
-    const blindSpot = document.getElementById("blindSpot");
+    const noticeField = document.getElementById("noticeField");
+    const thoughtsField = document.getElementById("thoughtsField");
+    const emotionsField = document.getElementById("emotionsField");
+    const urgentField = document.getElementById("urgentField");
+    const avoidField = document.getElementById("avoidField");
+    const controlField = document.getElementById("controlField");
+    const observeField = document.getElementById("observeField");
     const entryField = document.getElementById("id_entry");
     const awarenessType = document.getElementById("id_awareness_type");
 
     const scale = {
-        1: "Hidden",
-        2: "Faint",
-        3: "Vague",
-        4: "Emerging Awareness",
-        5: "Noticing",
-        6: "Recognizing",
-        7: "Understanding",
-        8: "Seeing Clearly",
-        9: "Deep Insight",
-        10: "Fully Aware"
+        1: "Low Observation",
+        2: "Emerging Awareness",
+        3: "Emerging Awareness",
+        4: "Clear Observation",
+        5: "Clear Observation",
+        6: "Strong Awareness",
+        7: "Strong Awareness",
+        8: "Strong Awareness",
+        9: "Strong Awareness",
+        10: "Strong Awareness"
     };
 
     function updateAwarenessWord() {
@@ -460,20 +363,29 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         const completeEntry = [
-            "WHY THIS TENSION NEEDS MY ATTENTION:",
-            whyExists.value.trim(),
+            "WHAT DO YOU NOTICE RIGHT NOW:",
+            noticeField.value.trim(),
             "",
-            "ORIGIN:",
-            origin.value,
+            "WHAT THOUGHTS ARE APPEARING:",
+            thoughtsField.value.trim(),
             "",
-            "WHAT I AM BELIEVING:",
-            belief.value.trim(),
+            "WHAT EMOTIONS ARE PRESENT:",
+            emotionsField.value.trim(),
             "",
-            "AWARENESS LEVEL:",
+            "WHAT SEEMS URGENT:",
+            urgentField.value.trim(),
+            "",
+            "WHAT ARE YOU TRYING TO AVOID:",
+            avoidField.value.trim(),
+            "",
+            "WHAT ARE YOU TRYING TO CONTROL:",
+            controlField.value.trim(),
+            "",
+            "CAN YOU OBSERVE WITHOUT CHANGING:",
+            observeField.value.trim(),
+            "",
+            "OBSERVATION CLARITY:",
             slider.value + "/10 - " + scale[slider.value],
-            "",
-            "TRUTH, POSSIBILITY, OR PERSPECTIVE I MAY BE OVERLOOKING:",
-            blindSpot.value.trim() || "Not identified yet."
         ].join("\n");
 
         entryField.value = completeEntry;

@@ -50,7 +50,8 @@ class TransformationEngine:
             "limiting_belief": belief.limiting_belief if belief else "",
             "thought_insight": thought.entry if thought else "",
             "thought_intensity": thought.intensity if thought else 0,
-            "coping_strategy": thought.coping_strategy if thought else "",
+            "thought_pattern_type": thought.thought_pattern_type if thought else "",
+            "thought_value": thought.thought_value if thought else "",
             "faith_reflection": faith.entry if faith else "",
             "ritual": faith.ritual if faith else "",
             "joy": celebration.entry if celebration else "",
@@ -99,8 +100,8 @@ class TransformationEngine:
         if final["gratitude"]:
             return "gratitude"
 
-        # Check for Self-Trust - coping strategy used, ritual practiced
-        if final["coping_strategy"] or final["ritual"]:
+        # Check for Self-Trust - thought pattern identified, ritual practiced
+        if final["thought_pattern_type"] or final["ritual"]:
             return "self_trust"
 
         # Check for Acceptance - intensity reduced or perspective shifted
@@ -111,7 +112,7 @@ class TransformationEngine:
             return "acceptance"
 
         # Check for Action - action commitment or intentional response
-        if final["coping_strategy"] or final["ritual"]:
+        if final["thought_pattern_type"] or final["ritual"]:
             return "action"
 
         # Default to awareness if journey was started
@@ -204,8 +205,8 @@ class TransformationEngine:
         if final["reframe"] or final["affirmation"]:
             score += 10
 
-        # Bonus: Thought analysis with coping strategy
-        if final["thought_insight"] and final["coping_strategy"]:
+        # Bonus: Thought analysis with pattern type identified
+        if final["thought_insight"] and final["thought_pattern_type"]:
             score += 5
 
         # Bonus: Faith cycle with ritual and reflection

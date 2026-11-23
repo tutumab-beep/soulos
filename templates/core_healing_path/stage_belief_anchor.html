@@ -5,17 +5,28 @@
 
 {% block content %}
 <a href="{% url 'core_healing_path:transformation_log' %}">← Back to Transformation Log</a>
-<div class="card">
+
+{# STAGE HEADER #}
+<div class="card stage-header">
+    <p class="stage-number">Stage {{ current_stage_index|add:1 }} of {{ total_stages }}</p>
     <h1>⚓ Belief Anchor</h1>
+    <p class="stage-guidance">{{ stage_guidance }}</p>
+</div>
+
+{# STAGE DESCRIPTION #}
+<div class="card">
+    <p>
+        Beliefs influence how experiences are interpreted.
+        Before changing a belief, understand it.
+    </p>
 </div>
 
 {% if logs %}
 <div class="card">
-    <h3>💡 Recent Affirmations</h3>
+    <h3>💡 Recent Belief Discoveries</h3>
     {% for log in logs %}
         <div class="form-group">
-            <p><strong>Limiting Belief:</strong> {{ log.limiting_belief }}</p>
-            <p><strong>Affirmation:</strong> {{ log.custom_affirmation }}</p>
+            <p><strong>Belief:</strong> {{ log.limiting_belief }}</p>
             <p><strong>Reframe:</strong> {{ log.reframe }}</p>
             <small>{{ log.created_at|date:"M d, Y H:i" }}</small>
         </div>
@@ -24,12 +35,23 @@
 {% endif %}
 
 <div class="card">
-    <h3>🔨 Anchor a New Belief</h3>
+    <h3>🔍 Belief Discovery</h3>
+    <p>Discover the beliefs connected to your experience before reframing them.</p>
+
     <form method="post" action="{% url 'core_healing_path:log_belief_anchor' %}">
         {% csrf_token %}
         {{ form.non_field_errors }}
 
         <input type="hidden" name="stage" value="belief_anchor">
+
+        {# BELIEF DISCOVERY QUESTIONS #}
+        <div class="form-group">
+            <label for="id_entry">
+                What belief might be connected to this experience?
+            </label>
+            {{ form.entry }}
+            {{ form.entry.errors }}
+        </div>
 
         <div class="form-group">
             <label for="id_limiting_belief">Limiting Belief:</label>
@@ -37,22 +59,21 @@
             {{ form.limiting_belief.errors }}
         </div>
 
+        {# BELIEF REFRAME #}
         <div class="form-group">
-            <label for="id_entry">Your Reflection:</label>
-            {{ form.entry }}
-            {{ form.entry.errors }}
+            <label for="id_reframe">
+                If this belief no longer controlled the situation,
+                what perspective would become possible?
+            </label>
+            {{ form.reframe }}
+            {{ form.reframe.errors }}
         </div>
 
+        {# CUSTOM AFFIRMATION #}
         <div class="form-group">
             <label for="id_custom_affirmation">Custom Affirmation:</label>
             {{ form.custom_affirmation }}
             {{ form.custom_affirmation.errors }}
-        </div>
-
-        <div class="form-group">
-            <label for="id_reframe">Reframe:</label>
-            {{ form.reframe }}
-            {{ form.reframe.errors }}
         </div>
 
         <button type="submit" class="btn btn-primary form-submit-btn">Anchor Belief & Continue →</button>

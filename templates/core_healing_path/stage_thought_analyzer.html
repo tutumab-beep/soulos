@@ -2,17 +2,126 @@
 {% block title %}Thought Analyzer - SoulOS{% endblock %}
 {% block content %}
 <a href="{% url 'core_healing_path:transformation_log' %}">← Back to Transformation Log</a>
-<h1>Thought Analyzer</h1>
-<p>What thought pattern do you notice?</p>
+
+{# STAGE HEADER #}
+<div class="card stage-header">
+    <p class="stage-number">Stage {{ current_stage_index|add:1 }} of {{ total_stages }}</p>
+    <h1>🧠 Thought Analyzer</h1>
+    <p class="stage-guidance">{{ stage_guidance }}</p>
+</div>
+
+{# INTRODUCTION #}
+<div class="card">
+    <p>
+        Thoughts often grow around tension.
+        Not every thought reflects reality.
+        Observe the thought before following it.
+    </p>
+</div>
+
 <form method="post" action="{% url 'core_healing_path:log_thought' %}">
     {% csrf_token %}
+    {{ form.non_field_errors }}
     <input type="hidden" name="stage" value="thought_analyzer">
-    <label>Thought:</label>
-    <textarea name="thought" rows="4"></textarea>
-    <label>Intensity (1-10):</label>
-    <input type="number" name="intensity" min="1" max="10" value="5">
-    <label>Coping Strategy:</label>
-    <input type="text" name="coping_strategy">
-    <button type="submit">Save & Continue →</button>
+
+    <div class="card">
+        <h3>💡 Thought Observation</h3>
+
+        <div class="form-group">
+            <label for="id_entry">
+                What thought keeps repeating?
+            </label>
+            {{ form.entry }}
+            {{ form.entry.errors }}
+        </div>
+
+        <div class="form-group">
+            <label>
+                How strong does this thought feel?
+            </label>
+            <input
+                type="range"
+                id="intensitySlider"
+                name="intensity"
+                min="1"
+                max="10"
+                value="5"
+            >
+            <div id="intensityWord">5</div>
+        </div>
+
+        <div class="form-group">
+            <label>
+                What emotion strengthens this thought?
+            </label>
+            <input type="text" name="emotion_strengthens" placeholder="Describe the emotion...">
+        </div>
+
+        <div class="form-group">
+            <label>
+                What evidence seems to support this thought?
+            </label>
+            <input type="text" name="evidence_support" placeholder="Describe the supporting evidence...">
+        </div>
+
+        <div class="form-group">
+            <label>
+                What evidence challenges this thought?
+            </label>
+            <input type="text" name="evidence_challenge" placeholder="Describe the challenging evidence...">
+        </div>
+
+        <div class="form-group">
+            <label>
+                What happens if you do not follow this thought?
+            </label>
+            <input type="text" name="not_follow" placeholder="Describe what happens...">
+        </div>
+
+        <div class="form-group">
+            <label>
+                What is the thought trying to make you do?
+            </label>
+            <input type="text" name="thought_make_do" placeholder="Describe what it wants...">
+        </div>
+
+        <div class="form-group">
+            <label>
+                What would happen if this thought was allowed to exist without action?
+            </label>
+            <input type="text" name="no_action" placeholder="Describe what would happen...">
+        </div>
+
+        <div class="form-group">
+            <label for="id_thought_pattern_type">
+                Thought Pattern Type
+            </label>
+            {{ form.thought_pattern_type }}
+            {{ form.thought_pattern_type.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="id_thought_value">
+                Thought Value
+            </label>
+            {{ form.thought_value }}
+            {{ form.thought_value.errors }}
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary form-submit-btn">Save & Continue →</button>
 </form>
+
+<script>
+const slider = document.getElementById("intensitySlider");
+const word = document.getElementById("intensityWord");
+
+function updateWord() {
+    word.textContent = slider.value;
+}
+
+updateWord();
+slider.addEventListener("input", updateWord);
+</script>
+
 {% endblock %}

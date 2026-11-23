@@ -136,3 +136,78 @@ class UserProgress(models.Model):
     class Meta:
         ordering = ["-timestamp"]
         unique_together = [("user", "module_name")]
+
+
+class Anticipation(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="anticipations"
+    )
+    title = models.CharField(max_length=200)
+    planned_action = models.TextField()
+    predicted_obstacle = models.CharField(max_length=100)
+    predicted_thought = models.CharField(max_length=500)
+    predicted_emotion = models.CharField(max_length=100)
+    planned_response = models.TextField(blank=True)
+    reminder_date = models.DateTimeField()
+    status = models.CharField(
+        max_length=20,
+        choices=[
+            ("waiting", "Waiting"),
+            ("completed", "Completed"),
+            ("reviewed", "Reviewed"),
+        ],
+        default="waiting",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.title} - {self.user.username}"
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class RealityCheck(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    anticipation = models.ForeignKey(
+        Anticipation, on_delete=models.CASCADE, related_name="reality_checks"
+    )
+    outcome = models.CharField(
+        max_length=20,
+        choices=[
+            ("yes", "Yes"),
+            ("no", "No"),
+            ("partially", "Partially"),
+        ],
+    )
+    actual_result = models.TextField(blank=True)
+    surprise = models.TextField(blank=True)
+    learning = models.TextField(blank=True)
+    reviewed_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Reality Check: {self.anticipation.title}"
+
+    class Meta:
+        ordering = ["-reviewed_at"]
+
+
+class AnticipationInsight(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="anticipation_insights"
+    )
+    pattern_type = models.CharField(max_length=100)
+    pattern_value = models.CharField(max_length=200)
+    occurrences = models.PositiveIntegerField(default=1)
+    accuracy_score = models.FloatField(default=0.0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.pattern_type}: {self.pattern_value}"
+
+    class Meta:
+        unique_together = [("user", "pattern_type", "pattern_value")]
+        ordering = ["-accuracy_score", "-occurrences"]

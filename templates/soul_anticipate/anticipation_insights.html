@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Anticipation Insights - Soul Anticipate - SoulOS{% endblock %}
+
+{% block content %}
+<div class="anticipation-insights-page">
+    <header class="page-header">
+        <h1>📊 Anticipation Insights</h1>
+        <p class="page-description">Understanding your patterns over time.</p>
+        <a href="{% url 'soul_anticipate:dashboard' %}" class="btn btn-sm btn-outline">← Back to Dashboard</a>
+    </header>
+
+    <div class="insights-stats">
+        <div class="stat-card card">
+            <h3>Total Predictions</h3>
+            <p class="stat-value">{{ total_predictions }}</p>
+        </div>
+        <div class="stat-card card">
+            <h3>Prediction Accuracy</h3>
+            <p class="stat-value">{{ prediction_accuracy }}%</p>
+        </div>
+    </div>
+
+    <div class="insights-patterns">
+        <h2>Pattern Discovery</h2>
+
+        <div class="pattern-section">
+            <h3>Most Common Obstacle</h3>
+            {% if obstacle_counts %}
+            <div class="pattern-item">
+                <span class="pattern-label">{{ obstacle_counts.0.get_predicted_obstacle_display|default:obstacle_counts.0.predicted_obstacle }}</span>
+                <span class="pattern-count">{{ obstacle_counts.0.count }} times</span>
+            </div>
+            {% else %}
+            <p class="no-data">No data yet.</p>
+            {% endif %}
+        </div>
+
+        <div class="pattern-section">
+            <h3>Most Common Thought</h3>
+            {% if thought_counts %}
+            <div class="pattern-item">
+                <span class="pattern-label">"{{ thought_counts.0.predicted_thought }}"</span>
+                <span class="pattern-count">{{ thought_counts.0.count }} times</span>
+            </div>
+            {% else %}
+            <p class="no-data">No data yet.</p>
+            {% endif %}
+        </div>
+
+        <div class="pattern-section">
+            <h3>Most Common Emotion</h3>
+            {% if emotion_counts %}
+            <div class="pattern-item">
+                <span class="pattern-label">{{ emotion_counts.0.get_predicted_emotion_display|default:emotion_counts.0.predicted_emotion }}</span>
+                <span class="pattern-count">{{ emotion_counts.0.count }} times</span>
+            </div>
+            {% else %}
+            <p class="no-data">No data yet.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="insights-note">
+        <p>
+            These patterns help you understand yourself better—not to score yourself,
+            but to recognize the version of you that appears before tomorrow arrives.
+        </p>
+    </div>
+</div>
+{% endblock %}

@@ -141,7 +141,7 @@ class UserProgress(models.Model):
 class Anticipation(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(
-        User, on_delete=models.CASCADE, related_name="anticipations"
+        User, on_delete=models.CASCADE, related_name="anticipate_daily_plans"
     )
     title = models.CharField(max_length=200)
     planned_action = models.TextField()
@@ -211,3 +211,29 @@ class AnticipationInsight(models.Model):
     class Meta:
         unique_together = [("user", "pattern_type", "pattern_value")]
         ordering = ["-accuracy_score", "-occurrences"]
+
+
+class DailyPlan(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="anticipate_daily_plan_records"
+    )
+    target_date = models.DateField()
+    intention = models.CharField(max_length=200)
+    priority_1 = models.CharField(max_length=200)
+    priority_2 = models.CharField(max_length=200)
+    priority_3 = models.CharField(max_length=200)
+    toughest_challenge = models.CharField(max_length=200)
+    drift_risks = models.JSONField(default=list, blank=True)
+    completed = models.TextField(blank=True)
+    lessons = models.TextField(blank=True)
+    drift_notes = models.TextField(blank=True)
+    returned = models.CharField(max_length=20, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Plan for {self.target_date} - {self.user.username}"
+
+    class Meta:
+        ordering = ["-target_date", "-created_at"]
+        unique_together = [("user", "target_date")]

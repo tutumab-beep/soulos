@@ -41,6 +41,11 @@ urlpatterns = [
         {"stage_key": "clarity_flow"},
         name="clarity_flow",
     ),
+    path(
+        "stage/insight-check/",
+        views.insight_check,
+        name="insight_check",
+    ),
     path("toggle-reminder/", views.toggle_reminder, name="toggle_reminder"),
     path("journeys/", views.journeys, name="journeys"),
     path("journey/<int:journey_id>/", views.journey_detail, name="journey_detail"),

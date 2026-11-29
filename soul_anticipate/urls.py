@@ -64,4 +64,14 @@ urlpatterns = [
         views.anticipation_insights,
         name="anticipation_insights",
     ),
+    path(
+        "anticipate/plan/",
+        views.plan_tomorrow,
+        name="plan_tomorrow",
+    ),
+    path(
+        "anticipate/plan/save-reflection/",
+        views.save_reflection,
+        name="save_reflection",
+    ),
 ]

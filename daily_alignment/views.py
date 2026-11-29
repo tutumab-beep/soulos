@@ -1,5 +1,6 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
 from django.utils import timezone
 from django.db.models import Count
 from .models import (
@@ -9,6 +10,7 @@ from .models import (
     Ritual,
     RitualCompletion,
     DailyReflection,
+    THOUGHT_TYPE_CHOICES,
 )
 from .forms import (
     DailyPlanForm,
@@ -20,6 +22,19 @@ from .forms import (
 )
 
 
+def thought_capture_queryset(user, include_archived=False):
+    """Single source of truth for the active Thought Capture entries.
+
+    Matches exactly what the Thought Capture UI displays: the current day's
+    DailyPlan tasks for the user. Archived tasks are excluded unless requested.
+    """
+    today = timezone.now().date()
+    qs = DailyTask.objects.filter(daily_plan__user=user, daily_plan__date=today)
+    if not include_archived:
+        qs = qs.filter(archived=False)
+    return qs
+
+
 @login_required
 def dashboard(request):
     today = timezone.now().date()
@@ -27,7 +42,22 @@ def dashboard(request):
         user=request.user, date=today, defaults={"energy_level": "MEDIUM"}
     )
     priorities = plan.priorities.all()
-    tasks = plan.tasks.all()
+    tasks = thought_capture_queryset(request.user)
+    # Search + type filter (does not mutate the shared queryset helper)
+    search_q = (request.GET.get("q") or "").strip()
+    type_filter = (request.GET.get("type") or "").strip()
+    interruptions_only = (request.GET.get("interruptions") or "").strip() == "1"
+    if search_q:
+        tasks = tasks.filter(title__icontains=search_q)
+    if type_filter:
+        tasks = tasks.filter(thought_type=type_filter)
+    if interruptions_only:
+        tasks = tasks.filter(captured_as_interruption=True)
+    archived_count = (
+        thought_capture_queryset(request.user, include_archived=True)
+        .filter(archived=True)
+        .count()
+    )
     completed_tasks = tasks.filter(completed=True).count()
     total_tasks = tasks.count()
     completed_priorities = priorities.filter(completed=True).count()
@@ -83,6 +113,17 @@ def dashboard(request):
         "MEDIUM": "Maintain steady momentum.",
         "HIGH": "You have energy to push your priorities further.",
     }
+    try:
+        from current_reality.services.reality_engine import analyze_for_user
+
+        reality_summary = analyze_for_user(request.user)
+    except Exception:
+        reality_summary = {
+            "dominant_theme": "",
+            "secondary_theme": "",
+            "thought_count": 0,
+            "theme_breakdown": {},
+        }
     if request.method == "POST":
         form = DailyPlanForm(request.POST, instance=plan)
         if form.is_valid():
@@ -107,7 +148,15 @@ def dashboard(request):
         "evening_streak": evening_streak,
         "reminders": reminders,
         "energy_messages": energy_messages,
+        "reality_summary": reality_summary,
         "form": form,
+        "archived_count": archived_count,
+        "search_q": search_q,
+        "type_filter": type_filter,
+        "interruptions_only": interruptions_only,
+        "interruptions_count": thought_capture_queryset(request.user)
+        .filter(captured_as_interruption=True)
+        .count(),
     }
     return render(request, "daily_alignment/dashboard.html", context)
 
@@ -172,6 +221,45 @@ def add_task(request):
 
 
 @login_required
+def archive_task(request, task_id):
+    task = get_object_or_404(DailyTask, id=task_id, daily_plan__user=request.user)
+    task.archived = not task.archived
+    task.save()
+    return redirect("daily_alignment:dashboard")
+
+
+@login_required
+def capture_interruption(request):
+    """Universal interrupting-thought capture. Saves into Thought Capture
+    (today's DailyPlan) with source metadata. Returns JSON; never navigates."""
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "error": "POST required"}, status=405)
+    content = (request.POST.get("content") or "").strip()
+    if not content:
+        return JsonResponse({"ok": False, "error": "content required"}, status=400)
+    today = timezone.now().date()
+    plan, _ = DailyPlan.objects.get_or_create(
+        user=request.user, date=today, defaults={"energy_level": "MEDIUM"}
+    )
+    thought_type = (request.POST.get("thought_type") or "THOUGHT").strip()
+    valid_types = {c[0] for c in THOUGHT_TYPE_CHOICES}
+    if thought_type not in valid_types:
+        thought_type = "THOUGHT"
+    task = DailyTask.objects.create(
+        daily_plan=plan,
+        title=content[:200],
+        thought_type=thought_type,
+        tags=(request.POST.get("tags") or "").strip()[:200],
+        source="interruption",
+        source_module=(request.POST.get("source_module") or "").strip()[:64],
+        source_record=(request.POST.get("source_record") or "").strip()[:64],
+        original_activity=(request.POST.get("original_activity") or "").strip()[:200],
+        captured_as_interruption=True,
+    )
+    return JsonResponse({"ok": True, "id": task.id, "title": task.title})
+
+
+@login_required
 def toggle_task(request, task_id):
     task = get_object_or_404(DailyTask, id=task_id, daily_plan__user=request.user)
     task.completed = not task.completed
@@ -193,7 +281,12 @@ def edit_task(request, task_id):
         form = DailyTaskForm(request.POST, instance=task)
         if form.is_valid():
             form.save()
-    return redirect("daily_alignment:dashboard")
+            return redirect("daily_alignment:dashboard")
+    else:
+        form = DailyTaskForm(instance=task)
+    return render(
+        request, "daily_alignment/edit_task.html", {"form": form, "task": task}
+    )
 
 
 @login_required

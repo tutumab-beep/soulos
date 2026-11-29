@@ -14,6 +14,7 @@ from .models import (
     Anticipation,
     RealityCheck,
     AnticipationInsight,
+    DailyPlan,
 )
 
 
@@ -450,9 +451,14 @@ def milestones(request):
         "-created_at"
     )
 
+    completed_count = milestones.filter(completed=True).count()
+    total_count = milestones.count()
+
     context = {
         "active_direction": active_direction,
         "milestones": milestones,
+        "completed_count": completed_count,
+        "remaining_count": total_count - completed_count,
     }
 
     return render(request, "soul_anticipate/milestones.html", context)
@@ -701,3 +707,90 @@ def anticipation_insights(request):
         "emotion_counts": emotion_counts,
     }
     return render(request, "soul_anticipate/anticipation_insights.html", context)
+
+
+@login_required
+def plan_tomorrow(request):
+    """Plan Tomorrow - create or view tomorrow's plan"""
+    tomorrow = timezone.now().date() + timezone.timedelta(days=1)
+    plan = DailyPlan.objects.filter(user=request.user, target_date=tomorrow).first()
+
+    if request.method == "POST":
+        if plan:
+            messages.info(request, "A plan for tomorrow already exists.")
+            return redirect("soul_anticipate:plan_tomorrow")
+
+        intention = request.POST.get("intention", "").strip()
+        priority_1 = request.POST.get("priority_1", "").strip()
+        priority_2 = request.POST.get("priority_2", "").strip()
+        priority_3 = request.POST.get("priority_3", "").strip()
+        toughest_challenge = request.POST.get("toughest_challenge", "").strip()
+        drift_risks = list(request.POST.getlist("drift_risks"))
+        custom_drift = request.POST.get("custom_drift_risk", "").strip()
+
+        errors = []
+        if not intention:
+            errors.append("Intention is required.")
+        elif len(intention) > 200:
+            errors.append("Intention must be 200 characters or less.")
+        if not priority_1 or not priority_2 or not priority_3:
+            errors.append("All 3 priorities are required.")
+        if not toughest_challenge:
+            errors.append("The toughest challenge is required.")
+
+        if custom_drift and custom_drift not in drift_risks:
+            drift_risks.append(custom_drift)
+
+        if errors:
+            for error in errors:
+                messages.error(request, error)
+        else:
+            DailyPlan.objects.create(
+                user=request.user,
+                target_date=tomorrow,
+                intention=intention,
+                priority_1=priority_1,
+                priority_2=priority_2,
+                priority_3=priority_3,
+                toughest_challenge=toughest_challenge,
+                drift_risks=drift_risks,
+            )
+            messages.success(request, "Tomorrow's plan created.")
+            return redirect("soul_anticipate:plan_tomorrow")
+
+    context = {
+        "plan": plan,
+        "tomorrow": tomorrow,
+        "drift_risk_options": [
+            "Overthinking",
+            "Distractions",
+            "Avoidance",
+            "Social Media",
+            "Gaming",
+            "Gambling",
+            "Fatigue",
+            "Stress",
+            "Unplanned Tasks",
+            "Other",
+        ],
+    }
+    return render(request, "soul_anticipate/plan_tomorrow.html", context)
+
+
+@login_required
+def save_reflection(request):
+    """Save end of day reflection for a daily plan"""
+    if request.method == "POST":
+        target_date = request.POST.get("target_date")
+        plan = get_object_or_404(DailyPlan, user=request.user, target_date=target_date)
+
+        plan.completed = request.POST.get("completed", "").strip()
+        plan.lessons = request.POST.get("lessons", "").strip()
+        plan.drift_notes = request.POST.get("drift_notes", "").strip()
+        plan.returned = request.POST.get("returned", "")
+        plan.save()
+
+        messages.success(request, "Your reflection has been saved.")
+        return redirect("soul_anticipate:plan_tomorrow")
+
+    return redirect("soul_anticipate:plan_tomorrow")

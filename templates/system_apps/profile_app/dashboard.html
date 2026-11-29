@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Profile Dashboard - SoulOS{% endblock %}
+{% block soulos_module %}profile{% endblock %}
 {% block content %}
 <div class="profile-dashboard">
     <div class="profile-header">
@@ -88,11 +89,11 @@
                         </div>
                         <div class="card-body">
                             <div class="row mb-3">
-                                {% for code, label in ritual_stats.items %}
+                                {% for stat in ritual_stats %}
                                 <div class="col-6 text-center">
                                     <div class="ritual-stat">
-                                        <span class="ritual-count">{{ label }}</span>
-                                        <span class="ritual-label">{{ code|title|cut:"_" }}</span>
+                                        <span class="ritual-count">{{ stat.count }}</span>
+                                        <span class="ritual-label">{{ stat.label }}</span>
                                     </div>
                                 </div>
                                 {% endfor %}
@@ -141,16 +142,16 @@
                 <div class="col-md-6">
                     <div class="card mb-4">
                         <div class="card-header d-flex justify-content-between align-items-center">
-                            <h3>Faith</h3>
+                            <h3>Reflection</h3>
                             <a href="{% url 'profile_app:faith_create' %}" class="btn btn-sm btn-primary">Add</a>
                         </div>
                         <div class="card-body">
                             <div class="row mb-3">
-                                {% for code, label in faith_stats.items %}
+                                {% for stat in faith_stats %}
                                 <div class="col-4 text-center">
                                     <div class="faith-stat">
-                                        <span class="faith-count">{{ label }}</span>
-                                        <span class="faith-label">{{ code|title|cut:"_" }}</span>
+                                        <span class="faith-count">{{ stat.count }}</span>
+                                        <span class="faith-label">{{ stat.label }}</span>
                                     </div>
                                 </div>
                                 {% endfor %}
@@ -166,7 +167,13 @@
                                     {% endfor %}
                                 </ul>
                             {% else %}
-                                <p class="text-muted">No faith logs yet.</p>
+                                <div class="empty-state">
+                                    <p class="empty-state-title">No reflections yet</p>
+                                    <p class="empty-state-description">Start your first reflection entry.</p>
+                                    <div class="empty-state-action">
+                                        <a href="{% url 'profile_app:faith_create' %}" class="btn btn-primary btn-sm">Create Entry</a>
+                                    </div>
+                                </div>
                             {% endif %}
                         </div>
                     </div>

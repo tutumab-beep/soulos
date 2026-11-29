@@ -1,3 +1,9 @@
+/* Font size system */
+[data-font="small"] { font-size: 14px; }
+[data-font="medium"] { font-size: 16px; }
+[data-font="large"] { font-size: 18px; }
+[data-font="extra"] { font-size: 20px; }
+
 /* Theme-specific overrides */
 
 /* Light mode (default) */

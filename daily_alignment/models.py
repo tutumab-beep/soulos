@@ -14,6 +14,19 @@ RITUAL_CATEGORY_CHOICES = [
     ("EVENING", "Evening"),
 ]
 
+THOUGHT_TYPE_CHOICES = [
+    ("THOUGHT", "Thought"),
+    ("INSIGHT", "Insight"),
+    ("QUESTION", "Question"),
+    ("OBSERVATION", "Observation"),
+    ("DISCOVERY", "Discovery"),
+    ("REMINDER", "Reminder"),
+    ("MEMORY", "Memory"),
+    ("ASSUMPTION", "Assumption"),
+    ("DECISION", "Decision"),
+    ("VISION", "Vision"),
+]
+
 
 class DailyPlan(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="daily_plans")
@@ -54,7 +67,17 @@ class DailyTask(models.Model):
         DailyPlan, on_delete=models.CASCADE, related_name="tasks"
     )
     title = models.CharField(max_length=200)
+    thought_type = models.CharField(
+        max_length=12, choices=THOUGHT_TYPE_CHOICES, default="THOUGHT"
+    )
     completed = models.BooleanField(default=False)
+    archived = models.BooleanField(default=False)
+    tags = models.CharField(max_length=200, blank=True, default="")
+    source = models.CharField(max_length=64, blank=True, default="")
+    source_module = models.CharField(max_length=64, blank=True, default="")
+    source_record = models.CharField(max_length=64, blank=True, default="")
+    original_activity = models.CharField(max_length=200, blank=True, default="")
+    captured_as_interruption = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

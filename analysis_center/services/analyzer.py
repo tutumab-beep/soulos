@@ -1,0 +1,328 @@
+"""SoulOS Analysis Center — universal, dependency-free intelligence.
+
+Analyzes user activity across modules using keyword/phrase matching
+(reuses current_reality.reality_engine THEMES). No AI, no APIs, no ML.
+"""
+
+from datetime import timedelta
+
+from django.utils import timezone
+
+
+MODULES = [
+    ("all", "Entire SoulOS"),
+    ("soullog", "SoulLog"),
+    ("thought_capture", "Thought Capture"),
+    ("daily_alignment", "Daily Alignment"),
+    ("soul_navigation", "Soul Navigation"),
+    ("core_healing_path", "Core Healing Path"),
+    ("soul_anticipate", "Soul Anticipate"),
+]
+
+SCOPES = [
+    ("today", "Today"),
+    ("7d", "Last 7 Days"),
+    ("30d", "Last 30 Days"),
+    ("90d", "Last 90 Days"),
+    ("all", "All Time"),
+]
+
+
+def _themes():
+    from current_reality.services.reality_engine import (
+        THEMES,
+        GROWTH_NAMES,
+        BLOCKER_NAMES,
+    )
+
+    return THEMES, GROWTH_NAMES, BLOCKER_NAMES
+
+
+def _cutoff(scope):
+    if scope == "all":
+        return None
+    days = {"today": 0, "7d": 7, "30d": 30, "90d": 90}.get(scope, 30)
+    if days == 0:
+        return timezone.now().date()
+    return timezone.now() - timedelta(days=days)
+
+
+def _match(titles):
+    """Return (breakdown, evidence) theme counts over an iterable of titles."""
+    THEMES, _, _ = _themes()
+    breakdown = {t: 0 for t in THEMES}
+    evidence = {t: [] for t in THEMES}
+    for title in titles:
+        text = (title or "").lower()
+        if not text:
+            continue
+        for theme, keywords in THEMES.items():
+            for kw in keywords:
+                if kw in text:
+                    breakdown[theme] += 1
+                    if len(evidence[theme]) < 3:
+                        evidence[theme].append(title)
+                    break
+    return breakdown, evidence
+
+
+def _rank(breakdown, names):
+    ranked = sorted(
+        ((t, breakdown[t]) for t in names), key=lambda i: i[1], reverse=True
+    )
+    return [(t, c) for t, c in ranked if c > 0]
+
+
+def _collect_texts(user, module, scope):
+    """Gather raw text/title lists for the given module + scope. Defensive."""
+    texts = []
+    cutoff = _cutoff(scope)
+
+    def _in_scope(qs, date_field="created_at"):
+        if cutoff is None:
+            return qs
+        if isinstance(cutoff, timezone.datetime):
+            return qs.filter(**{f"{date_field}__gte": cutoff})
+        return qs.filter(**{f"{date_field}__date__gte": cutoff})
+
+    try:
+        if module in ("all", "soullog"):
+            from soullog.models import SoulLog
+
+            texts += list(
+                _in_scope(SoulLog.objects.all()).values_list("content", flat=True)
+            )
+    except Exception:
+        pass
+
+    try:
+        if module in ("all", "thought_capture"):
+            from daily_alignment.models import DailyTask
+
+            qs = DailyTask.objects.filter(daily_plan__user=user)
+            texts += list(_in_scope(qs).values_list("title", flat=True))
+    except Exception:
+        pass
+
+    try:
+        if module in ("all", "daily_alignment"):
+            from daily_alignment.models import DailyReflection
+
+            qs = DailyReflection.objects.filter(user=user)
+            for r in _in_scope(qs):
+                for f in ("wins", "lessons", "gratitude"):
+                    val = getattr(r, f, "")
+                    if val:
+                        texts.append(val)
+    except Exception:
+        pass
+
+    try:
+        if module in ("all", "soul_navigation"):
+            from soul_navigation.models import NavigationSession
+
+            qs = NavigationSession.objects.filter(user=user)
+            for s in _in_scope(qs):
+                for f in (
+                    "current_state",
+                    "dominant_thoughts",
+                    "helpful_thoughts",
+                    "reframe",
+                ):
+                    val = getattr(s, f, "")
+                    if val:
+                        texts.append(val)
+    except Exception:
+        pass
+
+    try:
+        if module in ("all", "core_healing_path"):
+            from Core_healing_path.models import HealingLog
+
+            qs = HealingLog.objects.filter(user=user)
+            for h in _in_scope(qs):
+                for f in (
+                    "entry",
+                    "trigger",
+                    "limiting_belief",
+                    "understanding",
+                    "clarity_statement",
+                ):
+                    val = getattr(h, f, "")
+                    if val:
+                        texts.append(val)
+    except Exception:
+        pass
+
+    try:
+        if module in ("all", "soul_anticipate"):
+            from soul_anticipate.models import Anticipation
+
+            qs = Anticipation.objects.filter(user=user)
+            for a in _in_scope(qs):
+                for f in (
+                    "title",
+                    "predicted_obstacle",
+                    "predicted_thought",
+                    "planned_response",
+                ):
+                    val = getattr(a, f, "")
+                    if val:
+                        texts.append(val)
+    except Exception:
+        pass
+
+    return [t for t in texts if (t or "").strip()]
+
+
+def _counts(user, module, scope):
+    """Numeric activity counts per module for the scope."""
+    cutoff = _cutoff(scope)
+    out = {}
+
+    def _c(label, fn):
+        try:
+            out[label] = fn()
+        except Exception:
+            out[label] = 0
+
+    if module in ("all", "thought_capture"):
+        from daily_alignment.models import DailyTask
+
+        qs = DailyTask.objects.filter(daily_plan__user=user)
+        if cutoff is not None:
+            qs = (
+                qs.filter(created_at__date__gte=cutoff)
+                if not isinstance(cutoff, timezone.datetime)
+                else qs.filter(created_at__gte=cutoff)
+            )
+        _c("thoughts", lambda: qs.count())
+    if module in ("all", "core_healing_path"):
+        from Core_healing_path.models import HealingLog
+
+        qs = HealingLog.objects.filter(user=user)
+        if cutoff is not None:
+            qs = (
+                qs.filter(created_at__date__gte=cutoff)
+                if not isinstance(cutoff, timezone.datetime)
+                else qs.filter(created_at__gte=cutoff)
+            )
+        _c("healing_sessions", lambda: qs.count())
+    if module in ("all", "soul_anticipate"):
+        from soul_anticipate.models import Anticipation
+
+        qs = Anticipation.objects.filter(user=user)
+        _c("active_anticipations", lambda: qs.filter(status="waiting").count())
+    if module in ("all", "soul_navigation"):
+        from soul_navigation.models import NavigationSession
+
+        qs = NavigationSession.objects.filter(user=user)
+        if cutoff is not None:
+            qs = (
+                qs.filter(created_at__date__gte=cutoff)
+                if not isinstance(cutoff, timezone.datetime)
+                else qs.filter(created_at__gte=cutoff)
+            )
+        _c("navigation_sessions", lambda: qs.count())
+    return out
+
+
+def analyze(user, module="all", scope="30d"):
+    """Return a structured analysis dict for the module + scope."""
+    THEMES, GROWTH_NAMES, BLOCKER_NAMES = _themes()
+    texts = _collect_texts(user, module, scope)
+    breakdown, evidence = _match(texts)
+    growth = _rank(breakdown, GROWTH_NAMES)
+    blockers = _rank(breakdown, BLOCKER_NAMES)
+    overall = sorted(breakdown.items(), key=lambda i: i[1], reverse=True)
+    recurring = [(t, c) for t, c in overall if c > 0]
+
+    recurring_theme = recurring[0][0] if recurring else ""
+    emerging_strength = growth[0][0] if growth else ""
+    most_common_challenge = blockers[0][0] if blockers else ""
+
+    return {
+        "module": module,
+        "scope": scope,
+        "text_count": len(texts),
+        "counts": _counts(user, module, scope),
+        "recurring_theme": recurring_theme,
+        "recurring_thought": evidence.get(recurring_theme, [""])[0]
+        if recurring
+        else "",
+        "emerging_strength": emerging_strength,
+        "most_common_challenge": most_common_challenge,
+        "most_common_win": emerging_strength,
+        "growth_themes": growth[:5],
+        "blocker_themes": blockers[:5],
+        "top_themes": recurring[:6],
+        "suggested_focus": (
+            f"Build on {emerging_strength.lower()}."
+            if emerging_strength
+            else f"Examine {most_common_challenge.lower()} with curiosity."
+            if most_common_challenge
+            else "Capture more activity to reveal patterns."
+        ),
+    }
+
+
+def overall_summary(user, scope="30d"):
+    """Aggregate the overall SoulOS analysis + per-module snapshots."""
+    overall = analyze(user, "all", scope)
+    per_module = {m: analyze(user, m, scope) for m, _ in MODULES if m != "all"}
+    return {"overall": overall, "modules": per_module}
+
+
+def think_it_through_analysis(user, scope="30d"):
+    """Analyze Think It Through scratch-pad entries (SoulLog entry_type)."""
+    from soullog.models import SoulLog
+
+    cutoff = _cutoff(scope)
+    qs = SoulLog.objects.filter(entry_type="THINK_IT_THROUGH")
+    if cutoff is not None:
+        qs = (
+            qs.filter(created_at__date__gte=cutoff)
+            if not isinstance(cutoff, timezone.datetime)
+            else qs.filter(created_at__gte=cutoff)
+        )
+    entries = list(qs.order_by("-created_at"))
+    texts = [(e.content or "") for e in entries if (e.content or "").strip()]
+    breakdown, evidence = _match(texts)
+
+    # Recurring questions: lines/entries containing question marks or "?" starters
+    questions = []
+    for t in texts:
+        for part in t.replace("\n", " ").split("?"):
+            part = part.strip()
+            if part and len(part) < 120:
+                questions.append(part + "?")
+    q_counts = {}
+    for q in questions:
+        q_counts[q] = q_counts.get(q, 0) + 1
+    recurring_questions = sorted(q_counts.items(), key=lambda i: i[1], reverse=True)[:5]
+
+    # Most common sources (source_module)
+    source_counts = {}
+    for e in entries:
+        src = (e.source_module or "").strip()
+        if src:
+            source_counts[src] = source_counts.get(src, 0) + 1
+    most_common_sources = sorted(
+        source_counts.items(), key=lambda i: i[1], reverse=True
+    )[:5]
+
+    overall = sorted(breakdown.items(), key=lambda i: i[1], reverse=True)
+    explored_themes = [(t, c) for t, c in overall if c > 0][:6]
+
+    return {
+        "entry_count": len(entries),
+        "recurring_questions": recurring_questions,
+        "most_common_sources": most_common_sources,
+        "most_explored_themes": explored_themes,
+        "recurring_theme": explored_themes[0][0] if explored_themes else "",
+        "suggested_focus": (
+            f"Continue exploring {explored_themes[0][0].lower()}."
+            if explored_themes
+            else "Capture more Think It Through entries to reveal patterns."
+        ),
+    }

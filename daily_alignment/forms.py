@@ -28,7 +28,15 @@ class PriorityForm(forms.ModelForm):
 class DailyTaskForm(forms.ModelForm):
     class Meta:
         model = DailyTask
-        fields = ["title"]
+        fields = ["title", "thought_type", "tags", "source"]
+        widgets = {
+            "tags": forms.TextInput(
+                attrs={"placeholder": "e.g. work, health, relationships"}
+            ),
+            "source": forms.TextInput(
+                attrs={"placeholder": "e.g. journal, conversation"}
+            ),
+        }
 
 
 class RitualForm(forms.ModelForm):

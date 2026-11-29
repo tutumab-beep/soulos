@@ -31,7 +31,15 @@
                 </td>
             </tr>
             {% empty %}
-            <tr><td colspan="6">No entries yet.</td></tr>
+            <tr><td colspan="6">
+                <div class="empty-state">
+                    <p class="empty-state-title">No entries yet</p>
+                    <p class="empty-state-description">Start your first entry.</p>
+                    <div class="empty-state-action">
+                        <a href="{% url 'work_alignment:dashboard' %}" class="btn btn-primary btn-sm">Create Entry</a>
+                    </div>
+                </div>
+            </td></tr>
             {% endfor %}
         </tbody>
     </table>

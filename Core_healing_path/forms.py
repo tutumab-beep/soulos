@@ -3,6 +3,7 @@ from django.forms.widgets import Input, Select
 from django.utils.safestring import mark_safe
 from .models import (
     HealingLog,
+    InsightCheck,
     STAGE_CHOICES,
     TRANSFORMATION_ORDER,
     TRIGGER_CHOICES,
@@ -403,6 +404,77 @@ class ClarityFlowForm(forms.ModelForm):
                     "class": "form-control",
                     "rows": 3,
                     "placeholder": "What are you grateful for after this reflection? (Optional)",
+                }
+            ),
+        }
+
+
+class InsightCheckForm(forms.ModelForm):
+    class Meta:
+        model = InsightCheck
+        fields = [
+            "key_understanding",
+            "meaningful_understanding",
+            "understanding_changes",
+            "supporting_observation",
+            "practical_application",
+            "next_step",
+            "personal_principle",
+            "feels_relevant",
+            "supported_by_experience",
+            "helpful_in_daily_life",
+            "useful_under_stress",
+            "worth_revisiting",
+            "worth_practicing",
+        ]
+        widgets = {
+            "key_understanding": forms.Textarea(
+                attrs={
+                    "class": "form-control",
+                    "rows": 6,
+                    "placeholder": "What understanding stands out most from this reflection session?",
+                }
+            ),
+            "meaningful_understanding": forms.Textarea(
+                attrs={
+                    "class": "form-control",
+                    "rows": 3,
+                    "placeholder": "Which understanding still feels meaningful after reflection?",
+                }
+            ),
+            "understanding_changes": forms.Textarea(
+                attrs={
+                    "class": "form-control",
+                    "rows": 3,
+                    "placeholder": "Did any understanding become clearer, weaker, or different as you reflected?",
+                }
+            ),
+            "supporting_observation": forms.Textarea(
+                attrs={
+                    "class": "form-control",
+                    "rows": 3,
+                    "placeholder": "What experience or observation supports this understanding?",
+                }
+            ),
+            "practical_application": forms.Textarea(
+                attrs={
+                    "class": "form-control",
+                    "rows": 3,
+                    "placeholder": "How can you apply this understanding in daily life?",
+                }
+            ),
+            "next_step": forms.Textarea(
+                attrs={
+                    "class": "form-control",
+                    "rows": 3,
+                    "placeholder": "What action would reflect this understanding?",
+                }
+            ),
+            "personal_principle": forms.Textarea(
+                attrs={
+                    "class": "form-control",
+                    "rows": 6,
+                    "placeholder": "Is there a simple principle you would like to remember from this reflection?",
                 }
             ),
         }

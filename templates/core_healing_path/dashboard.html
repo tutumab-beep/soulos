@@ -1,23 +1,27 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}Core Healing Path - SoulOS{% endblock %}
+{% block soulos_module %}core_healing_path{% endblock %}
 {% block content %}
 <div class="card">
     <h1>Core Healing Path</h1>
     <p>Your journey to healing and transformation starts here.</p>
 
     <div style="margin: 1.5rem 0;">
-        <h3>Choose step to access and start healing</h3>
-        <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1rem;">
-            <a href="{% url 'core_healing_path:start_healing_flow' %}" class="btn btn-primary">Start Healing</a>
-            <a href="{% url 'core_healing_path:choose_stage' %}" class="btn btn-secondary">Choose the stage you want directly</a>
-        </div>
-    </div>
+        <a href="{% url 'core_healing_path:start_healing_flow' %}" class="btn btn-primary">Start Healing</a>
 
-    <div style="margin: 1.5rem 0; padding-top: 1.5rem; border-top: 1px solid var(--border-color, #e5e7eb);">
-        <h3>Session Options</h3>
+        {% if unfinished_journey %}
+        <div class="soul-card" style="margin-top: 1rem; padding: 1rem 1.25rem; background: var(--color-surface-muted, #f3f4f6);">
+            <p style="margin: 0 0 0.25rem; font-weight: 600;">Continue where you left off</p>
+            <p style="margin: 0; font-size: var(--text-sm); color: var(--color-text-secondary);">
+                Last Stage: {{ unfinished_stage_name }}<br>
+                Updated: {{ unfinished_journey.updated_at|timesince }} ago
+            </p>
+        </div>
+        {% endif %}
+
         <div style="margin-top: 1rem;">
-            <a href="{% url 'core_healing_path:healing_session_choice' %}" class="btn btn-outline">Start New or Continue Where You Left Off</a>
+            <a href="{% url 'core_healing_path:choose_stage' %}" class="btn btn-secondary">Choose the stage you want directly</a>
         </div>
     </div>
 
@@ -30,11 +34,57 @@
             <p><strong>Thought Analyzer</strong><br><span style="color: var(--color-text-muted);">→ Observe mental patterns</span></p>
             <p><strong>Alignment Practice</strong><br><span style="color: var(--color-text-muted);">→ Choose aligned action</span></p>
             <p><strong>Clarity Flow</strong><br><span style="color: var(--color-text-muted);">→ Capture understanding</span></p>
+            <p><strong>Insight Check</strong><br><span style="color: var(--color-text-muted);">→ Review what remains meaningful</span></p>
         </div>
         <p style="margin-top: 1rem; font-size: var(--text-sm); color: var(--color-text-secondary);">
             The purpose of this journey is not to eliminate discomfort.<br>
             The purpose is to understand your experience so clearly that you are no longer controlled by it.
         </p>
+    </div>
+
+    <div style="margin: 2rem 0; padding-top: 2rem; border-top: 1px solid var(--border-color, #e5e7eb);">
+        <h3>Healing History</h3>
+        {% if healing_history %}
+        <div class="table-container" style="margin-top: 1rem;">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Theme</th>
+                        <th>Key Insight</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for journey in healing_history %}
+                    <tr>
+                        <td>{{ journey.started_at|date:"M d, Y" }}</td>
+                        <td>{{ journey.tension_log.trigger|default:"—"|truncatechars:40 }}</td>
+                        <td>{{ journey.tension_log.entry|default:"—"|truncatechars:60 }}</td>
+                        <td>
+                            <span class="badge {% if journey.status == 'completed' %}badge-secondary{% else %}badge-primary{% endif %}">
+                                {{ journey.get_status_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{% url 'core_healing_path:journey_detail' journey.id %}" class="btn btn-secondary btn-sm">View Session</a>
+                            {% if journey.status != 'completed' %}
+                            <a href="{% url 'core_healing_path:start_healing_flow' %}" class="btn btn-primary btn-sm">Continue Session</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state" style="margin-top: 1rem;">
+            <p class="empty-state-title">No sessions yet</p>
+            <p class="empty-state-description">Start your first entry.</p>
+            <div class="empty-state-action"><a href="{% url 'core_healing_path:start_healing_flow' %}" class="btn btn-primary btn-sm">Start Healing</a></div>
+        </div>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

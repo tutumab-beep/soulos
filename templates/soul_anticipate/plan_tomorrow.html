@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Plan Tomorrow - Soul Anticipate - SoulOS{% endblock %}
+
+{% block content %}
+<div class="plan-tomorrow-page">
+    <header class="page-header">
+        <h1>📅 Plan Tomorrow</h1>
+        <p class="page-description">
+            <strong>Anticipate:</strong> What do I think will happen?
+            <br><strong>Review:</strong> What actually happened?
+            <br><strong>Plan Tomorrow:</strong> What will I do next?
+        </p>
+        <a href="{% url 'soul_anticipate:dashboard' %}" class="btn btn-sm btn-outline">← Back to Dashboard</a>
+    </header>
+
+    {% if plan %}
+    <!-- Plan Dashboard -->
+    <div class="card">
+        <h2>Tomorrow's Plan</h2>
+        <p class="text-muted">Target date: {{ plan.target_date }}</p>
+
+        <div class="form-group mt-4">
+            <h3>Tomorrow's Intention</h3>
+            <p>{{ plan.intention }}</p>
+        </div>
+
+        <div class="form-group">
+            <h3>Top 3 Priorities</h3>
+            <ol class="list">
+                <li class="list-item">
+                    <div class="list-item-content">
+                        <div class="list-item-title">Priority 1</div>
+                        <div class="list-item-subtitle">{{ plan.priority_1 }}</div>
+                    </div>
+                </li>
+                <li class="list-item">
+                    <div class="list-item-content">
+                        <div class="list-item-title">Priority 2</div>
+                        <div class="list-item-subtitle">{{ plan.priority_2 }}</div>
+                    </div>
+                </li>
+                <li class="list-item">
+                    <div class="list-item-content">
+                        <div class="list-item-title">Priority 3</div>
+                        <div class="list-item-subtitle">{{ plan.priority_3 }}</div>
+                    </div>
+                </li>
+            </ol>
+        </div>
+
+        <div class="form-group">
+            <h3>Real Toughest Challenge</h3>
+            <p>{{ plan.toughest_challenge }}</p>
+        </div>
+
+        <div class="form-group">
+            <h3>Drift Risks</h3>
+            <div class="drift-risks-chip-list">
+                {% for risk in plan.drift_risks %}
+                <span class="badge badge-secondary">{{ risk }}</span>
+                {% empty %}
+                <span class="badge badge-secondary">None</span>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="sn-highlight-box mt-4">
+            <div class="sn-highlight-label">Return Protocol</div>
+            <div style="font-size: var(--text-xl); font-weight: 700; text-align: center; line-height: 2;">
+                Pause<br>↓<br>Notice<br>↓<br>Return
+            </div>
+            <p class="text-muted mt-2" style="font-size: var(--text-xs);">Read-only.</p>
+        </div>
+
+        {% if plan.completed or plan.lessons or plan.drift_notes or plan.returned %}
+        <div class="form-group mt-4">
+            <h3>End of Day Reflection</h3>
+            {% if plan.completed %}
+            <p><strong>What did I complete?</strong> {{ plan.completed }}</p>
+            {% endif %}
+            {% if plan.lessons %}
+            <p><strong>What did I learn?</strong> {{ plan.lessons }}</p>
+            {% endif %}
+            {% if plan.drift_notes %}
+            <p><strong>Where did I drift?</strong> {{ plan.drift_notes }}</p>
+            {% endif %}
+            {% if plan.returned %}
+            <p><strong>Did I return?</strong> {{ plan.returned|yesno:"Yes,Partially,No" }}</p>
+            {% endif %}
+        </div>
+        {% else %}
+        <div class="form-group mt-4">
+            <h3>End of Day Reflection</h3>
+            <p class="text-muted">Reflect on your day tomorrow evening.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    {% else %}
+    <!-- Plan Creation Form -->
+    <div class="card">
+        <form method="POST" class="plan-form" novalidate>
+            {% csrf_token %}
+
+            {% if messages %}
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+            {% endif %}
+
+            <!-- Section 1: Intention -->
+            <div class="form-group">
+                <label for="intention"><strong>Section 1: Intention</strong></label>
+                <p class="form-help" style="font-size: var(--text-sm);">"What matters most tomorrow?"</p>
+                <textarea id="intention" name="intention" rows="3" maxlength="200" required placeholder="Write a single sentence about what matters most tomorrow...">{{ request.POST.intention }}</textarea>
+                <small class="form-help">Single sentence. Max 200 characters.</small>
+            </div>
+
+            <!-- Section 2: Top 3 Priorities -->
+            <div class="form-group">
+                <label><strong>Section 2: Top 3 Priorities</strong></label>
+                <p class="form-help" style="font-size: var(--text-sm);">"What are the 3 most important things?"</p>
+
+                <div class="form-group">
+                    <label for="priority_1">Priority 1 <span class="required">*</span></label>
+                    <input type="text" id="priority_1" name="priority_1" required maxlength="200" placeholder="e.g. Make the phone call" value="{{ request.POST.priority_1 }}">
+                </div>
+
+                <div class="form-group">
+                    <label for="priority_2">Priority 2 <span class="required">*</span></label>
+                    <input type="text" id="priority_2" name="priority_2" required maxlength="200" placeholder="e.g. Finish the report" value="{{ request.POST.priority_2 }}">
+                </div>
+
+                <div class="form-group">
+                    <label for="priority_3">Priority 3 <span class="required">*</span></label>
+                    <input type="text" id="priority_3" name="priority_3" required maxlength="200" placeholder="e.g. Have the conversation" value="{{ request.POST.priority_3 }}">
+                </div>
+            </div>
+
+            <!-- Section 3: Real Toughest Challenge -->
+            <div class="form-group">
+                <label for="toughest_challenge"><strong>Section 3: Real Toughest Challenge</strong> <span class="required">*</span></label>
+                <p class="form-help" style="font-size: var(--text-sm);">"What is the one challenge you should not avoid?"</p>
+                <textarea id="toughest_challenge" name="toughest_challenge" rows="3" required placeholder="e.g. Make the phone call, Finish the report...">{{ request.POST.toughest_challenge }}</textarea>
+                <small class="form-help">Only one challenge allowed.</small>
+            </div>
+
+            <!-- Section 4: Drift Risks -->
+            <div class="form-group">
+                <label><strong>Section 4: Drift Risks</strong></label>
+                <p class="form-help" style="font-size: var(--text-sm);">"What might pull you away from your plan?"</p>
+                <div class="chip-group" id="chip-group">
+                    {% for risk in drift_risk_options %}
+                    <label class="form-checkbox chip-label" style="display: inline-flex; gap: var(--space-2); align-items: center; margin-right: var(--space-3); cursor: pointer;">
+                        <input type="checkbox" name="drift_risks" value="{{ risk }}" style="accent-color: var(--color-primary);">
+                        {{ risk }}
+                    </label>
+                    {% endfor %}
+                    <label class="form-checkbox chip-label" style="display: inline-flex; gap: var(--space-2); align-items: center; margin-right: var(--space-3); cursor: pointer;">
+                        <input type="checkbox" name="drift_risks" value="custom" id="custom-drift-checkbox" style="accent-color: var(--color-primary);">
+                        Other
+                    </label>
+                </div>
+                <div id="custom-drift-input" style="margin-top: var(--space-2); display: none;">
+                    <input type="text" id="custom_drift_risk" name="custom_drift_risk" placeholder="Enter your own drift risk..." class="form-input" value="{{ request.POST.custom_drift_risk }}">
+                </div>
+            </div>
+
+            <!-- Section 5: Return Protocol -->
+            <div class="sn-highlight-box">
+                <div class="sn-highlight-label">Section 5: Return Protocol</div>
+                <div style="font-size: var(--text-xl); font-weight: 700; text-align: center; line-height: 2; margin-top: var(--space-2);">
+                    Pause<br>↓<br>Notice<br>↓<br>Return
+                </div>
+                <p class="text-muted" style="font-size: var(--text-xs); margin-top: var(--space-2);">Read-only. People fail because they drift and never return.</p>
+            </div>
+
+            <div class="form-actions" style="margin-top: var(--space-6);">
+                <button type="submit" class="btn btn-primary">Save Tomorrow's Plan</button>
+                <a href="{% url 'soul_anticipate:dashboard' %}" class="btn btn-outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+
+    <script>
+    document.getElementById('custom-drift-checkbox').addEventListener('change', function() {
+        const input = document.getElementById('custom-drift-input');
+        input.style.display = this.checked ? 'block' : 'none';
+        if (!this.checked) {
+            document.getElementById('custom_drift_risk').value = '';
+        }
+    });
+    </script>
+    {% endif %}
+
+    <!-- End of Day Reflection Form (only when plan exists and not yet reflected) -->
+    {% if plan and not plan.completed %}
+    <div class="card mt-6">
+        <form method="POST" action="{% url 'soul_anticipate:save_reflection' %}">
+            {% csrf_token %}
+            <input type="hidden" name="target_date" value="{{ plan.target_date }}">
+
+            <h2>End of Day Reflection</h2>
+            <p class="text-muted">Reflect on how your plan went today.</p>
+
+            <div class="form-group">
+                <label for="completed">1. What did I complete? <span class="required">*</span></label>
+                <textarea id="completed" name="completed" rows="3" required placeholder="Describe what you completed today..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="lessons">2. What did I learn? <span class="required">*</span></label>
+                <textarea id="lessons" name="lessons" rows="3" required placeholder="What did you learn today?..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="drift_notes">3. Where did I drift? <span class="required">*</span></label>
+                <textarea id="drift_notes" name="drift_notes" rows="3" required placeholder="Where did you drift from your plan?..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label><strong>4. Did I return?</strong> <span class="required">*</span></label>
+                <div class="form-row">
+                    <label class="form-radio" style="margin-right: var(--space-4); cursor: pointer;">
+                        <input type="radio" name="returned" value="yes" required> Yes
+                    </label>
+                    <label class="form-radio" style="margin-right: var(--space-4); cursor: pointer;">
+                        <input type="radio" name="returned" value="partially"> Partially
+                    </label>
+                    <label class="form-radio" style="cursor: pointer;">
+                        <input type="radio" name="returned" value="no"> No
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-actions" style="margin-top: var(--space-4);">
+                <button type="submit" class="btn btn-primary">Save Reflection</button>
+                <a href="{% url 'soul_anticipate:plan_tomorrow' %}" class="btn btn-outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

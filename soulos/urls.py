@@ -34,6 +34,9 @@ urlpatterns = [
     path("soulconnect/", include("soulconnect.urls")),
     path("soul-navigation/", include("soul_navigation.urls")),
     path("alignment/", include("daily_alignment.urls")),
+    path("current-reality/", include("current_reality.urls")),
+    path("awareness-recall/", include("awareness_recall.urls")),
+    path("analysis/", include("analysis_center.urls")),
     path("settings/", include("system_apps.settings_app.urls")),
     path("anticipate/", include("soul_anticipate.urls")),
 ]

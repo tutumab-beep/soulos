@@ -59,6 +59,9 @@ INSTALLED_APPS = [
     "daily_alignment",
     "system_apps.settings_app",
     "soul_anticipate",
+    "current_reality",
+    "awareness_recall",
+    "analysis_center",
 ]
 
 MIDDLEWARE = [
@@ -83,6 +86,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "system_apps.settings_app.context_processors.user_settings",
             ],
         },
     },

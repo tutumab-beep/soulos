@@ -24,11 +24,11 @@
         </div>
         <div class="stat-item">
             <h4>Completed</h4>
-            <p class="stat-value">{{ milestones.filter(completed=True).count }}</p>
+            <p class="stat-value">{{ completed_count }}</p>
         </div>
         <div class="stat-item">
             <h4>Remaining</h4>
-            <p class="stat-value">{{ milestones.filter(completed=False).count }}</p>
+            <p class="stat-value">{{ remaining_count }}</p>
         </div>
     </div>
 

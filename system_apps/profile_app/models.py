@@ -50,10 +50,10 @@ class DailyForceLog(models.Model):
 
 class RitualLog(models.Model):
     RITUAL_CHOICES = [
-        ("cold_shower", "Cold Shower"),
-        ("typing", "Typing Practice"),
-        ("resilience", "Resilience Practice"),
-        ("smoking_boundaries", "Smoking Boundaries"),
+        ("cold_shower", "Practice"),
+        ("typing", "Habit"),
+        ("resilience", "Growth Area"),
+        ("smoking_boundaries", "Challenge"),
     ]
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="ritual_logs")
@@ -86,8 +86,8 @@ class ResilienceLog(models.Model):
 
 class FaithLog(models.Model):
     LOG_TYPE_CHOICES = [
-        ("eye_contact", "Eye Contact Moment"),
-        ("responsibility", "Responsibility Moment"),
+        ("eye_contact", "Focus Area"),
+        ("responsibility", "Guiding Principle"),
         ("anticipation", "Anticipation"),
         ("gratitude", "Gratitude"),
         ("other", "Other"),

@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Analysis Center - SoulOS{% endblock %}
+
+{% block content %}
+<div class="analysis-center">
+    <div class="page-header">
+        <h1 class="page-title">SoulOS Analysis Center</h1>
+        <p class="page-subtitle">Understand your patterns across every module.</p>
+    </div>
+
+    <div class="card mode-switch">
+        <div class="btn-group" style="flex-wrap: wrap;">
+            {% for key, label in modules %}
+            <a href="?module={{ key }}&scope={{ scope }}" class="btn btn-sm {% if module == key %}btn-primary{% else %}btn-outline{% endif %}">{{ label }}</a>
+            {% endfor %}
+        </div>
+        <div class="btn-group" style="flex-wrap: wrap; margin-top: var(--space-3);">
+            {% for key, label in scopes %}
+            <a href="?module={{ module }}&scope={{ key }}" class="btn btn-sm {% if scope == key %}btn-primary{% else %}btn-outline{% endif %}">{{ label }}</a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="summary-grid" style="margin-top: var(--space-4);">
+        <div class="summary-card summary-card--primary">
+            <span class="summary-label">Recurring Theme</span>
+            <span class="summary-value">{{ result.recurring_theme|default:"—" }}</span>
+        </div>
+        <div class="summary-card summary-card--success">
+            <span class="summary-label">Emerging Strength</span>
+            <span class="summary-value">{{ result.emerging_strength|default:"—" }}</span>
+        </div>
+        <div class="summary-card summary-card--warning">
+            <span class="summary-label">Most Common Challenge</span>
+            <span class="summary-value">{{ result.most_common_challenge|default:"—" }}</span>
+        </div>
+        <div class="summary-card">
+            <span class="summary-label">Activity Items</span>
+            <span class="summary-value">{{ result.text_count }}</span>
+        </div>
+    </div>
+
+    {% if result.recurring_thought %}
+    <div class="insight-card" style="margin-top: var(--space-4);">
+        <div class="insight-label">Recurring Thought</div>
+        <p class="insight-text">{{ result.recurring_thought }}</p>
+    </div>
+    {% endif %}
+
+    <div class="insight-card" style="margin-top: var(--space-4); border-left-color: var(--color-soul);">
+        <div class="insight-label" style="color: var(--color-soul);">Suggested Focus</div>
+        <p class="insight-text">{{ result.suggested_focus }}</p>
+    </div>
+
+    <div class="card" style="margin-top: var(--space-4);">
+        <h2>Top Themes</h2>
+        {% if result.top_themes %}
+        <ul class="list">
+            {% for theme, count in result.top_themes %}
+            <li class="list-item"><span>{{ theme }}</span><span class="badge badge-primary">{{ count }}</span></li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <div class="empty-state">
+            <p class="empty-state-title">No activity yet</p>
+            <p class="empty-state-description">Start your first entry to reveal patterns.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if overall %}
+    <div class="card" style="margin-top: var(--space-4);">
+        <h2>Per-Module Snapshot</h2>
+        <div class="summary-grid">
+            {% for key, mod in overall.modules.items %}
+            <div class="summary-card">
+                <span class="summary-label">{{ key }}</span>
+                <span class="summary-value">{{ mod.recurring_theme|default:"—" }}</span>
+                <span class="summary-meta">{{ mod.text_count }} items</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if think_analysis %}
+    <div class="card" style="margin-top: var(--space-4);">
+        <div class="section-header">
+            <h2>📝 Think It Through Analysis</h2>
+        </div>
+        <p class="text-muted">{{ think_analysis.entry_count }} scratch-pad entr{{ think_analysis.entry_count|pluralize:"y,ies" }} analyzed.</p>
+        <div class="summary-grid" style="margin-top: var(--space-3);">
+            <div class="summary-card">
+                <div class="summary-label">Recurring Theme</div>
+                <div class="summary-value">{{ think_analysis.recurring_theme|default:"—" }}</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-label">Suggested Focus</div>
+                <div class="summary-value">{{ think_analysis.suggested_focus }}</div>
+            </div>
+        </div>
+        {% if think_analysis.recurring_questions %}
+        <h3 style="margin-top: var(--space-3);">Most Common Questions</h3>
+        <ul class="list">
+            {% for q, c in think_analysis.recurring_questions %}
+            <li class="list-item"><span class="text-sm">{{ q }}</span> <span class="badge badge-secondary">{{ c }}</span></li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        {% if think_analysis.most_common_sources %}
+        <h3 style="margin-top: var(--space-3);">Most Common Sources</h3>
+        <ul class="list">
+            {% for src, c in think_analysis.most_common_sources %}
+            <li class="list-item"><span class="text-sm">{{ src }}</span> <span class="badge badge-primary">{{ c }}</span></li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        {% if think_analysis.most_explored_themes %}
+        <h3 style="margin-top: var(--space-3);">Most Explored Themes</h3>
+        <ul class="list">
+            {% for t, c in think_analysis.most_explored_themes %}
+            <li class="list-item"><span class="text-sm">{{ t }}</span> <span class="badge badge-primary">{{ c }}</span></li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="card" style="margin-top: var(--space-4);">
+        <h2>Generate Report</h2>
+        <p class="text-muted">Export this analysis for the selected module and scope.</p>
+        <div class="quick-actions">
+            <a href="{% url 'analysis_center:report' %}?module={{ module }}&scope={{ scope }}&format=pdf" class="btn btn-primary">Export PDF</a>
+            <a href="{% url 'analysis_center:report' %}?module={{ module }}&scope={{ scope }}&format=json" class="btn btn-secondary">Export JSON</a>
+            <a href="{% url 'analysis_center:report' %}?module={{ module }}&scope={{ scope }}&format=csv" class="btn btn-secondary">Export CSV</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

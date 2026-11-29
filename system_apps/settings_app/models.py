@@ -4,15 +4,17 @@ from django.contrib.auth.models import User
 
 class UserSettings(models.Model):
     THEME_CHOICES = [
-        ("dark", "Dark Theme"),
-        ("gray", "Gray Theme"),
-        ("light", "Light Theme"),
+        ("light", "Light"),
+        ("dark", "Dark"),
+        ("soulos", "SoulOS"),
+        ("high_contrast", "High Contrast"),
     ]
 
     FONT_SIZE_CHOICES = [
         ("small", "Small"),
         ("medium", "Medium"),
         ("large", "Large"),
+        ("extra", "Extra"),
     ]
 
     DASHBOARD_LAYOUT_CHOICES = [
@@ -42,7 +44,7 @@ class UserSettings(models.Model):
     ]
 
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="settings")
-    theme = models.CharField(max_length=10, choices=THEME_CHOICES, default="dark")
+    theme = models.CharField(max_length=20, choices=THEME_CHOICES, default="dark")
     font_size = models.CharField(
         max_length=10, choices=FONT_SIZE_CHOICES, default="medium"
     )

@@ -1,5 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
 from django.db.models import Q
 from django.core.paginator import Paginator
 from datetime import date
@@ -56,6 +57,26 @@ def add_entry(request):
         )
         return redirect("soullog:journal")
     return render(request, "soullog/add_entry.html")
+
+
+@login_required
+def think_it_through(request):
+    """Universal 'Think It Through' scratch-pad. Saves into SoulLog with
+    entry_type=THINK_IT_THROUGH. Returns JSON; never navigates."""
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "error": "POST required"}, status=405)
+    content = (request.POST.get("content") or "").strip()
+    if not content:
+        return JsonResponse({"ok": False, "error": "content required"}, status=400)
+    entry = SoulLog.objects.create(
+        content=content,
+        entry_type="THINK_IT_THROUGH",
+        source_module=(request.POST.get("source_module") or "").strip()[:64],
+        source_record=(request.POST.get("source_record") or "").strip()[:64],
+        original_question=(request.POST.get("original_question") or "").strip()[:200],
+        created_from_think_it_through=True,
+    )
+    return JsonResponse({"ok": True, "id": entry.id})
 
 
 @login_required

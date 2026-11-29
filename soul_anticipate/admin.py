@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import FutureDirection, AlignmentEntry, Milestone
+from .models import FutureDirection, AlignmentEntry, Milestone, DailyPlan
 
 
 @admin.register(FutureDirection)
@@ -68,5 +68,35 @@ class MilestoneAdmin(admin.ModelAdmin):
             {"fields": ("future_direction", "title", "description")},
         ),
         ("Completion Status", {"fields": ("completed", "completed_date")}),
+        ("Timestamp", {"fields": ("created_at",)}),
+    )
+
+
+@admin.register(DailyPlan)
+class DailyPlanAdmin(admin.ModelAdmin):
+    list_display = [
+        "target_date",
+        "user",
+        "intention",
+        "toughest_challenge",
+        "returned",
+        "created_at",
+    ]
+    list_filter = ["returned", "target_date", "created_at"]
+    search_fields = [
+        "intention",
+        "priority_1",
+        "priority_2",
+        "priority_3",
+        "toughest_challenge",
+        "user__username",
+    ]
+    readonly_fields = ["created_at"]
+
+    fieldsets = (
+        ("Plan Information", {"fields": ("user", "target_date", "intention")}),
+        ("Priorities", {"fields": ("priority_1", "priority_2", "priority_3")}),
+        ("Challenge & Risks", {"fields": ("toughest_challenge", "drift_risks")}),
+        ("Reflection", {"fields": ("completed", "lessons", "drift_notes", "returned")}),
         ("Timestamp", {"fields": ("created_at",)}),
     )

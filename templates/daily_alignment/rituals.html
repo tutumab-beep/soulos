@@ -36,7 +36,13 @@
                         {% endfor %}
                     </ul>
                 {% else %}
-                    <p class="text-muted">No morning rituals yet.</p>
+                    <div class="empty-state">
+                        <p class="empty-state-title">No morning rituals yet</p>
+                        <p class="empty-state-description">Start your first entry.</p>
+                        <div class="empty-state-action">
+                            <a href="#create-ritual" class="btn btn-primary btn-sm">Create Entry</a>
+                        </div>
+                    </div>
                 {% endif %}
             </div>
         </div>
@@ -68,7 +74,13 @@
                         {% endfor %}
                     </ul>
                 {% else %}
-                    <p class="text-muted">No evening rituals yet.</p>
+                    <div class="empty-state">
+                        <p class="empty-state-title">No evening rituals yet</p>
+                        <p class="empty-state-description">Start your first entry.</p>
+                        <div class="empty-state-action">
+                            <a href="#create-ritual" class="btn btn-primary btn-sm">Create Entry</a>
+                        </div>
+                    </div>
                 {% endif %}
             </div>
         </div>

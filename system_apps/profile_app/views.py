@@ -61,17 +61,25 @@ def dashboard(request):
             user=user, force_type=choice[0]
         ).count()
 
-    ritual_stats = {}
-    for choice in RitualLog.RITUAL_CHOICES:
-        ritual_stats[choice[0]] = RitualLog.objects.filter(
-            user=user, ritual_type=choice[0], completed=True
-        ).count()
+    ritual_stats = []
+    for code, label in RitualLog.RITUAL_CHOICES:
+        ritual_stats.append(
+            {
+                "label": label,
+                "count": RitualLog.objects.filter(
+                    user=user, ritual_type=code, completed=True
+                ).count(),
+            }
+        )
 
-    faith_stats = {}
-    for choice in FaithLog.LOG_TYPE_CHOICES:
-        faith_stats[choice[0]] = FaithLog.objects.filter(
-            user=user, log_type=choice[0]
-        ).count()
+    faith_stats = []
+    for code, label in FaithLog.LOG_TYPE_CHOICES:
+        faith_stats.append(
+            {
+                "label": label,
+                "count": FaithLog.objects.filter(user=user, log_type=code).count(),
+            }
+        )
 
     empathy_stats = EmpathyLog.objects.filter(user=user).count()
 

@@ -24,6 +24,7 @@ STAGE_CHOICES = [
     ("thought_analyzer", "Thought Analyzer"),
     ("alignment_practice", "Alignment Practice"),
     ("clarity_flow", "Clarity Flow"),
+    ("insight_check", "Insight Check"),
 ]
 
 TRANSFORMATION_ORDER = [s[0] for s in STAGE_CHOICES]
@@ -113,18 +114,18 @@ LIMITING_BELIEF_CHOICES = [
 COPING_STRATEGY_CHOICES = [
     ("", "Select a coping strategy..."),
     ("journaling", "Journaling"),
-    ("exercise", "Exercise"),
-    ("meditation", "Meditation"),
-    ("prayer", "Prayer"),
-    ("cold-shower", "Cold Shower"),
+    ("exercise", "Movement"),
+    ("meditation", "Mindfulness Practice"),
+    ("prayer", "Reflection Practice"),
+    ("cold-shower", "Physical Reset"),
 ]
 
 RITUAL_CHOICES = [
     ("", "Select a ritual..."),
-    ("prayer", "Prayer"),
-    ("workout", "Workout"),
-    ("gratitude", "Gratitude Entry"),
-    ("meditation", "Meditation"),
+    ("prayer", "Reflection Practice"),
+    ("workout", "Movement"),
+    ("gratitude", "Gratitude Practice"),
+    ("meditation", "Mindfulness Practice"),
 ]
 
 INSIGHT_TYPE_CHOICES = [
@@ -589,3 +590,34 @@ class GrowthEntry(models.Model):
 
     def __str__(self):
         return f"Growth - {self.user.username} - {self.created_at.strftime('%Y-%m-%d')}"
+
+
+class InsightCheck(models.Model):
+    """Final stage: review understandings and identify what remains useful."""
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="insight_checks"
+    )
+    key_understanding = models.TextField(blank=True, default="")
+    meaningful_understanding = models.TextField(blank=True, default="")
+    understanding_changes = models.TextField(blank=True, default="")
+    supporting_observation = models.TextField(blank=True, default="")
+    practical_application = models.TextField(blank=True, default="")
+    next_step = models.TextField(blank=True, default="")
+    personal_principle = models.TextField(blank=True, default="")
+    feels_relevant = models.BooleanField(default=False)
+    supported_by_experience = models.BooleanField(default=False)
+    helpful_in_daily_life = models.BooleanField(default=False)
+    useful_under_stress = models.BooleanField(default=False)
+    worth_revisiting = models.BooleanField(default=False)
+    worth_practicing = models.BooleanField(default=False)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return (
+            f"Insight Check - {self.user.username} - "
+            f"{self.created_at.strftime('%Y-%m-%d')}"
+        )

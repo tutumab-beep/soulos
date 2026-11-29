@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}Insight Check - SoulOS{% endblock %}
+{% block content %}
+<a href="{% url 'core_healing_path:transformation_log' %}">← Back to Transformation Log</a>
+
+{# STAGE HEADER #}
+<div class="card stage-header">
+    <p class="stage-number">Stage {{ current_stage_index|add:1 }} of {{ total_stages }}</p>
+    <h1>💡 Insight Check</h1>
+    <p class="stage-guidance">{{ stage_guidance }}</p>
+</div>
+
+{# INTRODUCTION #}
+<div class="card">
+    <p>{{ stage_introduction }}</p>
+</div>
+
+<form method="post" action="{% url 'core_healing_path:insight_check' %}">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+
+    {# SESSION INSIGHTS (suggestions only) #}
+    <div class="card">
+        <h3>✨ Session Insights</h3>
+        <p>Understandings gathered from your previous stages. These are suggestions only — you can edit, remove, or ignore them.</p>
+        <ul class="list" id="session-insights">
+            {% for insight in session_insights %}
+            <li class="list-item">
+                <div class="list-item-content">
+                    <span class="list-item-subtitle">{{ insight }}</span>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" data-remove-insight aria-label="Remove suggestion">&times;</button>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    {# SECTION 1 #}
+    <div class="card">
+        <h3>Key Understanding</h3>
+        <p>What understanding stands out most from this reflection session?</p>
+        <div class="form-group">
+            {{ form.key_understanding }}
+            {{ form.key_understanding.errors }}
+        </div>
+    </div>
+
+    {# SECTION 2 #}
+    <div class="card">
+        <h3>What Still Feels Relevant?</h3>
+        <p>Which understanding still feels meaningful after reflection?</p>
+        <div class="form-group">
+            {{ form.meaningful_understanding }}
+            {{ form.meaningful_understanding.errors }}
+        </div>
+    </div>
+
+    {# SECTION 3 #}
+    <div class="card">
+        <h3>What Changed?</h3>
+        <p>Did any understanding become clearer, weaker, or different as you reflected?</p>
+        <div class="form-group">
+            {{ form.understanding_changes }}
+            {{ form.understanding_changes.errors }}
+        </div>
+    </div>
+
+    {# SECTION 4 #}
+    <div class="card">
+        <h3>Supporting Observation</h3>
+        <p>What experience or observation supports this understanding?</p>
+        <div class="form-group">
+            {{ form.supporting_observation }}
+            {{ form.supporting_observation.errors }}
+        </div>
+    </div>
+
+    {# SECTION 5 #}
+    <div class="card">
+        <h3>Practical Application</h3>
+        <p>How can you apply this understanding in daily life?</p>
+        <div class="form-group">
+            {{ form.practical_application }}
+            {{ form.practical_application.errors }}
+        </div>
+    </div>
+
+    {# SECTION 6 #}
+    <div class="card">
+        <h3>Next Step</h3>
+        <p>What action would reflect this understanding?</p>
+        <div class="form-group">
+            {{ form.next_step }}
+            {{ form.next_step.errors }}
+        </div>
+    </div>
+
+    {# SECTION 7 #}
+    <div class="card">
+        <h3>Personal Principle</h3>
+        <p>Is there a simple principle you would like to remember from this reflection?</p>
+        <div class="form-group">
+            {{ form.personal_principle }}
+            {{ form.personal_principle.errors }}
+        </div>
+    </div>
+
+    {# UNDERSTANDING REVIEW #}
+    <div class="card">
+        <h3>Understanding Review</h3>
+        <p>Which of these feel true for this understanding?</p>
+        <div class="form-group">
+            <label class="form-checkbox">
+                {{ form.feels_relevant }} Feels relevant
+            </label>
+        </div>
+        <div class="form-group">
+            <label class="form-checkbox">
+                {{ form.supported_by_experience }} Supported by experience
+            </label>
+        </div>
+        <div class="form-group">
+            <label class="form-checkbox">
+                {{ form.helpful_in_daily_life }} Helpful in daily life
+            </label>
+        </div>
+        <div class="form-group">
+            <label class="form-checkbox">
+                {{ form.useful_under_stress }} Useful under stress
+            </label>
+        </div>
+        <div class="form-group">
+            <label class="form-checkbox">
+                {{ form.worth_revisiting }} Worth revisiting
+            </label>
+        </div>
+        <div class="form-group">
+            <label class="form-checkbox">
+                {{ form.worth_practicing }} Worth practicing
+            </label>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary form-submit-btn">Save Insight Check</button>
+</form>
+
+{# SUMMARY CARD #}
+{% if saved_insight %}
+<div class="card" style="margin-top: 2rem;">
+    <h3>Insight Summary</h3>
+    <div class="list">
+        <div class="list-item">
+            <div class="list-item-content">
+                <div class="list-item-title">Most Meaningful Understanding</div>
+                <div class="list-item-subtitle">{{ saved_insight.meaningful_understanding|default:"—" }}</div>
+            </div>
+        </div>
+        <div class="list-item">
+            <div class="list-item-content">
+                <div class="list-item-title">Supporting Observation</div>
+                <div class="list-item-subtitle">{{ saved_insight.supporting_observation|default:"—" }}</div>
+            </div>
+        </div>
+        <div class="list-item">
+            <div class="list-item-content">
+                <div class="list-item-title">Practical Application</div>
+                <div class="list-item-subtitle">{{ saved_insight.practical_application|default:"—" }}</div>
+            </div>
+        </div>
+        <div class="list-item">
+            <div class="list-item-content">
+                <div class="list-item-title">Next Step</div>
+                <div class="list-item-subtitle">{{ saved_insight.next_step|default:"—" }}</div>
+            </div>
+        </div>
+        <div class="list-item">
+            <div class="list-item-content">
+                <div class="list-item-title">Personal Principle</div>
+                <div class="list-item-subtitle">{{ saved_insight.personal_principle|default:"—" }}</div>
+            </div>
+        </div>
+    </div>
+    <div style="margin-top: 1.5rem;">
+        <a href="{% url 'core_healing_path:transformation_log' %}" class="btn btn-primary">View Transformation Log →</a>
+    </div>
+</div>
+{% endif %}
+
+<script>
+(function () {
+    'use strict';
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-remove-insight]');
+        if (!btn) return;
+        var item = btn.closest('.list-item');
+        if (item) item.remove();
+    });
+})();
+</script>
+{% endblock %}

@@ -10,9 +10,11 @@
     <title>{% block title %}SoulOS{% endblock %}</title>
 
     <link rel="stylesheet" href="{% static 'css/healing-styles.css' %}">
+    <link rel="stylesheet" href="{% static 'css/themes.css' %}">
 </head>
 
-<body>
+<body data-theme="{{ user_settings.theme|default:'dark' }}" data-font="{{ user_settings.font_size|default:'medium' }}"
+      data-soulos-module="{% block soulos_module %}dashboard{% endblock %}">
 
     <!-- Top Navigation -->
     <header>
@@ -32,6 +34,10 @@
                     {% if user.is_authenticated %}
 
                         <li>
+                            <a href="#" id="nav-back" aria-label="Go back">← Back</a>
+                        </li>
+
+                        <li>
                             <a href="{% url 'dashboard_app:home' %}">
                                 Dashboard
                             </a>
@@ -40,6 +46,18 @@
                         <li>
                             <a href="{% url 'profile_app:dashboard' %}">
                                 Profile
+                            </a>
+                        </li>
+
+                        <li>
+                            <a href="{% url 'awareness_recall:start' %}?next={{ request.path|urlencode }}" class="recall-nav-btn">
+                                🧭 Recall Awareness
+                            </a>
+                        </li>
+
+                        <li>
+                            <a href="{% url 'analysis_center:index' %}">
+                                Analysis
                             </a>
                         </li>
 
@@ -112,6 +130,246 @@
         </div>
 
     </footer>
+
+    <script>
+    (function () {
+        'use strict';
+        var back = document.getElementById('nav-back');
+        if (!back) return;
+        back.addEventListener('click', function (e) {
+            if (window.history.length > 1) {
+                e.preventDefault();
+                window.history.back();
+            }
+        });
+    })();
+    </script>
+
+    {% if user.is_authenticated %}
+    {# Universal Interrupting Thought System: floating action button + drawer #}
+    <button type="button" class="interrupt-fab" id="interrupt-fab" aria-label="Capture interrupting thought"
+            title="Interrupting Thought (💭)">💭</button>
+
+    <div class="drawer" id="interrupt-drawer" aria-hidden="true">
+        <div class="drawer-card">
+            <div class="section-header">
+                <h2>💭 Interrupting Thought</h2>
+                <button type="button" class="btn btn-ghost btn-sm" id="interrupt-close" aria-label="Close">&times;</button>
+            </div>
+            <p class="text-muted">Capture it without leaving your flow. Saves to Thought Capture.</p>
+            <form id="interrupt-form">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="interrupt-content">Thought</label>
+                    <textarea name="content" id="interrupt-content" rows="4" class="form-control"
+                              placeholder="What pulled your attention?" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="interrupt-type">Type</label>
+                    <select name="thought_type" id="interrupt-type" class="form-control">
+                        <option value="THOUGHT">Thought</option>
+                        <option value="OBSERVATION">Observation</option>
+                        <option value="QUESTION">Question</option>
+                        <option value="INSIGHT">Insight</option>
+                        <option value="REMINDER">Reminder</option>
+                        <option value="MEMORY">Memory</option>
+                        <option value="ASSUMPTION">Assumption</option>
+                        <option value="DECISION">Decision</option>
+                        <option value="VISION">Vision</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="interrupt-tags">Tags (optional)</label>
+                    <input type="text" name="tags" id="interrupt-tags" class="form-control"
+                           placeholder="e.g. work, health">
+                </div>
+                <div class="quick-actions">
+                    <button type="submit" class="btn btn-primary" id="interrupt-save">Save</button>
+                    <button type="button" class="btn btn-ghost" id="interrupt-cancel">Cancel</button>
+                </div>
+                <p class="text-xs text-muted mt-2" id="interrupt-status" role="status"></p>
+            </form>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        'use strict';
+        var fab = document.getElementById('interrupt-fab');
+        var drawer = document.getElementById('interrupt-drawer');
+        if (!fab || !drawer) return;
+        var closeBtn = document.getElementById('interrupt-close');
+        var cancelBtn = document.getElementById('interrupt-cancel');
+        var form = document.getElementById('interrupt-form');
+        var statusEl = document.getElementById('interrupt-status');
+        var saveBtn = document.getElementById('interrupt-save');
+        var lastFocus = null;
+
+        function moduleName() {
+            return document.body.getAttribute('data-soulos-module') || 'unknown';
+        }
+        function originalActivity() {
+            var el = document.activeElement;
+            var label = (el && (el.name || el.id || el.getAttribute('placeholder'))) || '';
+            return (document.title + (label ? ' :: ' + label : '')).slice(0, 200);
+        }
+        function open() {
+            lastFocus = document.activeElement;
+            drawer.classList.add('is-open');
+            drawer.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+            var ta = document.getElementById('interrupt-content');
+            if (ta) ta.focus();
+        }
+        function close() {
+            drawer.classList.remove('is-open');
+            drawer.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+            if (statusEl) statusEl.textContent = '';
+            if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus();
+        }
+        fab.addEventListener('click', open);
+        if (closeBtn) closeBtn.addEventListener('click', close);
+        if (cancelBtn) cancelBtn.addEventListener('click', close);
+        drawer.addEventListener('click', function (e) { if (e.target === drawer) close(); });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && drawer.classList.contains('is-open')) close();
+        });
+
+        if (form) {
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                var data = new FormData(form);
+                data.append('source_module', moduleName());
+                data.append('original_activity', originalActivity());
+                if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; }
+                fetch('{% url "daily_alignment:capture_interruption" %}', {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+                    body: data
+                }).then(function (r) { return r.json(); })
+                  .then(function (res) {
+                      if (res.ok) {
+                          form.reset();
+                          close();
+                          if (statusEl) statusEl.textContent = 'Captured to Thought Capture.';
+                      } else {
+                          if (statusEl) statusEl.textContent = res.error || 'Could not save.';
+                      }
+                  }).catch(function () {
+                      if (statusEl) statusEl.textContent = 'Network error. Try again.';
+                  }).finally(function () {
+                      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save'; }
+                  });
+            });
+        }
+    })();
+    </script>
+
+    {# Universal Think It Through System: scratch-pad drawer, saves to SoulLog #}
+    <button type="button" class="think-fab" id="think-fab" aria-label="Think it through"
+            title="Think It Through (📝)">📝</button>
+
+    <div class="drawer" id="think-drawer" aria-hidden="true">
+        <div class="drawer-card">
+            <div class="section-header">
+                <h2>📝 Think It Through</h2>
+                <button type="button" class="btn btn-ghost btn-sm" id="think-close" aria-label="Close">&times;</button>
+            </div>
+            <p class="text-muted">Use this space as rough work. You do not need the answer yet. Write until something becomes clearer.</p>
+            <form id="think-form">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="think-content">Write freely</label>
+                    <textarea name="content" id="think-content" rows="10" class="form-control"
+                              style="min-height: 220px; font-size: var(--text-lg); line-height: 1.7;"
+                              placeholder="Think on paper. No structure required." required></textarea>
+                </div>
+                <div class="quick-actions">
+                    <button type="submit" class="btn btn-primary" id="think-save">Save To SoulLog</button>
+                    <button type="button" class="btn btn-ghost" id="think-cancel">Cancel</button>
+                </div>
+                <p class="text-xs text-muted mt-2" id="think-status" role="status"></p>
+            </form>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        'use strict';
+        var fab = document.getElementById('think-fab');
+        var drawer = document.getElementById('think-drawer');
+        if (!fab || !drawer) return;
+        var closeBtn = document.getElementById('think-close');
+        var cancelBtn = document.getElementById('think-cancel');
+        var form = document.getElementById('think-form');
+        var statusEl = document.getElementById('think-status');
+        var saveBtn = document.getElementById('think-save');
+        var lastFocus = null;
+        var scrollY = 0;
+
+        function moduleName() {
+            return document.body.getAttribute('data-soulos-module') || 'unknown';
+        }
+        function originalQuestion() {
+            var el = document.activeElement;
+            var label = (el && (el.name || el.id || el.getAttribute('placeholder'))) || '';
+            return (document.title + (label ? ' :: ' + label : '')).slice(0, 200);
+        }
+        function open() {
+            lastFocus = document.activeElement;
+            scrollY = window.scrollY;
+            drawer.classList.add('is-open');
+            drawer.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+            var ta = document.getElementById('think-content');
+            if (ta) ta.focus();
+        }
+        function close() {
+            drawer.classList.remove('is-open');
+            drawer.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+            if (statusEl) statusEl.textContent = '';
+            window.scrollTo(0, scrollY);
+            if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus();
+        }
+        fab.addEventListener('click', open);
+        if (closeBtn) closeBtn.addEventListener('click', close);
+        if (cancelBtn) cancelBtn.addEventListener('click', close);
+        drawer.addEventListener('click', function (e) { if (e.target === drawer) close(); });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && drawer.classList.contains('is-open')) close();
+        });
+
+        if (form) {
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                var data = new FormData(form);
+                data.append('source_module', moduleName());
+                data.append('original_question', originalQuestion());
+                if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; }
+                fetch('{% url "soullog:think_it_through" %}', {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+                    body: data
+                }).then(function (r) { return r.json(); })
+                  .then(function (res) {
+                      if (res.ok) {
+                          form.reset();
+                          close();
+                      } else {
+                          if (statusEl) statusEl.textContent = res.error || 'Could not save.';
+                      }
+                  }).catch(function () {
+                      if (statusEl) statusEl.textContent = 'Network error. Try again.';
+                  }).finally(function () {
+                      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save To SoulLog'; }
+                  });
+            });
+        }
+    })();
+    </script>
+    {% endif %}
 
 </body>
 

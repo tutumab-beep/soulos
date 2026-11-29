@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Awareness Recall - SoulOS{% endblock %}
+
+{% block content %}
+<div class="awareness-recall">
+    {% if saved %}
+    {# FINAL SCREEN #}
+    <div class="card reality-hero">
+        <h1>Awareness Recalled</h1>
+        <p class="text-muted">You have returned to the driver's seat. Continue intentionally.</p>
+        <div class="recall-summary">
+            <div class="form-group">
+                <label>Original Intention</label>
+                <p>{{ saved.original_intention }}</p>
+            </div>
+            <div class="form-group">
+                <label>Interruption</label>
+                <p>{{ saved.get_interruption_type_display }}</p>
+            </div>
+            <div class="form-group">
+                <label>Next Action</label>
+                <p>{{ saved.next_action }}</p>
+            </div>
+        </div>
+        <div class="btn-group" style="margin-top: 1rem;">
+            <a href="{{ previous_page|default:'/' }}" class="btn btn-primary">Return To Previous Page</a>
+            <a href="{% url 'daily_alignment:dashboard' %}" class="btn btn-secondary">Open Thought Capture</a>
+        </div>
+    </div>
+
+    {% elif quick %}
+    {# QUICK MODE #}
+    <div class="card reality-hero">
+        <h1>Awareness Recall</h1>
+        <p class="text-muted">Quick mode — under 10 seconds.</p>
+        <form method="POST" action="{% url 'awareness_recall:index' %}">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="id_original">What were you doing?</label>
+                <textarea name="original_intention" id="id_original" rows="2" class="form-control" required></textarea>
+            </div>
+            <div class="form-group">
+                <label for="id_next">Next step?</label>
+                <textarea name="next_action" id="id_next" rows="2" class="form-control" required></textarea>
+            </div>
+            <input type="hidden" name="interruption_type" value="UNKNOWN">
+            <input type="hidden" name="requires_attention" value="NOT_SURE">
+            <button type="submit" class="btn btn-primary">Continue</button>
+        </form>
+    </div>
+
+    {% else %}
+    {# FULL FLOW #}
+    <div class="card reality-hero">
+        <h1>Awareness Recall</h1>
+        <p class="text-muted">Pause for a moment. Remember what you were doing before attention was pulled away.</p>
+        <p class="text-muted">
+            <a href="?mode=quick">Use Quick Mode (under 10 seconds)</a>
+        </p>
+
+        <form method="POST" action="{% url 'awareness_recall:index' %}">
+            {% csrf_token %}
+
+            <div class="card">
+                <h3>Step 1</h3>
+                <p>What were you doing before this interruption?</p>
+                <div class="form-group">
+                    <textarea name="original_intention" rows="3" class="form-control"
+                              placeholder="Writing, working, having a conversation, studying, building a feature, reflecting..." required></textarea>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Step 2</h3>
+                <p>What pulled your attention away?</p>
+                <div class="form-group">
+                    <select name="interruption_type" class="form-control">
+                        {% for value, label in interruption_choices %}
+                        <option value="{{ value }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Step 3</h3>
+                <p>Does this need your attention right now?</p>
+                <div class="form-group">
+                    {% for value, label in attention_choices %}
+                    <label class="form-checkbox" style="display:inline-block; margin-right:1rem;">
+                        <input type="radio" name="requires_attention" value="{{ value }}" {% if value == 'NOT_SURE' %}checked{% endif %}> {{ label }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="card" id="attention-yes" style="display:none;">
+                <h3>Step 4</h3>
+                <p>Capture it and decide the next step.</p>
+                <div class="form-group">
+                    <label>What needs attention?</label>
+                    <textarea name="interruption_notes" rows="3" class="form-control"></textarea>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Step 5</h3>
+                <p>What is your next intentional action?</p>
+                <div class="form-group">
+                    <textarea name="next_action" rows="3" class="form-control"
+                              placeholder="Continue writing, return to work, finish conversation, complete reflection, continue building feature..." required></textarea>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Complete Recall</button>
+        </form>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+(function () {
+    'use strict';
+    var yes = document.getElementById('attention-yes');
+    if (!yes) return;
+    var radios = document.querySelectorAll('input[name="requires_attention"]');
+    function sync() {
+        var val = document.querySelector('input[name="requires_attention"]:checked');
+        yes.style.display = (val && val.value === 'YES') ? '' : 'none';
+    }
+    radios.forEach(function (r) { r.addEventListener('change', sync); });
+    sync();
+})();
+</script>
+{% endblock %}

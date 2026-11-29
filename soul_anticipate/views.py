@@ -385,10 +385,39 @@ def daily_alignment(request):
         future_direction=active_direction, entry_date=today
     ).first()
 
+    # Alignment trend + history (single source of truth: AlignmentEntry)
+    history = list(
+        AlignmentEntry.objects.filter(future_direction=active_direction)
+        .order_by("-entry_date")
+        .values("entry_date", "alignment_rating")[:14]
+    )
+    ratings = [h["alignment_rating"] for h in history if h["alignment_rating"]]
+    avg_alignment = round(sum(ratings) / len(ratings), 1) if ratings else None
+    highest = max(history, key=lambda h: h["alignment_rating"]) if history else None
+    lowest = min(history, key=lambda h: h["alignment_rating"]) if history else None
+    # Simple trend: compare avg of last 3 vs previous 3
+    recent_avg = (
+        round(sum(ratings[:3]) / len(ratings[:3]), 1) if len(ratings) >= 1 else None
+    )
+    prev_avg = (
+        round(sum(ratings[3:6]) / len(ratings[3:6]), 1) if len(ratings) >= 4 else None
+    )
+    trend = "steady"
+    if recent_avg is not None and prev_avg is not None:
+        if recent_avg > prev_avg:
+            trend = "rising"
+        elif recent_avg < prev_avg:
+            trend = "falling"
+
     context = {
         "active_direction": active_direction,
         "existing_alignment": existing_alignment,
-        "rating_range": list(range(10, 0, -1)),  # [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
+        "rating_range": list(range(1, 11)),  # ascending 1..10, horizontal
+        "alignment_history": history,
+        "avg_alignment": avg_alignment,
+        "highest_alignment": highest,
+        "lowest_alignment": lowest,
+        "alignment_trend": trend,
     }
 
     return render(request, "soul_anticipate/daily_alignment.html", context)

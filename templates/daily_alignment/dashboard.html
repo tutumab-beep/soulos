@@ -37,6 +37,21 @@
         {% endif %}
     </div>
 
+    {# 1b. ALIGNMENT SNAPSHOT (read-only, from Soul Anticipate) #}
+    <div class="card progress-card" style="margin-bottom: var(--space-4);">
+        <div class="progress-head">
+            <span class="progress-title">Alignment with your chosen future</span>
+            {% if latest_alignment %}<span class="progress-value">{{ latest_alignment.alignment_rating }}/10</span>{% endif %}
+        </div>
+        {% if latest_alignment %}
+        <p class="text-sm text-secondary">Last rated {{ latest_alignment.entry_date|date:"M d, Y" }} · {{ latest_alignment.future_direction.title|truncatechars:50 }}</p>
+        <a href="{% url 'soul_anticipate:daily_alignment' %}" class="btn btn-secondary btn-sm">Update Alignment</a>
+        {% else %}
+        <p class="text-sm text-secondary">No alignment rating yet. Rate how aligned you feel with your chosen future.</p>
+        <a href="{% url 'soul_anticipate:daily_alignment' %}" class="btn btn-primary btn-sm">Rate Alignment</a>
+        {% endif %}
+    </div>
+
     <div class="row">
         <div class="col-md-8">
             {# 2. TODAY'S MANTRA #}

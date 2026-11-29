@@ -158,6 +158,20 @@ def dashboard(request):
         .filter(captured_as_interruption=True)
         .count(),
     }
+
+    # Read-only alignment snapshot from the single source of truth (Soul Anticipate)
+    try:
+        from soul_anticipate.models import AlignmentEntry
+
+        latest_alignment = (
+            AlignmentEntry.objects.filter(future_direction__user=request.user)
+            .order_by("-entry_date")
+            .first()
+        )
+        context["latest_alignment"] = latest_alignment
+    except Exception:
+        context["latest_alignment"] = None
+
     return render(request, "daily_alignment/dashboard.html", context)
 
 

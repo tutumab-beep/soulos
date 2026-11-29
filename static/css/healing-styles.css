@@ -995,3 +995,63 @@ footer a:hover { color: var(--color-primary); }
 @media (max-width: 480px) {
   .think-fab { width: 48px; height: 48px; font-size: 19px; right: var(--space-3); bottom: calc(var(--space-3) + 60px); }
 }
+
+/* ── Horizontal alignment rating (segmented, one-hand friendly) ── */
+.rating-scale {
+  display: flex;
+  gap: var(--space-1);
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: var(--space-1) 0;
+  -webkit-overflow-scrolling: touch;
+}
+.rating-option {
+  flex: 1 1 0;
+  min-width: 34px;
+  display: flex;
+  justify-content: center;
+}
+.rating-option .form-radio-input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.rating-option .form-radio-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--color-border, #d1d5db);
+  border-radius: var(--radius-md, 8px);
+  background: var(--color-surface, #fff);
+  color: var(--color-text, #111827);
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+.rating-option .form-radio-label:hover {
+  background: var(--color-surface-muted, #f3f4f6);
+}
+.rating-option .form-radio-input:checked + .form-radio-label {
+  background: var(--color-primary, #6c5ce7);
+  border-color: var(--color-primary, #6c5ce7);
+  color: #fff;
+}
+.rating-option .form-radio-input:focus-visible + .form-radio-label {
+  outline: 2px solid var(--color-primary, #6c5ce7);
+  outline-offset: 2px;
+}
+.rating-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-xs, 0.75rem);
+  color: var(--color-text-secondary, #6b7280);
+  margin-top: var(--space-1);
+}
+@media (max-width: 480px) {
+  .rating-option { min-width: 30px; min-height: 40px; }
+  .rating-option .form-radio-label { min-height: 40px; font-size: var(--text-sm, 0.875rem); }
+}

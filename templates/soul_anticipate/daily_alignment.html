@@ -48,7 +48,7 @@
                 How aligned do you feel today with your chosen future?
                 <span class="required">*</span>
             </label>
-            <div class="rating-scale">
+            <div class="rating-scale" role="radiogroup" aria-label="Alignment rating">
                 {% for rating in rating_range %}
                 <div class="rating-option">
                     <input type="radio" 
@@ -61,6 +61,7 @@
                 </div>
                 {% endfor %}
             </div>
+            <div class="rating-ends"><span>Low</span><span>High</span></div>
             <div class="form-help">1 = Not aligned, 10 = Perfectly aligned</div>
         </div>
 
@@ -114,6 +115,39 @@
             <button type="submit" class="btn btn-primary">Save Alignment</button>
         </div>
     </form>
+
+    {% if alignment_history %}
+    <div class="card" style="margin-top: var(--space-4);">
+        <div class="section-header"><h2>Alignment Progress</h2></div>
+        <div class="summary-grid" style="margin-top: var(--space-3);">
+            <div class="summary-card">
+                <div class="summary-label">Average</div>
+                <div class="summary-value">{{ avg_alignment|default:"—" }}{% if avg_alignment %}/10{% endif %}</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-label">Trend</div>
+                <div class="summary-value">{{ alignment_trend|title }}</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-label">Highest</div>
+                <div class="summary-value">{% if highest_alignment %}{{ highest_alignment.alignment_rating }}/10 · {{ highest_alignment.entry_date|date:"M d" }}{% else %}—{% endif %}</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-label">Lowest</div>
+                <div class="summary-value">{% if lowest_alignment %}{{ lowest_alignment.alignment_rating }}/10 · {{ lowest_alignment.entry_date|date:"M d" }}{% else %}—{% endif %}</div>
+            </div>
+        </div>
+        <h3 style="margin-top: var(--space-3);">Recent History</h3>
+        <ul class="list">
+            {% for h in alignment_history %}
+            <li class="list-item">
+                <span class="text-sm">{{ h.entry_date|date:"M d, Y" }}</span>
+                <span class="badge badge-primary">{{ h.alignment_rating }}/10</span>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
 
     {% else %}
     <div class="no-direction">

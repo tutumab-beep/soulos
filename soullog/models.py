@@ -1,12 +1,24 @@
 from django.db import models
+from django.contrib.auth.models import User
 
 
 class SoulLog(models.Model):
     ENTRY_TYPE_CHOICES = [
         ("JOURNAL", "Journal"),
         ("THINK_IT_THROUGH", "Think It Through"),
+        ("REFLECTION", "Reflection"),
+        ("EXPRESSION", "Expression"),
+        ("LIFE_EXPERIENCE", "Life Experience"),
+        ("INSIGHT", "Insight"),
     ]
 
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="soullog_entries",
+        null=True,
+        blank=True,
+    )
     content = models.TextField()
     mood = models.CharField(max_length=50, blank=True)
     tags = models.CharField(max_length=200, blank=True)

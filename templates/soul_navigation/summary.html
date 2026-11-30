@@ -56,7 +56,7 @@
             <div style="display: flex; flex-wrap: wrap; gap: var(--sn-space-2); margin-top: var(--sn-space-2);">
               {% for issue in session.observed_issues %}
               <span style="background: var(--sn-accent-light); color: var(--sn-text-primary); padding: 6px 12px; border-radius: 9999px; font-size: 0.875rem; border: 1px solid rgba(107, 155, 210, 0.3);">
-                {% if issue == "sadness" %}😔 Sad{% elif issue == "anger" %}😡 Angry{% elif issue == "stress" %}😰 Stress{% elif issue == "confused" %}🤔 Confused{% elif issue == "fear" %}😨 Fear{% elif issue == "overwhelmed" %}😵 Overwhelmed{% elif issue == "overthinking" %}🧠 Overthinking{% elif issue == "cant_focus" %}📚 Can't Focus{% elif issue == "procrastinating" %}⏳ Procrastinating{% elif issue == "relationship" %}💔 Relationship{% elif issue == "work" %}💼 Work{% elif issue == "goal" %}🎯 Goal{% elif issue == "tired" %}😴 Tired{% elif issue == "unmotivated" %}😐 Unmotivated{% elif issue == "growing" %}🌱 Growing{% else %}✨ Other{% endif %}
+                {% if issue == "sadness" %} Sad{% elif issue == "anger" %} Angry{% elif issue == "stress" %} Stress{% elif issue == "confused" %} Confused{% elif issue == "fear" %} Fear{% elif issue == "overwhelmed" %} Overwhelmed{% elif issue == "overthinking" %} Overthinking{% elif issue == "cant_focus" %} Can't Focus{% elif issue == "procrastinating" %} Procrastinating{% elif issue == "relationship" %} Relationship{% elif issue == "work" %} Work{% elif issue == "goal" %} Goal{% elif issue == "tired" %} Tired{% elif issue == "unmotivated" %} Unmotivated{% elif issue == "growing" %} Growing{% else %} Other{% endif %}
               </span>
               {% endfor %}
             </div>
@@ -98,11 +98,11 @@
               {% if session.selected_reframe == 'custom' %}
                 {{ session.custom_reframe }}
               {% elif session.selected_reframe == 'balanced' %}
-                ⚖ Balanced View
+                 Balanced View
               {% elif session.selected_reframe == 'compassionate' %}
-                ❤️ Compassionate View
+                ️ Compassionate View
               {% elif session.selected_reframe == 'practical' %}
-                🔨 Practical View
+                 Practical View
               {% else %}
                 {{ session.selected_reframe|capfirst }} View
               {% endif %}

@@ -69,7 +69,7 @@ class EditableSelect(Input):
 
 class TensionObserverForm(forms.ModelForm):
     trigger = forms.CharField(
-        label="What area of life is creating the tension?",
+        label="What feels difficult right now?",
         max_length=100,
         required=False,
         widget=EditableSelect(
@@ -82,21 +82,21 @@ class TensionObserverForm(forms.ModelForm):
     )
 
     body_location = forms.ChoiceField(
-        label="Where do you feel this tension?",
+        label="Where do you feel it?",
         choices=BODY_LOCATION_CHOICES,
         required=True,
         widget=forms.Select(attrs={"class": "form-control"}),
     )
 
     observation_response = forms.CharField(
-        label="What happens when you simply observe this tension for a moment?",
+        label="What do you notice when you pause?",
         max_length=1000,
         required=False,
         widget=forms.Textarea(
             attrs={
                 "class": "form-control",
                 "rows": 4,
-                "placeholder": "Notice what arises without trying to change it...",
+                "placeholder": "Notice what is there without trying to change it...",
             }
         ),
     )
@@ -127,7 +127,7 @@ class TensionObserverForm(forms.ModelForm):
                 attrs={
                     "class": "form-control",
                     "rows": 4,
-                    "placeholder": "What tension is present right now? Pause. Observe before explaining. Notice what is present without trying to fix it.",
+                    "placeholder": "What feels difficult right now? Pause. Notice what is present without trying to fix it.",
                 }
             ),
             "intensity": forms.NumberInput(
@@ -154,11 +154,11 @@ class AwarenessLensForm(forms.ModelForm):
     )
 
     awareness_type = forms.ChoiceField(
-        label="Awareness Type",
+        label="What is this?",
         choices=[
-            ("", "Select type..."),
-            ("thought", "This is thought"),
-            ("emotion", "This is emotion"),
+            ("", "Select one..."),
+            ("thought", "A thought"),
+            ("emotion", "A feeling"),
         ],
         required=True,
         widget=forms.Select(attrs={"class": "form-control"}),
@@ -180,7 +180,7 @@ class AwarenessLensForm(forms.ModelForm):
                 attrs={
                     "class": "form-control",
                     "rows": 4,
-                    "placeholder": "What do you notice right now? What thoughts are appearing? What emotions are present? What seems urgent? What are you trying to avoid? What are you trying to control? Can you observe this experience without changing it?",
+                    "placeholder": "What do you notice right now? What thoughts are appearing? What are you trying to avoid or control? Can you observe this without changing it?",
                 }
             ),
         }
@@ -188,7 +188,7 @@ class AwarenessLensForm(forms.ModelForm):
 
 class BeliefAnchorForm(forms.ModelForm):
     limiting_belief = forms.CharField(
-        label="Limiting Belief",
+        label="Belief",
         max_length=255,
         required=False,
         widget=EditableSelect(
@@ -211,19 +211,19 @@ class BeliefAnchorForm(forms.ModelForm):
                 attrs={
                     "class": "form-control",
                     "rows": 4,
-                    "placeholder": "What belief might be connected to this experience? What assumption are you making? Where did this belief come from? How has this belief influenced your decisions? Does this belief still serve you? What might change if you questioned this belief?",
+                    "placeholder": "What belief might be influencing this? What assumption are you making? Does it still fit? What might change if you questioned it?",
                 }
             ),
             "custom_affirmation": forms.TextInput(
                 attrs={
                     "class": "form-control",
-                    "placeholder": "Write your custom affirmation...",
+                    "placeholder": "Write a belief you want to keep...",
                 }
             ),
             "reframe": forms.TextInput(
                 attrs={
                     "class": "form-control",
-                    "placeholder": "If this belief no longer controlled the situation, what perspective would become possible?",
+                    "placeholder": "If this belief no longer held, what would look different?",
                 }
             ),
         }
@@ -231,14 +231,14 @@ class BeliefAnchorForm(forms.ModelForm):
 
 class ThoughtAnalyzerForm(forms.ModelForm):
     thought_pattern_type = forms.ChoiceField(
-        label="Thought Pattern Type",
+        label="What kind of thought is this?",
         choices=THOUGHT_PATTERN_TYPE_CHOICES,
         required=True,
         widget=forms.Select(attrs={"class": "form-control"}),
     )
 
     thought_value = forms.ChoiceField(
-        label="Thought Value",
+        label="Does this thought help?",
         choices=THOUGHT_VALUE_CHOICES,
         required=True,
         widget=forms.Select(attrs={"class": "form-control"}),
@@ -259,7 +259,7 @@ class ThoughtAnalyzerForm(forms.ModelForm):
                 attrs={
                     "class": "form-control",
                     "rows": 4,
-                    "placeholder": "What thought keeps repeating? How strong does this thought feel? What emotion strengthens this thought? What evidence seems to support this thought? What evidence challenges this thought? What happens if you do not follow this thought? What is the thought trying to make you do? What would happen if this thought was allowed to exist without action?",
+                    "placeholder": "What thought keeps repeating? How strong does it feel? What evidence supports it? What evidence challenges it? What happens if you do not follow it?",
                 }
             ),
             "intensity": forms.NumberInput(
@@ -292,43 +292,43 @@ class AlignmentPracticeForm(forms.ModelForm):
                 attrs={
                     "class": "form-control",
                     "rows": 4,
-                    "placeholder": "What understanding emerged during this session? What action is aligned with that understanding?",
+                    "placeholder": "What are you learning? What will you do based on that?",
                 }
             ),
             "alignment_action": forms.TextInput(
                 attrs={
                     "class": "form-control",
-                    "placeholder": "What action is aligned with that understanding?",
+                    "placeholder": "What will you do based on that?",
                 }
             ),
             "stop_action": forms.TextInput(
                 attrs={
                     "class": "form-control",
-                    "placeholder": "What action will you stop doing?",
+                    "placeholder": "What will you do less of?",
                 }
             ),
             "continue_action": forms.TextInput(
                 attrs={
                     "class": "form-control",
-                    "placeholder": "What action will you continue doing?",
+                    "placeholder": "What will you keep doing?",
                 }
             ),
             "awareness_practice": forms.TextInput(
                 attrs={
                     "class": "form-control",
-                    "placeholder": "What awareness will you return to today?",
+                    "placeholder": "What do you want to keep in mind today?",
                 }
             ),
             "challenge_situation": forms.TextInput(
                 attrs={
                     "class": "form-control",
-                    "placeholder": "What situation may challenge this understanding?",
+                    "placeholder": "What might get in the way?",
                 }
             ),
             "response_plan": forms.TextInput(
                 attrs={
                     "class": "form-control",
-                    "placeholder": "How will you respond when that situation appears?",
+                    "placeholder": "What will you do when that happens?",
                 }
             ),
         }
@@ -354,14 +354,14 @@ class ClarityFlowForm(forms.ModelForm):
                 attrs={
                     "class": "form-control",
                     "rows": 4,
-                    "placeholder": "What understanding emerged? What surprised you?",
+                    "placeholder": "What are you learning? What surprised you?",
                 }
             ),
             "understanding": forms.Textarea(
                 attrs={
                     "class": "form-control",
                     "rows": 3,
-                    "placeholder": "What understanding emerged?",
+                    "placeholder": "What are you learning?",
                 }
             ),
             "surprise": forms.Textarea(
@@ -375,14 +375,14 @@ class ClarityFlowForm(forms.ModelForm):
                 attrs={
                     "class": "form-control",
                     "rows": 3,
-                    "placeholder": "What changed in how you see this situation?",
+                    "placeholder": "What looks different now?",
                 }
             ),
             "illusion_released": forms.Textarea(
                 attrs={
                     "class": "form-control",
                     "rows": 3,
-                    "placeholder": "What illusion lost power today?",
+                    "placeholder": "What assumption no longer fits?",
                 }
             ),
             "clarity_statement": forms.Textarea(
@@ -396,14 +396,14 @@ class ClarityFlowForm(forms.ModelForm):
                 attrs={
                     "class": "form-control",
                     "rows": 3,
-                    "placeholder": "What will you remember from this session?",
+                    "placeholder": "What do you want to remember from this?",
                 }
             ),
             "gratitude": forms.Textarea(
                 attrs={
                     "class": "form-control",
                     "rows": 3,
-                    "placeholder": "What are you grateful for after this reflection? (Optional)",
+                    "placeholder": "What are you glad about right now? (Optional)",
                 }
             ),
         }
@@ -432,49 +432,49 @@ class InsightCheckForm(forms.ModelForm):
                 attrs={
                     "class": "form-control",
                     "rows": 6,
-                    "placeholder": "What understanding stands out most from this reflection session?",
+                    "placeholder": "What stands out most from this?",
                 }
             ),
             "meaningful_understanding": forms.Textarea(
                 attrs={
                     "class": "form-control",
                     "rows": 3,
-                    "placeholder": "Which understanding still feels meaningful after reflection?",
+                    "placeholder": "What still feels important after thinking about it?",
                 }
             ),
             "understanding_changes": forms.Textarea(
                 attrs={
                     "class": "form-control",
                     "rows": 3,
-                    "placeholder": "Did any understanding become clearer, weaker, or different as you reflected?",
+                    "placeholder": "Did anything become clearer or different as you reflected?",
                 }
             ),
             "supporting_observation": forms.Textarea(
                 attrs={
                     "class": "form-control",
                     "rows": 3,
-                    "placeholder": "What experience or observation supports this understanding?",
+                    "placeholder": "What experience supports this?",
                 }
             ),
             "practical_application": forms.Textarea(
                 attrs={
                     "class": "form-control",
                     "rows": 3,
-                    "placeholder": "How can you apply this understanding in daily life?",
+                    "placeholder": "How could you use this in daily life?",
                 }
             ),
             "next_step": forms.Textarea(
                 attrs={
                     "class": "form-control",
                     "rows": 3,
-                    "placeholder": "What action would reflect this understanding?",
+                    "placeholder": "What is one thing you could do next?",
                 }
             ),
             "personal_principle": forms.Textarea(
                 attrs={
                     "class": "form-control",
                     "rows": 6,
-                    "placeholder": "Is there a simple principle you would like to remember from this reflection?",
+                    "placeholder": "Is there a simple thing you want to remember from this?",
                 }
             ),
         }

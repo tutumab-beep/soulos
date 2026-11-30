@@ -36,16 +36,16 @@ from .forms import (
 
 
 MOTIVATIONAL_QUOTES = [
-    "You are worthy of healing and happiness.",
-    "Every small step forward is a victory.",
-    "Your feelings are valid. Your journey matters.",
-    "Progress, not perfection, is the goal.",
-    "You are stronger than you know.",
-    "Healing is not linear, and that's okay.",
-    "You deserve peace and joy.",
-    "Today is a new opportunity to grow.",
-    "Your story is still being written.",
-    "Be gentle with yourself. You're doing your best.",
+    "One thing at a time is enough.",
+    "Noticing is a useful first step.",
+    "You can pause whenever you need to.",
+    "Small steps still count.",
+    "It is okay to not have an answer yet.",
+    "You do not have to figure everything out today.",
+    "What you notice matters.",
+    "Take the time you need.",
+    "You can come back to this later.",
+    "Being honest with yourself is enough.",
 ]
 
 TRANSFORMATION_ORDER = [s[0] for s in STAGE_CHOICES]
@@ -76,11 +76,11 @@ def get_next_stage(current_stage):
 def get_stage_suggestion(log):
     if log.stage == "thought_analyzer":
         if log.intensity >= 8:
-            return "High intensity detected. Try: a physical reset, movement, or slow deep breathing."
+            return "This feels strong. Try: a short walk, some movement, or slow breathing."
         elif log.intensity >= 5:
-            return "Moderate intensity. Consider: a mindfulness practice, journaling, or reaching out to someone."
+            return "This feels noticeable. Try: writing it down, or talking to someone you trust."
         else:
-            return "Low intensity. Try: gratitude, affirmations, or a short walk."
+            return "This feels mild. Try: a short walk or a glass of water."
     return ""
 
 
@@ -113,33 +113,33 @@ STAGE_URL_MAP = {
 }
 
 HEALING_PROMPTS = {
-    "tension_observer": "What tension is present right now? Pause. Observe before explaining. Notice what is present without trying to fix it.",
-    "awareness_lens": "What do you notice right now? What thoughts are appearing? What emotions are present? What seems urgent? What are you trying to avoid? What are you trying to control? Can you observe this experience without changing it?",
-    "belief_anchor": "What belief might be connected to this experience? What assumption are you making? Where did this belief come from? How has this belief influenced your decisions? Does this belief still serve you? What might change if you questioned this belief?",
-    "thought_analyzer": "What thought keeps repeating? How strong does this thought feel? What emotion strengthens this thought? What evidence seems to support this thought? What evidence challenges this thought? What happens if you do not follow this thought? What is the thought trying to make you do? What would happen if this thought was allowed to exist without action?",
-    "alignment_practice": "What understanding emerged during this session? What action is aligned with that understanding? What action will you stop doing? What action will you continue doing? What awareness will you return to today? What situation may challenge this understanding? How will you respond when that situation appears?",
-    "clarity_flow": "What understanding emerged? What surprised you? What changed in how you see this situation? What illusion lost power today? What became clearer? What will you remember from this session?",
-    "insight_check": "Reflection creates understanding. Review the understandings from your reflection session and identify what remains meaningful, useful, and relevant. The goal is not to prove something true, but to separate temporary reactions from understandings that continue to feel relevant over time.",
+    "tension_observer": "What feels difficult right now? Pause and notice what is there before trying to explain it.",
+    "awareness_lens": "What are you noticing right now? What thoughts are showing up? What are you trying to avoid or control?",
+    "belief_anchor": "What belief might be influencing this? What assumption are you making? Does this belief still fit?",
+    "thought_analyzer": "What thought keeps repeating? How strong does it feel? What evidence supports it? What evidence goes against it?",
+    "alignment_practice": "What are you learning? What will you do more of? What will you do less of? What might get in the way?",
+    "clarity_flow": "What are you learning? What surprised you? What looks different now? What became clearer?",
+    "insight_check": "Look back at what you wrote. What still stands out? What seems useful to keep?",
 }
 
 STAGE_GUIDANCE = {
-    "tension_observer": "Observe before explaining.",
-    "awareness_lens": "Awareness begins when observation replaces reaction.",
-    "belief_anchor": "Before changing a belief, understand it.",
-    "thought_analyzer": "Not every thought needs to be followed.",
-    "alignment_practice": "You can act even when tension is present.",
-    "clarity_flow": "Clarity emerges from understanding.",
-    "insight_check": "Keep what continues to serve you.",
+    "tension_observer": "Notice before explaining.",
+    "awareness_lens": "Notice what is there before reacting.",
+    "belief_anchor": "Understand a belief before changing it.",
+    "thought_analyzer": "You do not have to follow every thought.",
+    "alignment_practice": "You can act even when something feels difficult.",
+    "clarity_flow": "Understanding becomes clearer when you name it.",
+    "insight_check": "Keep what still feels useful.",
 }
 
 STAGE_INTRODUCTIONS = {
-    "tension_observer": "Every tension carries information. Pause before trying to solve it. Observe the experience before turning it into a story.",
-    "awareness_lens": "Tension is a signal. Awareness helps you observe the signal before interpreting it.",
-    "belief_anchor": "Beliefs influence how experiences are interpreted. Before changing a belief, understand it.",
-    "thought_analyzer": "Thoughts often grow around tension. Not every thought reflects reality. Observe the thought before following it.",
-    "alignment_practice": "Alignment means acting from understanding rather than reaction.",
-    "clarity_flow": "Clarity appears when understanding becomes visible.",
-    "insight_check": "Reflection creates understanding. This stage helps you identify which understandings remain useful and how they can be applied moving forward.",
+    "tension_observer": "Pause before trying to solve anything. Notice what is there first.",
+    "awareness_lens": "Notice the feeling before you react to it.",
+    "belief_anchor": "Beliefs shape how you read a situation. Understand the belief first.",
+    "thought_analyzer": "Thoughts often show up around something difficult. Not every thought is true. Notice it before following it.",
+    "alignment_practice": "Act from what you understand, not from reaction.",
+    "clarity_flow": "Name what you understand and it becomes clearer.",
+    "insight_check": "Look back at what you wrote and keep what still feels useful.",
 }
 
 TRANSITION_CARDS = {

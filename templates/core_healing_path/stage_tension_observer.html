@@ -7,13 +7,13 @@
 
 {# BACK BUTTON #}
 <a href="{% url 'core_healing_path:transformation_log' %}">
-    ← Back to Transformation Log
+     Back to Transformation Log
 </a>
 
 {# STAGE HEADER #}
 <div class="card stage-header">
     <p class="stage-number">Stage {{ current_stage_index|add:1 }} of {{ total_stages }}</p>
-    <h1>🔍 Tension Observer</h1>
+    <h1> Tension Observer</h1>
     <p class="stage-guidance">{{ stage_guidance }}</p>
 </div>
 
@@ -28,7 +28,7 @@
 
 {# HEALING PROMPT #}
 <div class="card">
-    <h3>💡 Healing Prompt</h3>
+    <h3> Healing Prompt</h3>
 
     <p>
         What tension is present right now?
@@ -136,42 +136,33 @@
 
 {# PREVIOUS OBSERVATIONS #}
 <div class="card">
-
-    <h3>Recent Observations</h3>
-
-    {% for log in logs %}
-
+    <details class="reality-detail">
+        <summary>View History</summary>
+        <h3>Recent Observations</h3>
+        {% for log in logs %}
         <div class="form-group">
-
             <p>{{ log.entry }}</p>
-
             <p>
                 <strong>Intensity:</strong>
                 {{ log.intensity }}/10
             </p>
-
             {% if log.body_location %}
             <p>
                 <strong>Body location:</strong>
                 {{ log.body_location }}
             </p>
             {% endif %}
-
             <small>
                 {{ log.created_at|date:"M d, Y H:i" }}
             </small>
-
         </div>
-
-    {% empty %}
-
+        {% empty %}
         <p>
             No observations yet.
             Start with what you notice right now.
         </p>
-
-    {% endfor %}
-
+        {% endfor %}
+    </details>
 </div>
 
 {# SLIDER SCRIPT #}

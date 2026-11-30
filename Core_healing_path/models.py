@@ -18,13 +18,13 @@ PATTERN_THEMES = [
 
 
 STAGE_CHOICES = [
-    ("tension_observer", "Tension Observer"),
-    ("awareness_lens", "Awareness Lens"),
-    ("belief_anchor", "Belief Anchor"),
-    ("thought_analyzer", "Thought Analyzer"),
-    ("alignment_practice", "Alignment Practice"),
-    ("clarity_flow", "Clarity Flow"),
-    ("insight_check", "Insight Check"),
+    ("tension_observer", "What feels difficult?"),
+    ("awareness_lens", "What are you noticing?"),
+    ("belief_anchor", "What belief might be influencing this?"),
+    ("thought_analyzer", "What thoughts are connected to this?"),
+    ("alignment_practice", "What will you do next?"),
+    ("clarity_flow", "What are you learning?"),
+    ("insight_check", "What stands out?"),
 ]
 
 TRANSFORMATION_ORDER = [s[0] for s in STAGE_CHOICES]

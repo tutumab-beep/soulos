@@ -14,6 +14,7 @@
 </head>
 
 <body data-theme="{{ user_settings.theme|default:'dark' }}" data-font="{{ user_settings.font_size|default:'medium' }}"
+      data-layout="{{ user_settings.dashboard_layout|default:'standard' }}"
       data-soulos-module="{% block soulos_module %}dashboard{% endblock %}">
 
     <!-- Top Navigation -->
@@ -34,24 +35,14 @@
                     {% if user.is_authenticated %}
 
                         <li>
-                            <a href="#" id="nav-back" aria-label="Go back">← Back</a>
-                        </li>
-
-                        <li>
                             <a href="{% url 'dashboard_app:home' %}">
                                 Dashboard
                             </a>
                         </li>
 
                         <li>
-                            <a href="{% url 'profile_app:dashboard' %}">
-                                Profile
-                            </a>
-                        </li>
-
-                        <li>
-                            <a href="{% url 'awareness_recall:start' %}?next={{ request.path|urlencode }}" class="recall-nav-btn">
-                                🧭 Recall Awareness
+                            <a href="{% url 'current_reality:index' %}">
+                                Current Reality
                             </a>
                         </li>
 
@@ -62,9 +53,25 @@
                         </li>
 
                         <li>
-                            <span>
-                                {{ user.username }}
-                            </span>
+                            <a href="{% url 'profile_app:dashboard' %}">
+                                Profile
+                            </a>
+                        </li>
+
+                        <li>
+                            <a href="{% url 'settings_app:settings_dashboard' %}">
+                                Settings
+                            </a>
+                        </li>
+
+                        <li>
+                            <span class="online-status"><span class="status-dot" aria-hidden="true"></span>{{ user.username }}</span>
+                        </li>
+
+                        <li>
+                            <a href="{% url 'logout' %}">
+                                Logout
+                            </a>
                         </li>
 
                     {% endif %}
@@ -134,26 +141,19 @@
     <script>
     (function () {
         'use strict';
-        var back = document.getElementById('nav-back');
-        if (!back) return;
-        back.addEventListener('click', function (e) {
-            if (window.history.length > 1) {
-                e.preventDefault();
-                window.history.back();
-            }
-        });
+        // Page-level back buttons are handled per-template; no global back nav.
     })();
     </script>
 
     {% if user.is_authenticated %}
     {# Universal Interrupting Thought System: floating action button + drawer #}
     <button type="button" class="interrupt-fab" id="interrupt-fab" aria-label="Capture interrupting thought"
-            title="Interrupting Thought (💭)">💭</button>
+            title="Interrupting Thought">+</button>
 
     <div class="drawer" id="interrupt-drawer" aria-hidden="true">
         <div class="drawer-card">
             <div class="section-header">
-                <h2>💭 Interrupting Thought</h2>
+                <h2>Interrupting Thought</h2>
                 <button type="button" class="btn btn-ghost btn-sm" id="interrupt-close" aria-label="Close">&times;</button>
             </div>
             <p class="text-muted">Capture it without leaving your flow. Saves to Thought Capture.</p>
@@ -181,7 +181,7 @@
                 <div class="form-group">
                     <label for="interrupt-tags">Tags (optional)</label>
                     <input type="text" name="tags" id="interrupt-tags" class="form-control"
-                           placeholder="e.g. work, health">
+                           placeholder="e.g. work, relationships, a project">
                 </div>
                 <div class="quick-actions">
                     <button type="submit" class="btn btn-primary" id="interrupt-save">Save</button>
@@ -268,12 +268,12 @@
 
     {# Universal Think It Through System: scratch-pad drawer, saves to SoulLog #}
     <button type="button" class="think-fab" id="think-fab" aria-label="Think it through"
-            title="Think It Through (📝)">📝</button>
+            title="Think It Through">=</button>
 
     <div class="drawer" id="think-drawer" aria-hidden="true">
         <div class="drawer-card">
             <div class="section-header">
-                <h2>📝 Think It Through</h2>
+                <h2>Think It Through</h2>
                 <button type="button" class="btn btn-ghost btn-sm" id="think-close" aria-label="Close">&times;</button>
             </div>
             <p class="text-muted">Use this space as rough work. You do not need the answer yet. Write until something becomes clearer.</p>

@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Clarity Flow - SoulOS{% endblock %}
 {% block content %}
-<a href="{% url 'core_healing_path:transformation_log' %}">← Back to Transformation Log</a>
+<a href="{% url 'core_healing_path:transformation_log' %}"> Back to Transformation Log</a>
 
 {# STAGE HEADER #}
 <div class="card stage-header">
     <p class="stage-number">Stage {{ current_stage_index|add:1 }} of {{ total_stages }}</p>
-    <h1>🌊 Clarity Flow</h1>
+    <h1> Clarity Flow</h1>
     <p class="stage-guidance">{{ stage_guidance }}</p>
 </div>
 
@@ -23,7 +23,7 @@
     <input type="hidden" name="stage" value="clarity_flow">
 
     <div class="card">
-        <h3>💡 Clarity Questions</h3>
+        <h3> Clarity Questions</h3>
 
         <div class="form-group">
             <label for="id_understanding">
@@ -75,7 +75,7 @@
     </div>
 
     <div class="card">
-        <h3>🙏 Gratitude (Optional)</h3>
+        <h3> Gratitude (Optional)</h3>
         <p>What are you grateful for after this reflection?</p>
         {{ form.gratitude }}
         {{ form.gratitude.errors }}

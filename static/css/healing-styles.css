@@ -1055,3 +1055,125 @@ footer a:hover { color: var(--color-primary); }
   .rating-option { min-width: 30px; min-height: 40px; }
   .rating-option .form-radio-label { min-height: 40px; font-size: var(--text-sm, 0.875rem); }
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   REFINEMENT: Progressive disclosure (collapsible sections)
+   One source of truth, detail hidden until requested.
+   ═══════════════════════════════════════════════════════════════════ */
+.reality-detail {
+  border-top: 1px solid var(--color-border);
+  padding: var(--space-3) 0;
+}
+.reality-detail:first-child { border-top: none; padding-top: 0; }
+.reality-detail > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+  color: var(--color-text);
+  padding: var(--space-2) 0;
+  user-select: none;
+  min-height: 44px;
+}
+.reality-detail > summary::-webkit-details-marker { display: none; }
+.reality-detail > summary::before {
+  content: "▸";
+  display: inline-block;
+  transition: transform var(--ease);
+  color: var(--color-primary);
+}
+.reality-detail[open] > summary::before { transform: rotate(90deg); }
+.reality-detail > summary:hover { color: var(--color-primary); }
+
+/* ── SoulLog entry previews (150 chars + Read More) ── */
+.entry-card .entry-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-2);
+}
+.entry-preview > summary {
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+.entry-preview > summary::-webkit-details-marker { display: none; }
+.entry-preview-text { color: var(--color-text); line-height: 1.6; }
+.entry-read-more {
+  color: var(--color-primary);
+  font-weight: 600;
+  font-size: var(--text-sm);
+  margin-left: var(--space-2);
+  white-space: nowrap;
+}
+.entry-preview[open] .entry-read-more { display: none; }
+.entry-full { margin: var(--space-2) 0 0; color: var(--color-text); line-height: 1.7; }
+.entry-tags { display: block; margin-top: var(--space-2); }
+.entry-actions { margin-top: var(--space-2); display: flex; gap: var(--space-2); flex-wrap: wrap; }
+
+/* ── Mobile-first: collapsible sections full-width, larger tap targets ── */
+@media (max-width: 640px) {
+  .reality-detail > summary { min-height: 48px; font-size: var(--text-base); }
+  .entry-read-more { display: inline-block; min-height: 44px; line-height: 44px; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   UNIVERSAL REFRESH: Six-dimension reality grid + compact mobile
+   ═══════════════════════════════════════════════════════════════════ */
+.reality-dimensions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.reality-dimension {
+  display: flex;
+  flex-direction: column;
+  gap: .2rem;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+.reality-dimension .reality-value {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-text);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.reality-dimension .reality-q {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+.reality-hero--compact .reality-dimensions--compact {
+  grid-template-columns: repeat(3, 1fr);
+}
+.reality-hero--compact .reality-dimension { padding: var(--space-2) var(--space-3); }
+
+@media (max-width: 640px) {
+  .reality-dimensions { grid-template-columns: repeat(2, 1fr); gap: var(--space-2); }
+  .reality-hero--compact .reality-dimensions--compact { grid-template-columns: repeat(2, 1fr); }
+  .reality-dimension { padding: var(--space-2); }
+  .reality-dimension .reality-value { font-size: var(--text-sm); }
+}
+
+/* ── Compact mobile: reduce vertical waste (Samsung A16 density) ── */
+@media (max-width: 640px) {
+  .page-header { margin-bottom: var(--space-4); }
+  .card, .soul-card { padding: var(--space-4); }
+  .reality-hero { margin-bottom: var(--space-4) !important; }
+  .insight-card { padding: var(--space-3) var(--space-4); margin-top: var(--space-2) !important; }
+  .quick-actions { gap: var(--space-2); }
+  .quick-actions .btn { min-width: 120px; }
+  .section { margin-bottom: var(--space-5); }
+  .reality-detail { padding: var(--space-2) 0; }
+}
+@media (max-width: 400px) {
+  .reality-dimensions { grid-template-columns: 1fr; }
+  .reality-hero--compact .reality-dimensions--compact { grid-template-columns: 1fr; }
+}

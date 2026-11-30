@@ -6,9 +6,9 @@
 {% block content %}
 <div class="create-anticipation-page">
     <header class="page-header">
-        <h1>🔮 Create Anticipation</h1>
+        <h1> Create Anticipation</h1>
         <p class="page-description">Predict yourself before the moment arrives.</p>
-        <a href="{% url 'soul_anticipate:dashboard' %}" class="btn btn-sm btn-outline">← Back to Dashboard</a>
+        <a href="{% url 'soul_anticipate:dashboard' %}" class="btn btn-sm btn-outline"> Back to Dashboard</a>
     </header>
 
     <div class="card">
@@ -30,7 +30,7 @@
                     name="title"
                     required
                     maxlength="200"
-                    placeholder="e.g. CV Learning, SoulOS Deployment, Relationship Conversation, Exercise"
+                    placeholder="e.g. A work task, A conversation, A project, Something you have been putting off"
                 >
                 <small class="form-help">What are you planning to do?</small>
             </div>
@@ -68,7 +68,7 @@
 
             <div class="form-group">
                 <label for="planned_response">What will you do when it happens?</label>
-                <textarea id="planned_response" name="planned_response" rows="3" placeholder="e.g. Start for 5 minutes, Continue anyway, Open Tension Observer, Take a short pause..."></textarea>
+                <textarea id="planned_response" name="planned_response" rows="3" placeholder="e.g. Start for 5 minutes, Keep going anyway, Take a short pause..."></textarea>
                 <small class="form-help">Your planned response when the predicted thought or emotion appears.</small>
             </div>
 

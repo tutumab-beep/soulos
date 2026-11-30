@@ -4,12 +4,12 @@
 {% block title %}Belief Anchor - SoulOS{% endblock %}
 
 {% block content %}
-<a href="{% url 'core_healing_path:transformation_log' %}">← Back to Transformation Log</a>
+<a href="{% url 'core_healing_path:transformation_log' %}"> Back to Transformation Log</a>
 
 {# STAGE HEADER #}
 <div class="card stage-header">
     <p class="stage-number">Stage {{ current_stage_index|add:1 }} of {{ total_stages }}</p>
-    <h1>⚓ Belief Anchor</h1>
+    <h1> Belief Anchor</h1>
     <p class="stage-guidance">{{ stage_guidance }}</p>
 </div>
 
@@ -23,19 +23,22 @@
 
 {% if logs %}
 <div class="card">
-    <h3>💡 Recent Belief Discoveries</h3>
-    {% for log in logs %}
-        <div class="form-group">
-            <p><strong>Belief:</strong> {{ log.limiting_belief }}</p>
-            <p><strong>Reframe:</strong> {{ log.reframe }}</p>
-            <small>{{ log.created_at|date:"M d, Y H:i" }}</small>
-        </div>
-    {% endfor %}
+    <details class="reality-detail">
+        <summary>View History</summary>
+        <h3> Recent Belief Discoveries</h3>
+        {% for log in logs %}
+            <div class="form-group">
+                <p><strong>Belief:</strong> {{ log.limiting_belief }}</p>
+                <p><strong>Reframe:</strong> {{ log.reframe }}</p>
+                <small>{{ log.created_at|date:"M d, Y H:i" }}</small>
+            </div>
+        {% endfor %}
+    </details>
 </div>
 {% endif %}
 
 <div class="card">
-    <h3>🔍 Belief Discovery</h3>
+    <h3> Belief Discovery</h3>
     <p>Discover the beliefs connected to your experience before reframing them.</p>
 
     <form method="post" action="{% url 'core_healing_path:log_belief_anchor' %}">

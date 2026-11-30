@@ -8,11 +8,11 @@
 <div class="soul-anticipate-dashboard">
     <header class="module-header">
         <h1>Soul Anticipate</h1>
-        <p class="module-description">Become intentional about the future you are creating.</p>
+        <p class="module-description">What should I prepare for?</p>
     </header>
 
     {% if active_direction %}
-    <div class="current-direction-card">
+    <div class="current-direction-card soul-card reality-hero">
         <div class="direction-header">
             <h2>{{ active_direction.title }}</h2>
             <div class="direction-meta">
@@ -22,82 +22,53 @@
                 {% endif %}
             </div>
         </div>
-        
-        <div class="direction-content">
-            <div class="direction-section">
-                <h3>Current Reality</h3>
-                <p>{{ active_direction.current_reality }}</p>
-            </div>
-            
-            <div class="direction-section">
-                <h3>Chosen Future</h3>
-                <p>{{ active_direction.chosen_future }}</p>
-            </div>
-            
-            <div class="direction-section">
-                <h3>Why It Matters</h3>
-                <p>{{ active_direction.why_important }}</p>
-            </div>
-        </div>
-        
-        <div direction-stats>
-            <div class="stat-item">
-                <h4>Alignment Streak</h4>
-                <p class="stat-value">{{ alignment_streak }} days</p>
-            </div>
-            <div class="stat-item">
-                <h4>Average Score</h4>
-                <p class="stat-value">{{ avg_alignment_score }}/10</p>
-            </div>
-        </div>
-        
         <div class="direction-actions">
             <a href="{% url 'soul_anticipate:direction_detail' active_direction.id %}" class="btn btn-primary">View Future Direction</a>
             <a href="{% url 'soul_anticipate:daily_alignment' %}" class="btn btn-secondary">Daily Alignment</a>
         </div>
     </div>
-    
     {% else %}
-    <div class="no-direction">
+    <div class="no-direction soul-card">
         <div class="no-direction-icon">→</div>
         <h2>No current direction selected.</h2>
         <p>Choose a future to move toward intentionally.</p>
-            <a href="{% url 'soul_anticipate:create_direction_start' %}" class="btn btn-primary">Create Direction</a>
+        <a href="{% url 'soul_anticipate:create_direction_start' %}" class="btn btn-primary">Create Direction</a>
     </div>
     {% endif %}
 
-    <!-- Anticipation Center Card -->
-    <div class="anticipation-center-card card">
-        <h2>🔮 Anticipation Center</h2>
-        <p class="card-description">
-            Anticipate future thoughts, emotions, distractions and obstacles before they arrive.
-        </p>
-        <div class="anticipation-stats">
-            <div class="stat-item">
-                <h4>Active Anticipations</h4>
-                <p class="stat-value">{{ active_anticipations }}</p>
-            </div>
-            <div class="stat-item">
-                <h4>Completed Anticipations</h4>
-                <p class="stat-value">{{ completed_anticipations }}</p>
-            </div>
-            <div class="stat-item">
-                <h4>Prediction Accuracy</h4>
-                <p class="stat-value">{{ prediction_accuracy }}%</p>
-            </div>
-        </div>
-        <div class="anticipation-actions">
+    {# Anticipation Center — one question: what should I prepare for? #}
+    <div class="anticipation-center-card card" style="margin-top: var(--space-4);">
+        <h2> Anticipation Center</h2>
+        <p class="card-description">Anticipate future thoughts, emotions, distractions and obstacles before they arrive.</p>
+        <div class="anticipation-actions quick-actions">
             <a href="{% url 'soul_anticipate:anticipation_create' %}" class="btn btn-primary">Create Anticipation</a>
             <a href="{% url 'soul_anticipate:anticipation_active' %}" class="btn btn-secondary">View Active</a>
             <a href="{% url 'soul_anticipate:anticipation_history' %}" class="btn btn-outline">Review Outcomes</a>
             <a href="{% url 'soul_anticipate:anticipation_insights' %}" class="btn btn-outline">Insights</a>
             <a href="{% url 'soul_anticipate:plan_tomorrow' %}" class="btn btn-outline">Plan Tomorrow</a>
         </div>
+        <details class="reality-detail" style="margin-top: var(--space-3);">
+            <summary>View Stats</summary>
+            <div class="anticipation-stats">
+                <div class="stat-item">
+                    <h4>Active Anticipations</h4>
+                    <p class="stat-value">{{ active_anticipations }}</p>
+                </div>
+                <div class="stat-item">
+                    <h4>Completed Anticipations</h4>
+                    <p class="stat-value">{{ completed_anticipations }}</p>
+                </div>
+                <div class="stat-item">
+                    <h4>Prediction Accuracy</h4>
+                    <p class="stat-value">{{ prediction_accuracy }}%</p>
+                </div>
+            </div>
+        </details>
     </div>
 
-    <!-- Upcoming Check-ins Card -->
-    <div class="upcoming-checkins-card card">
-        <h2>📅 Upcoming Check-ins</h2>
+    {# Upcoming Check-ins — progressive disclosure #}
+    <details class="upcoming-checkins-card card" style="margin-top: var(--space-4);">
+        <summary> Upcoming Check-ins</summary>
         {% if upcoming_checkins %}
         <div class="checkins-list">
             {% for checkin in upcoming_checkins %}
@@ -114,6 +85,6 @@
         </div>
         {% endif %}
         <a href="{% url 'soul_anticipate:anticipation_active' %}" class="btn btn-primary">View All</a>
-    </div>
+    </details>
 </div>
 {% endblock %}

@@ -88,6 +88,7 @@ def index(request):
     result = analyzer.analyze(request.user, module, scope)
     overall = analyzer.overall_summary(request.user, scope) if module == "all" else None
     think_analysis = analyzer.think_it_through_analysis(request.user, scope)
+    universal = analyzer.universal_analysis(request.user, scope)
 
     context = {
         "module": module,
@@ -97,6 +98,7 @@ def index(request):
         "result": result,
         "overall": overall,
         "think_analysis": think_analysis,
+        "universal": universal,
     }
     return render(request, "analysis_center/index.html", context)
 

@@ -59,7 +59,7 @@
             <label class="sn-card {% if value in session.reflection %}selected{% endif %}" for="reflection-{{ forloop.counter }}">
               <input type="checkbox" id="reflection-{{ forloop.counter }}" name="reflection" value="{{ value }}" {% if value in session.reflection %}checked{% endif %}>
               <span class="sn-card-content">{{ label }}</span>
-              <span class="sn-card-check" aria-hidden="true">✓</span>
+              <span class="sn-card-check" aria-hidden="true"></span>
             </label>
             {% endfor %}
           </div>

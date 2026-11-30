@@ -87,11 +87,11 @@ def dashboard(request):
     yesterday = today - timedelta(days=1)
     week_start, week_end = get_week_range(today)
 
-    today_log = WorkLog.objects.filter(date=today).first()
-    yesterday_log = WorkLog.objects.filter(date=yesterday).first()
-    week_logs = WorkLog.objects.filter(date__range=(week_start, week_end)).only(
-        "date", "gains", "losses", "activities", "indicators"
-    )
+    today_log = WorkLog.objects.filter(user=request.user, date=today).first()
+    yesterday_log = WorkLog.objects.filter(user=request.user, date=yesterday).first()
+    week_logs = WorkLog.objects.filter(
+        user=request.user, date__range=(week_start, week_end)
+    ).only("date", "gains", "losses", "activities", "indicators")
 
     today_gains = today_log.gains if today_log else 0
     today_losses = today_log.losses if today_log else 0
@@ -181,7 +181,7 @@ def edit_entry(request, entry_date=None):
         target_date = parse_date(request.GET.get("entry_date"))
         return redirect("work_alignment:edit_entry_date", entry_date=target_date)
     target_date = parse_date(entry_date)
-    log = WorkLog.objects.filter(date=target_date).first()
+    log = WorkLog.objects.filter(user=request.user, date=target_date).first()
     if request.method == "POST":
 
         def to_num(v):
@@ -225,10 +225,12 @@ def edit_entry(request, entry_date=None):
                 setattr(log, k, v)
             log.save()
         else:
-            WorkLog.objects.create(**data)
+            WorkLog.objects.create(user=request.user, **data)
         return redirect("work_alignment:dashboard")
     indicators_list = []
-    yesterday_log = WorkLog.objects.filter(date=target_date - timedelta(days=1)).first()
+    yesterday_log = WorkLog.objects.filter(
+        user=request.user, date=target_date - timedelta(days=1)
+    ).first()
     yesterday_indicators = (
         yesterday_log.indicators if yesterday_log and yesterday_log.indicators else {}
     )
@@ -276,7 +278,7 @@ def edit_entry(request, entry_date=None):
 @login_required
 def entries(request):
     logs_queryset = (
-        WorkLog.objects.all()
+        WorkLog.objects.filter(user=request.user)
         .only("date", "gains", "losses", "activities")
         .order_by("-date")
     )
@@ -300,7 +302,9 @@ def entries(request):
 def weekly_view(request):
     today = date.today()
     week_start, week_end = get_week_range(today)
-    logs = WorkLog.objects.filter(date__range=(week_start, week_end)).order_by("date")
+    logs = WorkLog.objects.filter(
+        user=request.user, date__range=(week_start, week_end)
+    ).order_by("date")
     return render(
         request,
         "work_alignment/weekly.html",
@@ -331,7 +335,9 @@ def monthly_view(request):
         )
     else:
         month_end = today.replace(month=today.month + 1, day=1) - timedelta(days=1)
-    logs = WorkLog.objects.filter(date__range=(month_start, month_end)).order_by("date")
+    logs = WorkLog.objects.filter(
+        user=request.user, date__range=(month_start, month_end)
+    ).order_by("date")
     return render(
         request,
         "work_alignment/monthly.html",

@@ -90,7 +90,9 @@ def _collect_texts(user, module, scope):
             from soullog.models import SoulLog
 
             texts += list(
-                _in_scope(SoulLog.objects.all()).values_list("content", flat=True)
+                _in_scope(SoulLog.objects.filter(user=user)).values_list(
+                    "content", flat=True
+                )
             )
     except Exception:
         pass
@@ -257,11 +259,11 @@ def analyze(user, module="all", scope="30d"):
         "blocker_themes": blockers[:5],
         "top_themes": recurring[:6],
         "suggested_focus": (
-            f"Build on {emerging_strength.lower()}."
+            f"{emerging_strength} appears most often."
             if emerging_strength
-            else f"Examine {most_common_challenge.lower()} with curiosity."
+            else f"{most_common_challenge} appears most often."
             if most_common_challenge
-            else "Capture more activity to reveal patterns."
+            else "Capture more activity to see patterns."
         ),
     }
 
@@ -274,11 +276,10 @@ def overall_summary(user, scope="30d"):
 
 
 def think_it_through_analysis(user, scope="30d"):
-    """Analyze Think It Through scratch-pad entries (SoulLog entry_type)."""
     from soullog.models import SoulLog
 
     cutoff = _cutoff(scope)
-    qs = SoulLog.objects.filter(entry_type="THINK_IT_THROUGH")
+    qs = SoulLog.objects.filter(user=user, entry_type="THINK_IT_THROUGH")
     if cutoff is not None:
         qs = (
             qs.filter(created_at__date__gte=cutoff)
@@ -321,8 +322,30 @@ def think_it_through_analysis(user, scope="30d"):
         "most_explored_themes": explored_themes,
         "recurring_theme": explored_themes[0][0] if explored_themes else "",
         "suggested_focus": (
-            f"Continue exploring {explored_themes[0][0].lower()}."
+            f"{explored_themes[0][0]} comes up most."
             if explored_themes
-            else "Capture more Think It Through entries to reveal patterns."
+            else "Capture more Think It Through entries to see patterns."
         ),
+    }
+
+
+def universal_analysis(user, scope="30d"):
+    """Six universal dimensions across all modules — the Reports view.
+
+    Reuses current_reality.services.universal_engine so Current Reality and
+    Reports share one source of truth. No duplicated insights.
+    """
+    from current_reality.services.universal_engine import build_reality
+
+    reality = build_reality(user, scope)
+    return {
+        "attention": reality["attention"],
+        "meaning": reality["meaning"],
+        "friction": reality["friction"],
+        "direction": reality["direction"],
+        "patterns": reality["patterns"],
+        "change": reality["change"],
+        "recent_insight": reality["recent_insight"],
+        "suggested_focus": reality["suggested_focus"],
+        "text_count": reality["text_count"],
     }

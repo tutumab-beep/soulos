@@ -448,18 +448,11 @@ def build_rich_summary(analysis, titles):
     most_active_focus = recurring_theme
 
     if most_common_challenge:
-        suggested_reflection = (
-            f"What recurring pattern around {most_common_challenge.lower()} "
-            f"can you examine with curiosity rather than judgment?"
-        )
+        suggested_reflection = f"{most_common_challenge} shows up often."
     elif most_active_focus:
-        suggested_reflection = (
-            f"How can you build on the growing focus on {most_active_focus.lower()}?"
-        )
+        suggested_reflection = f"{most_active_focus} comes up most."
     else:
-        suggested_reflection = (
-            "Capture a few more thoughts to reveal a meaningful pattern."
-        )
+        suggested_reflection = "Capture a few more thoughts to see a pattern."
 
     return {
         "recurring_thought": recurring_thought,

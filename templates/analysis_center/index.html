@@ -4,8 +4,8 @@
 {% block content %}
 <div class="analysis-center">
     <div class="page-header">
-        <h1 class="page-title">SoulOS Analysis Center</h1>
-        <p class="page-subtitle">Understand your patterns across every module.</p>
+        <h1 class="page-title">Reports</h1>
+        <p class="page-subtitle">What has changed?</p>
     </div>
 
     <div class="card mode-switch">
@@ -21,51 +21,90 @@
         </div>
     </div>
 
-    <div class="summary-grid" style="margin-top: var(--space-4);">
-        <div class="summary-card summary-card--primary">
-            <span class="summary-label">Recurring Theme</span>
-            <span class="summary-value">{{ result.recurring_theme|default:"—" }}</span>
+    {# HERO: six universal dimensions — what has changed? #}
+    <div class="card reality-hero" style="margin-top: var(--space-4);">
+        <div class="reality-dimensions">
+            <div class="reality-dimension">
+                <span class="snapshot-label">Attention</span>
+                <span class="reality-value">{{ universal.attention|default:"—" }}</span>
+                <span class="reality-q">What keeps appearing?</span>
+            </div>
+            <div class="reality-dimension">
+                <span class="snapshot-label">Meaning</span>
+                <span class="reality-value">{{ universal.meaning|default:"—" }}</span>
+                <span class="reality-q">What feels significant?</span>
+            </div>
+            <div class="reality-dimension">
+                <span class="snapshot-label">Friction</span>
+                <span class="reality-value">{{ universal.friction|default:"—" }}</span>
+                <span class="reality-q">What creates resistance?</span>
+            </div>
+            <div class="reality-dimension">
+                <span class="snapshot-label">Direction</span>
+                <span class="reality-value">{{ universal.direction|default:"—" }}</span>
+                <span class="reality-q">Where am I moving?</span>
+            </div>
+            <div class="reality-dimension">
+                <span class="snapshot-label">Patterns</span>
+                <span class="reality-value">{{ universal.patterns|default:"—" }}</span>
+                <span class="reality-q">What repeats?</span>
+            </div>
+            <div class="reality-dimension">
+                <span class="snapshot-label">Change</span>
+                <span class="reality-value">{{ universal.change|default:"—" }}</span>
+                <span class="reality-q">What is different?</span>
+            </div>
         </div>
-        <div class="summary-card summary-card--success">
-            <span class="summary-label">Emerging Strength</span>
-            <span class="summary-value">{{ result.emerging_strength|default:"—" }}</span>
+        {% if universal.recent_insight %}
+        <div class="insight-card" style="margin-top: var(--space-4);">
+            <div class="insight-label">Recent Insight</div>
+            <p class="insight-text">{{ universal.recent_insight|truncatechars:180 }}</p>
         </div>
-        <div class="summary-card summary-card--warning">
-            <span class="summary-label">Most Common Challenge</span>
-            <span class="summary-value">{{ result.most_common_challenge|default:"—" }}</span>
+        {% endif %}
+        <div class="insight-card" style="margin-top: var(--space-3); border-left-color: var(--color-soul);">
+            <div class="insight-label" style="color: var(--color-soul);">Suggested Focus</div>
+            <p class="insight-text">{{ universal.suggested_focus }}</p>
         </div>
-        <div class="summary-card">
-            <span class="summary-label">Activity Items</span>
-            <span class="summary-value">{{ result.text_count }}</span>
-        </div>
-    </div>
-
-    {% if result.recurring_thought %}
-    <div class="insight-card" style="margin-top: var(--space-4);">
-        <div class="insight-label">Recurring Thought</div>
-        <p class="insight-text">{{ result.recurring_thought }}</p>
-    </div>
-    {% endif %}
-
-    <div class="insight-card" style="margin-top: var(--space-4); border-left-color: var(--color-soul);">
-        <div class="insight-label" style="color: var(--color-soul);">Suggested Focus</div>
-        <p class="insight-text">{{ result.suggested_focus }}</p>
     </div>
 
     <div class="card" style="margin-top: var(--space-4);">
-        <h2>Top Themes</h2>
-        {% if result.top_themes %}
-        <ul class="list">
-            {% for theme, count in result.top_themes %}
-            <li class="list-item"><span>{{ theme }}</span><span class="badge badge-primary">{{ count }}</span></li>
-            {% endfor %}
-        </ul>
-        {% else %}
-        <div class="empty-state">
-            <p class="empty-state-title">No activity yet</p>
-            <p class="empty-state-description">Start your first entry to reveal patterns.</p>
-        </div>
-        {% endif %}
+        <details class="reality-detail">
+            <summary>Detailed Theme Analysis</summary>
+            <div class="summary-grid" style="margin-top: var(--space-3);">
+                <div class="summary-card summary-card--primary">
+                    <span class="summary-label">Recurring Theme</span>
+                    <span class="summary-value">{{ result.recurring_theme|default:"—" }}</span>
+                </div>
+                <div class="summary-card summary-card--success">
+                    <span class="summary-label">Emerging Strength</span>
+                    <span class="summary-value">{{ result.emerging_strength|default:"—" }}</span>
+                </div>
+                <div class="summary-card summary-card--warning">
+                    <span class="summary-label">Most Common Challenge</span>
+                    <span class="summary-value">{{ result.most_common_challenge|default:"—" }}</span>
+                </div>
+                <div class="summary-card">
+                    <span class="summary-label">Activity Items</span>
+                    <span class="summary-value">{{ result.text_count }}</span>
+                </div>
+            </div>
+
+            {% if result.recurring_thought %}
+            <div class="insight-card" style="margin-top: var(--space-4);">
+                <div class="insight-label">Recurring Thought</div>
+                <p class="insight-text">{{ result.recurring_thought }}</p>
+            </div>
+            {% endif %}
+
+            {% if result.top_themes %}
+            <h3 style="margin-top: var(--space-4);">Top Themes</h3>
+            <ul class="list">
+                {% for theme, count in result.top_themes %}
+                <li class="list-item"><span>{{ theme }}</span><span class="badge badge-primary">{{ count }}</span></li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+        </details>
     </div>
 
     {% if overall %}
@@ -86,7 +125,7 @@
     {% if think_analysis %}
     <div class="card" style="margin-top: var(--space-4);">
         <div class="section-header">
-            <h2>📝 Think It Through Analysis</h2>
+            <h2> Think It Through Analysis</h2>
         </div>
         <p class="text-muted">{{ think_analysis.entry_count }} scratch-pad entr{{ think_analysis.entry_count|pluralize:"y,ies" }} analyzed.</p>
         <div class="summary-grid" style="margin-top: var(--space-3);">

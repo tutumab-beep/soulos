@@ -60,7 +60,7 @@
               <input type="radio" id="action-{{ forloop.counter }}" name="action" value="{{ value }}" {% if value == session.selected_action %}checked{% endif %}>
               <span class="sn-card-icon">{{ label|slice:":2" }}</span>
               <span class="sn-card-content">{{ label|slice:"2:"|default:label }}</span>
-              <span class="sn-card-check" aria-hidden="true">✓</span>
+              <span class="sn-card-check" aria-hidden="true"></span>
             </label>
             {% endfor %}
           </div>

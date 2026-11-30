@@ -7,13 +7,13 @@
 
 {# BACK NAVIGATION #}
 <a href="{% url 'core_healing_path:transformation_log' %}">
-    ← Back to Transformation Log
+     Back to Transformation Log
 </a>
 
 {# STAGE HEADER #}
 <div class="card stage-header">
     <p class="stage-number">Stage {{ current_stage_index|add:1 }} of {{ total_stages }}</p>
-    <h1>👁️ Awareness Lens</h1>
+    <h1>️ Awareness Lens</h1>
     <p class="stage-guidance">{{ stage_guidance }}</p>
 </div>
 
@@ -30,7 +30,7 @@
 
 <div class="card">
 
-    <h3>🔍 Tension Record</h3>
+    <h3> Tension Record</h3>
 
     <p>
         <strong>Observation:</strong>
@@ -59,7 +59,7 @@
 {# AWARENESS INVESTIGATION #}
 <div class="card">
 
-    <h3>💡 Awareness Investigation</h3>
+    <h3> Awareness Investigation</h3>
 
     <p>
         Move through each question slowly.
@@ -277,41 +277,21 @@
 
 {# PREVIOUS AWARENESS ENTRIES #}
 <div class="card">
-
-    <h3>Recent Awareness Entries</h3>
-
-    {% for log in logs %}
-
-    <div class="form-group">
-
-        <p>
-            {{ log.entry|linebreaksbr }}
-        </p>
-
-        {% if log.emotion %}
-
-        <p>
-            <strong>Emotion:</strong>
-            {{ log.emotion }}
-        </p>
-
-        {% endif %}
-
-        <small>
-            {{ log.created_at|date:"M d, Y H:i" }}
-        </small>
-
-    </div>
-
-    {% empty %}
-
-    <p>
-        No awareness entries yet.
-        Begin by investigating the tension above.
-    </p>
-
-    {% endfor %}
-
+    <details class="reality-detail">
+        <summary>View History</summary>
+        <h3>Recent Awareness Entries</h3>
+        {% for log in logs %}
+        <div class="form-group">
+            <p>{{ log.entry|linebreaksbr }}</p>
+            {% if log.emotion %}
+            <p><strong>Emotion:</strong> {{ log.emotion }}</p>
+            {% endif %}
+            <small>{{ log.created_at|date:"M d, Y H:i" }}</small>
+        </div>
+        {% empty %}
+        <p>No awareness entries yet. Begin by investigating the tension above.</p>
+        {% endfor %}
+    </details>
 </div>
 
 {# SLIDER AND SAVING LOGIC #}

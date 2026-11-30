@@ -13,8 +13,66 @@
 
 /* Dark mode */
 [data-theme="dark"] {
-  /* Already defined in design-tokens.css */
+  /* Already defined in design-tokens.css :root (dark is the default) */
 }
+
+/* SoulOS signature theme — Aurora gradient identity */
+[data-theme="soulos"] {
+  --color-primary: #5E4BE6;
+  --color-primary-hover: #6D5CF0;
+  --color-primary-active: #4E3BD0;
+  --color-primary-soft: rgba(94, 75, 230, .14);
+  --color-accent: #2DD4BF;
+  --color-accent-soft: rgba(45, 212, 191, .16);
+  --gradient-soul: linear-gradient(135deg, #5E4BE6 0%, #A78BFA 100%);
+  --gradient-brand: linear-gradient(135deg, #5E4BE6 0%, #2DD4BF 100%);
+  --color-bg: #0B0A14;
+  --color-bg-2: #12101F;
+  --color-surface: #16142A;
+  --color-surface-muted: #1D1A33;
+  --color-glass: rgba(22, 20, 42, .72);
+  --color-border: #2A2747;
+  --color-border-strong: #3B3766;
+  --color-text: #ECEAFB;
+  --color-text-secondary: #B9B3D6;
+  --color-text-muted: #8E88B0;
+}
+
+/* High contrast theme — maximum legibility */
+[data-theme="high_contrast"] {
+  --color-bg: #000000;
+  --color-surface: #0a0a0a;
+  --color-surface-muted: #1a1a1a;
+  --color-border: #ffffff;
+  --color-border-strong: #ffffff;
+  --color-text: #ffffff;
+  --color-text-secondary: #e0e0e0;
+  --color-text-muted: #c0c0c0;
+  --color-primary: #4fc1ff;
+  --color-primary-hover: #6dd0ff;
+  --color-primary-soft: rgba(79, 193, 255, .2);
+  --color-success: #6a9955;
+  --color-warning: #d7ba7d;
+  --color-danger: #f44747;
+}
+[data-theme="high_contrast"] .card,
+[data-theme="high_contrast"] .soul-card,
+[data-theme="high_contrast"] .btn,
+[data-theme="high_contrast"] .form-control {
+  border-width: 2px;
+}
+
+/* Layout density — applies globally via body[data-layout] */
+[data-layout="compact"] .card,
+[data-layout="compact"] .soul-card { padding: var(--space-3); }
+[data-layout="compact"] .page-header { margin-bottom: var(--space-3); }
+[data-layout="compact"] .section { margin-bottom: var(--space-4); }
+[data-layout="compact"] .reality-dimension { padding: var(--space-2); }
+
+[data-layout="expanded"] .card,
+[data-layout="expanded"] .soul-card { padding: var(--space-7); }
+[data-layout="expanded"] .page-header { margin-bottom: var(--space-8); }
+[data-layout="expanded"] .section { margin-bottom: var(--space-10); }
 
 /* Print styles */
 @media print {

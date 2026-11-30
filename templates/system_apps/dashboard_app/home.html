@@ -7,157 +7,53 @@
 {% block content %}
 <div class="control-center">
     <div class="page-header">
-        <h1 class="page-title">SoulOS Control Center</h1>
-        <p class="page-subtitle">Your whole system, alive in one place.</p>
+        <h1 class="page-title">SoulOS</h1>
+        <p class="page-subtitle">What matters right now.</p>
     </div>
 
-    {# TOP ROW: Current Reality Snapshot + Today's Alignment #}
-    <div class="summary-grid" style="margin-bottom: var(--space-6);">
-        <div class="soul-card snapshot-card">
-            <div class="snapshot-header">
-                <div>
-                    <h2>Current Reality</h2>
-                    <p class="text-muted">What should I know right now?</p>
-                </div>
-                <a href="{% url 'current_reality:index' %}" class="btn btn-primary btn-sm">Open Full Reality</a>
-            </div>
-            <div class="snapshot-grid">
-                <div class="snapshot-item snapshot-growing">
-                    <span class="snapshot-label">Growing</span>
-                    <span class="snapshot-value">{{ reality_summary.emerging_strengths.0|default:"—" }}</span>
-                </div>
-                <div class="snapshot-item snapshot-watch">
-                    <span class="snapshot-label">Watch</span>
-                    <span class="snapshot-value">{{ reality_summary.growth_blockers.0|default:"—" }}</span>
-                </div>
-                <div class="snapshot-item">
-                    <span class="snapshot-label">Thoughts Today</span>
-                    <span class="snapshot-value">{{ thoughts_today }}</span>
-                </div>
-            </div>
-            {% if reality_summary.summary %}
-            <p class="snapshot-summary">{{ reality_summary.summary }}</p>
-            {% endif %}
+    {# HERO: CURRENT REALITY — the universal awareness engine #}
+    <div class="soul-card snapshot-card reality-hero reality-hero--compact">
+        <div class="snapshot-header">
+            <h2>Current Reality</h2>
+            <a href="{% url 'current_reality:index' %}" class="btn btn-primary btn-sm">Open Full Reality</a>
         </div>
-
-        <div class="soul-card progress-card">
-            <div class="progress-head">
-                <span class="progress-title">Today's Alignment</span>
-                <span class="progress-value">{{ alignment_progress }}%</span>
+        <div class="reality-dimensions reality-dimensions--compact">
+            <div class="reality-dimension">
+                <span class="snapshot-label">Attention</span>
+                <span class="reality-value">{{ reality.attention|default:"—" }}</span>
             </div>
-            <div class="progress-track"><div class="progress-fill" style="width: {{ alignment_progress }}%"></div></div>
-            <p class="text-sm text-secondary">
-                {% if today_plan %}{{ today_plan.get_mantra_display|default:today_plan.mantra|default:"No mantra set" }}{% else %}No plan yet today.{% endif %}
-            </p>
-            <a href="{% url 'daily_alignment:dashboard' %}" class="btn btn-secondary btn-sm">Open Daily Alignment</a>
+            <div class="reality-dimension">
+                <span class="snapshot-label">Friction</span>
+                <span class="reality-value">{{ reality.friction|default:"—" }}</span>
+            </div>
+            <div class="reality-dimension">
+                <span class="snapshot-label">Direction</span>
+                <span class="reality-value">{{ reality.direction|default:"—" }}</span>
+            </div>
         </div>
-    </div>
-
-    {# INSIGHT + AWARENESS + HEALING + ANTICIPATIONS #}
-    <div class="summary-grid" style="margin-bottom: var(--space-6);">
-        <div class="insight-card">
+        {% if reality.recent_insight %}
+        <div class="insight-card" style="margin-top: var(--space-3);">
             <div class="insight-label">Recent Insight</div>
-            <p class="insight-text">
-                {% if recent_insight %}{{ recent_insight.what_truth_stood_out|default:recent_insight.what_became_clearer|truncatechars:160 }}{% else %}No recent insight yet. Capture one in Core Healing Path.{% endif %}
-            </p>
+            <p class="insight-text">{{ reality.recent_insight|truncatechars:160 }}</p>
         </div>
-
-        <div class="soul-card">
-            <h3>Awareness Status</h3>
-            {% if awareness_last %}
-                <p class="text-sm text-secondary">Last recall: {{ awareness_last.get_interruption_type_display }} · {{ awareness_last.created_at|date:"M d, H:i" }}</p>
-                <p class="text-sm">Next: {{ awareness_last.next_action|truncatechars:80 }}</p>
-            {% else %}
-                <p class="text-sm text-secondary">No awareness recall yet.</p>
-            {% endif %}
-            <a href="{% url 'awareness_recall:start' %}?next={{ request.path|urlencode }}" class="btn btn-primary btn-sm mt-2">🧭 Recall Awareness</a>
-        </div>
-
-        <div class="soul-card">
-            <h3>Healing Progress</h3>
-            <p class="summary-value">{{ healing_count }}</p>
-            <p class="text-sm text-secondary">sessions · {{ active_journeys }} active journey{{ active_journeys|pluralize }}</p>
-            <a href="{% url 'core_healing_path:dashboard' %}" class="btn btn-secondary btn-sm mt-2">Open Healing Path</a>
-        </div>
-
-        <div class="soul-card">
-            <h3>Active Anticipations</h3>
-            <p class="summary-value">{{ active_anticipations_count }}</p>
-            {% if active_anticipations %}
-                <p class="text-sm text-secondary">{{ active_anticipations.0.title|truncatechars:60 }}</p>
-            {% endif %}
-            <a href="{% url 'soul_anticipate:dashboard' %}" class="btn btn-secondary btn-sm mt-2">Open Anticipate</a>
+        {% endif %}
+        <div class="insight-card" style="margin-top: var(--space-2); border-left-color: var(--color-soul);">
+            <div class="insight-label" style="color: var(--color-soul);">Suggested Focus</div>
+            <p class="insight-text">{{ reality.suggested_focus }}</p>
         </div>
     </div>
 
-    {# RECENT ACTIVITY: SoulLog + Healing + Wins #}
-    <div class="summary-grid" style="margin-bottom: var(--space-6);">
-        <div class="soul-card">
-            <h3>Recent SoulLog Activity</h3>
-            {% if recent_soullog %}
-                <ul class="list">
-                    {% for entry in recent_soullog %}
-                    <li class="list-item">
-                        <span class="text-sm">{{ entry.content|truncatechars:70 }}</span>
-                        <small class="text-muted">{{ entry.created_at|date:"M d" }}</small>
-                    </li>
-                    {% endfor %}
-                </ul>
-            {% else %}
-                <div class="empty-state">
-                    <p class="empty-state-title">No entries yet</p>
-                    <p class="empty-state-description">Start your first entry.</p>
-                    <div class="empty-state-action"><a href="{% url 'soullog:journal' %}" class="btn btn-primary btn-sm">Create Entry</a></div>
-                </div>
-            {% endif %}
-            <a href="{% url 'soullog:journal' %}" class="btn btn-secondary btn-sm mt-2">Open SoulLog</a>
-        </div>
-
-        <div class="soul-card">
-            <h3>Recent Healing Sessions</h3>
-            {% if healing_sessions %}
-                <ul class="list">
-                    {% for log in healing_sessions %}
-                    <li class="list-item">
-                        <span class="text-sm">{{ log.get_stage_display }}</span>
-                        <small class="text-muted">{{ log.created_at|date:"M d" }}</small>
-                    </li>
-                    {% endfor %}
-                </ul>
-            {% else %}
-                <div class="empty-state">
-                    <p class="empty-state-title">No sessions yet</p>
-                    <p class="empty-state-description">Start your first entry.</p>
-                    <div class="empty-state-action"><a href="{% url 'core_healing_path:dashboard' %}" class="btn btn-primary btn-sm">Create Entry</a></div>
-                </div>
-            {% endif %}
-        </div>
-
-        <div class="growth-card">
-            <div class="growth-header">
-                <span class="growth-icon">🌱</span>
-                <span class="growth-title">Recent Wins / Growth Summary</span>
-            </div>
-            {% if recent_wins %}
-                <p class="text-sm">{{ recent_wins|truncatechars:200 }}</p>
-            {% else %}
-                <p class="text-sm text-secondary">No wins captured today. Add one in Evening Reflection.</p>
-            {% endif %}
-            <a href="{% url 'daily_alignment:reflection' %}" class="btn btn-secondary btn-sm mt-2">Open Reflection</a>
-        </div>
-    </div>
-
-    {# QUICK ACTIONS #}
+    {# QUICK ACTIONS — the only navigation the dashboard needs #}
     <div class="soul-card">
         <h3>Quick Actions</h3>
         <div class="quick-actions">
             <a href="{% url 'soullog:journal' %}" class="btn btn-primary">SoulLog</a>
+            <a href="{% url 'daily_alignment:dashboard' %}" class="btn btn-secondary">Thought Capture</a>
+            <button type="button" class="btn btn-secondary" onclick="document.getElementById('think-fab').click();">Think It Through</button>
+            <a href="{% url 'core_healing_path:dashboard' %}" class="btn btn-secondary">Core Healing</a>
             <a href="{% url 'daily_alignment:dashboard' %}" class="btn btn-secondary">Daily Alignment</a>
-            <a href="{% url 'current_reality:index' %}" class="btn btn-secondary">Current Reality</a>
-            <a href="{% url 'soul_navigation:home' %}" class="btn btn-secondary">Soul Navigation</a>
-            <a href="{% url 'core_healing_path:dashboard' %}" class="btn btn-secondary">Core Healing Path</a>
             <a href="{% url 'soul_anticipate:dashboard' %}" class="btn btn-secondary">Soul Anticipate</a>
-            <a href="{% url 'awareness_recall:start' %}?next={{ request.path|urlencode }}" class="btn btn-primary">🧭 Recall Awareness</a>
+            <a href="{% url 'awareness_recall:start' %}?next={{ request.path|urlencode }}" class="btn btn-primary">Awareness Recall</a>
         </div>
     </div>
 </div>

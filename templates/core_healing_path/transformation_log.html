@@ -6,26 +6,23 @@
 <div class="container mx-auto px-4 py-8 max-w-4xl">
     <!-- Header -->
     <div class="mb-8">
-        <h1 class="text-3xl font-bold text-primary mb-2">Transformation Log</h1>
-        <p class="text-secondary">Your journey of growth, revealed.</p>
+        <h1 class="text-3xl font-bold text-primary mb-2">Reflection Log</h1>
+        <p class="text-secondary">What you have noticed over time.</p>
     </div>
 
     <!-- Empty State -->
     {% if not transformations %}
     <div class="empty-state text-center py-16">
-        <div class="empty-state-icon text-6xl mb-4" aria-hidden="true">🌱</div>
+        <div class="empty-state-icon text-6xl mb-4" aria-hidden="true"></div>
         <h3 class="empty-state-title text-xl font-semibold mb-2">
-            Transformation begins with awareness.
+            Nothing here yet.
         </h3>
         <p class="empty-state-description text-secondary mb-6 max-w-md mx-auto">
-            Complete a SoulOS reflection to discover your growth.
-        </p>
-        <p class="text-tertiary text-sm max-w-md mx-auto">
-            You may have transformed more than you realize. Complete a reflection journey to reveal it.
+            Complete a reflection to see what you have noticed.
         </p>
         <div class="empty-state-action mt-6">
             <a href="{% url 'core_healing_path:tension_observer' %}" class="btn btn-primary btn-lg">
-                Start a Reflection Journey
+                Start a Reflection
             </a>
         </div>
     </div>

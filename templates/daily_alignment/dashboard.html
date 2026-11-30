@@ -56,24 +56,24 @@
         <div class="col-md-8">
             {# 2. TODAY'S MANTRA #}
             <div class="card">
-                <h2>Today's Mantra</h2>
+                <h2>Today's Focus Phrase</h2>
                 <form method="POST" action="{% url 'daily_alignment:save_mantra' %}">
                     {% csrf_token %}
                     <div class="form-group">
-                        <label for="id_mantra">Mantra</label>
+                        <label for="id_mantra">A phrase to keep in mind</label>
                         <textarea name="mantra" id="id_mantra" rows="2" class="form-control">{{ plan.mantra }}</textarea>
                     </div>
                     <div class="btn-group">
-                        <button type="submit" class="btn btn-primary">Save Mantra</button>
-                        <a href="{% url 'daily_alignment:random_inspiration' %}" class="btn btn-secondary">Random Inspiration</a>
+                        <button type="submit" class="btn btn-primary">Save Phrase</button>
+                        <a href="{% url 'daily_alignment:random_inspiration' %}" class="btn btn-secondary">Random Phrase</a>
                     </div>
                 </form>
             </div>
 
             {# 3. DAILY INTENTION #}
             <div class="card">
-                <h2>Daily Intention</h2>
-                <p class="text-muted">What kind of person will I be today?</p>
+                <h2>Today's Intention</h2>
+                <p class="text-muted">What do you want to focus on today?</p>
                 <form method="POST" action="{% url 'daily_alignment:save_mantra' %}">
                     {% csrf_token %}
                     <div class="form-group">
@@ -137,7 +137,7 @@
                         <option value="VISION">Vision</option>
                     </select>
                     <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
-                    <a href="{% url 'daily_alignment:dashboard' %}{% if interruptions_only %}?interruptions=1{% endif %}" class="btn btn-secondary btn-sm{% if interruptions_only %} active{% endif %}">💭 Interruptions{% if interruptions_count %} ({{ interruptions_count }}){% endif %}</a>
+                    <a href="{% url 'daily_alignment:dashboard' %}{% if interruptions_only %}?interruptions=1{% endif %}" class="btn btn-secondary btn-sm{% if interruptions_only %} active{% endif %}"> Interruptions{% if interruptions_count %} ({{ interruptions_count }}){% endif %}</a>
                     {% if search_q or type_filter or interruptions_only %}<a href="{% url 'daily_alignment:dashboard' %}" class="btn btn-ghost btn-sm">Clear</a>{% endif %}
                 </form>
 
@@ -148,7 +148,7 @@
                                 <input type="checkbox" {% if task.completed %}checked{% endif %} onchange="window.location.href='{% url 'daily_alignment:toggle_task' task.id %}'">
                                 <span class="{% if task.completed %}completed{% endif %}">{{ task.title }}</span>
                                 <span class="badge badge-secondary">{{ task.get_thought_type_display }}</span>
-                                {% if task.captured_as_interruption %}<span class="badge badge-primary" title="Interrupting thought">💭</span>{% endif %}
+                                {% if task.captured_as_interruption %}<span class="badge badge-primary" title="Interrupting thought"></span>{% endif %}
                                 {% if task.source_module %}<span class="badge badge-ghost">{{ task.source_module }}</span>{% endif %}
                                 {% if task.tags %}<span class="badge badge-primary">{{ task.tags }}</span>{% endif %}
                                 <details class="action-menu">
@@ -201,7 +201,7 @@
             <div class="card recall-card">
                 <h2>Awareness Recall</h2>
                 <p class="text-muted">Attention drifted? Recover in under 30 seconds and return to your original intention.</p>
-                <a href="{% url 'awareness_recall:start' %}?next={{ request.path|urlencode }}" class="btn btn-primary">🧭 Recall Awareness</a>
+                <a href="{% url 'awareness_recall:start' %}?next={{ request.path|urlencode }}" class="btn btn-primary"> Recall Awareness</a>
                 <a href="{% url 'awareness_recall:start' %}?next={{ request.path|urlencode }}&mode=quick" class="btn btn-secondary">Quick Mode</a>
             </div>
 

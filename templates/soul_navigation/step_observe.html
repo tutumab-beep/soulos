@@ -60,7 +60,7 @@
               <input type="checkbox" id="issue-{{ forloop.counter }}" name="issues" value="{{ value }}" {% if value in session.observed_issues %}checked{% endif %} aria-label="{{ label|slice:'2:'|default:label }}">
               <span class="sn-card-icon">{{ label|slice:":2" }}</span>
               <span class="sn-card-content">{{ label|slice:"2:"|default:label }}</span>
-              <span class="sn-card-check" aria-hidden="true">✓</span>
+              <span class="sn-card-check" aria-hidden="true"></span>
             </label>
             {% endfor %}
           </div>
@@ -78,7 +78,7 @@
             <label class="sn-card {% if value == session.intensity %}selected{% endif %}" for="intensity-{{ forloop.counter }}">
               <input type="radio" id="intensity-{{ forloop.counter }}" name="intensity" value="{{ value }}" {% if value == session.intensity %}checked{% endif %} aria-label="{{ label }}">
               <span class="sn-card-content">{{ label }}</span>
-              <span class="sn-card-check" aria-hidden="true">✓</span>
+              <span class="sn-card-check" aria-hidden="true"></span>
             </label>
             {% endfor %}
           </div>

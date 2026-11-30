@@ -1,16 +1,14 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
-from django.db.models import Q
 from django.core.paginator import Paginator
-from datetime import date
 from .models import SoulLog
 
 
 @login_required
 def journal(request):
     selected_date = request.GET.get("date")
-    entries_queryset = SoulLog.objects.all().order_by("-created_at")
+    entries_queryset = SoulLog.objects.filter(user=request.user).order_by("-created_at")
     if selected_date:
         try:
             year, month, day = selected_date.split("-")
@@ -45,13 +43,19 @@ def add_entry(request):
         mood = request.POST.get("mood", "")
         tags = request.POST.get("tags", "")
         anchor = request.POST.get("anchor", "")
+        entry_type = request.POST.get("entry_type", "JOURNAL")
+        valid_types = {c[0] for c in SoulLog.ENTRY_TYPE_CHOICES}
+        if entry_type not in valid_types:
+            entry_type = "JOURNAL"
         linked_to_ego_balance = bool(request.POST.get("linked_to_ego_balance"))
         linked_to_four_forces = bool(request.POST.get("linked_to_four_forces"))
         SoulLog.objects.create(
+            user=request.user,
             content=content,
             mood=mood,
             tags=tags,
             anchor=anchor,
+            entry_type=entry_type,
             linked_to_ego_balance=linked_to_ego_balance,
             linked_to_four_forces=linked_to_four_forces,
         )
@@ -69,6 +73,7 @@ def think_it_through(request):
     if not content:
         return JsonResponse({"ok": False, "error": "content required"}, status=400)
     entry = SoulLog.objects.create(
+        user=request.user,
         content=content,
         entry_type="THINK_IT_THROUGH",
         source_module=(request.POST.get("source_module") or "").strip()[:64],
@@ -81,12 +86,16 @@ def think_it_through(request):
 
 @login_required
 def edit_entry(request, entry_id):
-    entry = get_object_or_404(SoulLog, id=entry_id)
+    entry = get_object_or_404(SoulLog, id=entry_id, user=request.user)
     if request.method == "POST":
         entry.content = request.POST.get("content", entry.content)
         entry.mood = request.POST.get("mood", entry.mood)
         entry.tags = request.POST.get("tags", entry.tags)
         entry.anchor = request.POST.get("anchor", entry.anchor)
+        entry_type = request.POST.get("entry_type", entry.entry_type)
+        valid_types = {c[0] for c in SoulLog.ENTRY_TYPE_CHOICES}
+        if entry_type in valid_types:
+            entry.entry_type = entry_type
         entry.linked_to_ego_balance = bool(request.POST.get("linked_to_ego_balance"))
         entry.linked_to_four_forces = bool(request.POST.get("linked_to_four_forces"))
         entry.save()
@@ -96,7 +105,7 @@ def edit_entry(request, entry_id):
 
 @login_required
 def delete_entry(request, entry_id):
-    entry = get_object_or_404(SoulLog, id=entry_id)
+    entry = get_object_or_404(SoulLog, id=entry_id, user=request.user)
     if request.method == "POST":
         entry.delete()
         return redirect("soullog:journal")

@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Alignment Practice - SoulOS{% endblock %}
 {% block content %}
-<a href="{% url 'core_healing_path:transformation_log' %}">← Back to Transformation Log</a>
+<a href="{% url 'core_healing_path:transformation_log' %}"> Back to Transformation Log</a>
 
 {# STAGE HEADER #}
 <div class="card stage-header">
     <p class="stage-number">Stage {{ current_stage_index|add:1 }} of {{ total_stages }}</p>
-    <h1>⚖️ Alignment Practice</h1>
+    <h1>️ Alignment Practice</h1>
     <p class="stage-guidance">{{ stage_guidance }}</p>
 </div>
 
@@ -23,7 +23,7 @@
     <input type="hidden" name="stage" value="alignment_practice">
 
     <div class="card">
-        <h3>💡 Alignment Questions</h3>
+        <h3> Alignment Questions</h3>
 
         <div class="form-group">
             <label for="id_entry">
@@ -83,7 +83,7 @@
     </div>
 
     <div class="card">
-        <h3>🧘 Optional Quick Practices</h3>
+        <h3> Optional Quick Practices</h3>
         <p>Choose any practices that feel helpful:</p>
         <div class="form-group">
             <label><input type="checkbox" name="quick_practice" value="observe_before_reacting"> Observe before reacting</label>

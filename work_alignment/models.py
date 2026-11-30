@@ -1,8 +1,12 @@
 from django.db import models
+from django.contrib.auth.models import User
 
 
 class WorkLog(models.Model):
-    date = models.DateField(unique=True)
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="work_logs", null=True, blank=True
+    )
+    date = models.DateField()
     facility = models.CharField(max_length=200, blank=True)
     indicators = models.JSONField(default=dict)
     indicators_baseline = models.JSONField(default=dict)
@@ -17,6 +21,9 @@ class WorkLog(models.Model):
     gains = models.IntegerField(default=0)
     losses = models.IntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("user", "date")
 
     def __str__(self):
         return f"WorkLog - {self.date}"

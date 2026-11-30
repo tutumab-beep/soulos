@@ -2,18 +2,29 @@
 {% load static %}
 
 {% block title %}SoulLog - SoulOS{% endblock %}
+{% block soullog_module %}soullog{% endblock %}
 {% block soulos_module %}soullog{% endblock %}
 
 {% block content %}
 <div class="soullog-writing">
     <div class="page-header">
         <h1 class="page-title">SoulLog</h1>
-        <p class="page-subtitle">Explore — a free-flow writing space. Writing dominates.</p>
+        <p class="page-subtitle">What do I want to express?</p>
     </div>
 
     <div class="card soul-card--flush" style="padding: var(--space-5);">
         <form method="post" action="{% url 'soullog:add_entry' %}" id="soullog-write-form">
             {% csrf_token %}
+            <div class="form-group">
+                <label for="soullog-entry-type">Entry Type</label>
+                <select name="entry_type" id="soullog-entry-type" class="form-control">
+                    <option value="JOURNAL">Journal</option>
+                    <option value="REFLECTION">Reflection</option>
+                    <option value="EXPRESSION">Expression</option>
+                    <option value="LIFE_EXPERIENCE">Life Experience</option>
+                    <option value="INSIGHT">Insight</option>
+                </select>
+            </div>
             <div class="form-group">
                 <label for="soullog-content">Write freely</label>
                 <textarea name="content" id="soullog-content" rows="14" class="form-control"
@@ -42,13 +53,26 @@
         <div class="entries-list">
             {% for entry in entries %}
             <div class="entry-card card">
-                {% if entry.entry_type == 'THINK_IT_THROUGH' %}<span class="badge badge-primary" title="Think It Through">📝 Think It Through</span>{% endif %}
-                <p>{{ entry.content|linebreaks }}</p>
-                <small class="text-muted">
-                    {{ entry.created_at|date:"M d, Y H:i" }}
-                    {% if entry.mood %} | Mood: {{ entry.mood }}{% endif %}
-                    {% if entry.anchor %} | Anchor: {{ entry.anchor }}{% endif %}
-                    {% if entry.tags %} | Tags: {{ entry.tags }}{% endif %}
+                <div class="entry-meta">
+                    {% if entry.entry_type == 'THINK_IT_THROUGH' %}<span class="badge badge-primary" title="Think It Through"> Think It Through</span>
+                    {% elif entry.entry_type == 'REFLECTION' %}<span class="badge badge-primary">Reflection</span>
+                    {% elif entry.entry_type == 'EXPRESSION' %}<span class="badge badge-primary">Expression</span>
+                    {% elif entry.entry_type == 'LIFE_EXPERIENCE' %}<span class="badge badge-primary">Life Experience</span>
+                    {% elif entry.entry_type == 'INSIGHT' %}<span class="badge badge-primary">Insight</span>
+                    {% else %}<span class="badge badge-secondary">Journal</span>{% endif %}
+                    <small class="text-muted">{{ entry.created_at|date:"M d, Y H:i" }}</small>
+                </div>
+                <details class="entry-preview">
+                    <summary>
+                        <span class="entry-preview-text">{{ entry.content|truncatechars:150 }}</span>
+                        <span class="entry-read-more">Read More</span>
+                    </summary>
+                    <p class="entry-full">{{ entry.content|linebreaks }}</p>
+                </details>
+                <small class="text-muted entry-tags">
+                    {% if entry.mood %}Mood: {{ entry.mood }}{% endif %}
+                    {% if entry.anchor %} · Anchor: {{ entry.anchor }}{% endif %}
+                    {% if entry.tags %} · Tags: {{ entry.tags }}{% endif %}
                 </small>
                 <div class="entry-actions">
                     <a href="{% url 'soullog:edit_entry' entry.id %}" class="btn btn-sm btn-secondary">Edit</a>

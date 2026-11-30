@@ -10,6 +10,7 @@ from .services.reality_engine import (
     thoughts_for_mode,
     build_rich_summary,
 )
+from .services.universal_engine import build_reality
 
 MIN_INSIGHT_LENGTH = 15
 
@@ -76,6 +77,7 @@ def index(request):
     source = _source(request)
     analysis = analyze_for_user(request.user, scope=scope)
     rich = build_rich_summary(analysis, thoughts_for_mode(request.user, scope=scope))
+    reality = build_reality(request.user, scope=scope)
 
     breakdown = [
         {"theme": theme, "count": count}
@@ -103,6 +105,7 @@ def index(request):
         "sources": SOURCES,
         "analysis": analysis,
         "rich": rich,
+        "reality": reality,
         "breakdown": breakdown,
         "strengths": strengths,
         "blockers": blockers,

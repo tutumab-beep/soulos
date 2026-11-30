@@ -6,197 +6,95 @@
 <div class="current-reality">
     <div class="page-header">
         <h1 class="page-title">Current Reality</h1>
-        <p class="page-subtitle">The SoulOS Intelligence Center — what your activity reveals.</p>
+        <p class="page-subtitle">What should I know right now?</p>
     </div>
 
     <div class="card mode-switch">
         <div class="btn-group" style="flex-wrap: wrap;">
             {% for s in scopes %}
-            <a href="?scope={{ s }}&source={{ source }}" class="btn {% if scope == s %}btn-primary{% else %}btn-outline{% endif %}">
-                {% if s == 'today' %}Today{% elif s == '7d' %}Last 7 Days{% elif s == '30d' %}Last 30 Days{% elif s == '90d' %}Last 90 Days{% else %}All Time{% endif %}
+            <a href="?scope={{ s }}&source={{ source }}" class="btn btn-sm {% if scope == s %}btn-primary{% else %}btn-outline{% endif %}">
+                {% if s == 'today' %}Today{% elif s == '7d' %}7 Days{% elif s == '30d' %}30 Days{% elif s == '90d' %}90 Days{% else %}All Time{% endif %}
             </a>
             {% endfor %}
         </div>
-        <div class="btn-group" style="flex-wrap: wrap; margin-top: var(--space-3);">
-            {% for src in sources %}
-            <a href="?scope={{ scope }}&source={{ src }}" class="btn btn-sm {% if source == src %}btn-primary{% else %}btn-outline{% endif %}">
-                {% if src == 'all' %}Entire SoulOS{% elif src == 'thought_capture' %}Thought Capture{% elif src == 'soullog' %}SoulLog{% elif src == 'daily_alignment' %}Daily Alignment{% elif src == 'soul_navigation' %}Soul Navigation{% elif src == 'soul_anticipate' %}Soul Anticipate{% else %}Core Healing Path{% endif %}
-            </a>
-            {% endfor %}
-        </div>
-        <p class="text-muted mode-help">
-            {% if scope == 'today' %}Today: patterns appearing today.{% elif scope == '7d' %}Last 7 days.{% elif scope == '30d' %}Last 30 days.{% elif scope == '90d' %}Last 90 days.{% else %}All time.{% endif %}
-        </p>
     </div>
 
-    {# 1. CURRENT REALITY #}
+    {# HERO: six universal dimensions — what should I know right now? #}
     <div class="card reality-hero">
-        <h2>Current Reality</h2>
-        <p class="reality-lead">{{ analysis.summary }}</p>
-    </div>
+        <div class="reality-dimensions">
+            <div class="reality-dimension">
+                <span class="snapshot-label">Attention</span>
+                <span class="reality-value">{{ reality.attention|default:"—" }}</span>
+                <span class="reality-q">What keeps appearing?</span>
+            </div>
+            <div class="reality-dimension">
+                <span class="snapshot-label">Meaning</span>
+                <span class="reality-value">{{ reality.meaning|default:"—" }}</span>
+                <span class="reality-q">What feels significant?</span>
+            </div>
+            <div class="reality-dimension">
+                <span class="snapshot-label">Friction</span>
+                <span class="reality-value">{{ reality.friction|default:"—" }}</span>
+                <span class="reality-q">What creates resistance?</span>
+            </div>
+            <div class="reality-dimension">
+                <span class="snapshot-label">Direction</span>
+                <span class="reality-value">{{ reality.direction|default:"—" }}</span>
+                <span class="reality-q">Where am I moving?</span>
+            </div>
+            <div class="reality-dimension">
+                <span class="snapshot-label">Patterns</span>
+                <span class="reality-value">{{ reality.patterns|default:"—" }}</span>
+                <span class="reality-q">What repeats?</span>
+            </div>
+            <div class="reality-dimension">
+                <span class="snapshot-label">Change</span>
+                <span class="reality-value">{{ reality.change|default:"—" }}</span>
+                <span class="reality-q">What is different?</span>
+            </div>
+        </div>
 
-    {# INTELLIGENCE SUMMARY GRID #}
-    <div class="summary-grid" style="margin-top: var(--space-4);">
-        <div class="summary-card summary-card--primary">
-            <span class="summary-label">Recurring Theme</span>
-            <span class="summary-value">{{ rich.recurring_theme|default:"—" }}</span>
-        </div>
-        <div class="summary-card">
-            <span class="summary-label">Most Active Focus Area</span>
-            <span class="summary-value">{{ rich.most_active_focus_area|default:"—" }}</span>
-        </div>
-        <div class="summary-card summary-card--success">
-            <span class="summary-label">Emerging Strength</span>
-            <span class="summary-value">{{ rich.emerging_strength|default:"—" }}</span>
-        </div>
-        <div class="summary-card summary-card--warning">
-            <span class="summary-label">Most Common Challenge</span>
-            <span class="summary-value">{{ rich.most_common_challenge|default:"—" }}</span>
-        </div>
-        <div class="summary-card">
-            <span class="summary-label">Most Common Win</span>
-            <span class="summary-value">{{ rich.most_common_win|default:"—" }}</span>
-        </div>
-        <div class="summary-card">
-            <span class="summary-label">Recurring Obstacle</span>
-            <span class="summary-value">{{ rich.recurring_obstacle|default:"—" }}</span>
-        </div>
-    </div>
-
-    {% if rich.recurring_thought %}
-    <div class="insight-card" style="margin-top: var(--space-4);">
-        <div class="insight-label">Recurring Thought</div>
-        <p class="insight-text">{{ rich.recurring_thought }}</p>
-    </div>
-    {% endif %}
-
-    {% if rich.suggested_reflection %}
-    <div class="insight-card" style="margin-top: var(--space-4); border-left-color: var(--color-soul);">
-        <div class="insight-label" style="color: var(--color-soul);">Suggested Reflection</div>
-        <p class="insight-text">{{ rich.suggested_reflection }}</p>
-    </div>
-    {% endif %}
-
-    {# 2. EMERGING STRENGTHS #}
-    <div class="card">
-        <h2>Emerging Strengths</h2>
-        {% if strengths %}
-        <ul class="list">
-            {% for s in strengths %}
-            <li class="list-item">
-                <div class="list-item-content">
-                    <span class="list-item-title">{{ s.name }}</span>
-                    {% if s.why %}
-                    <details class="evidence">
-                        <summary>Why?</summary>
-                        <ul class="evidence-list">
-                            {% for thought in s.why %}
-                            <li>{{ thought }}</li>
-                            {% endfor %}
-                        </ul>
-                    </details>
-                    {% endif %}
-                </div>
-            </li>
-            {% endfor %}
-        </ul>
-        {% else %}
-        <div class="empty-state">
-            <h3 class="empty-state-title">No emerging strengths detected yet</h3>
-            <p class="empty-state-description">Start your first entry — keep capturing thoughts.</p>
-            <div class="empty-state-action"><a href="{% url 'daily_alignment:dashboard' %}" class="btn btn-primary btn-sm">Create Entry</a></div>
+        {% if reality.recent_insight %}
+        <div class="insight-card" style="margin-top: var(--space-4);">
+            <div class="insight-label">Recent Insight</div>
+            <p class="insight-text">{{ reality.recent_insight|truncatechars:180 }}</p>
         </div>
         {% endif %}
-    </div>
 
-    {# 3. WHAT MIGHT BE SLOWING GROWTH #}
-    <div class="card">
-        <h2>What Might Be Slowing Growth</h2>
-        {% if blockers %}
-        <ul class="list">
-            {% for b in blockers %}
-            <li class="list-item">
-                <div class="list-item-content">
-                    <span class="list-item-title">{{ b.name }}</span>
-                    <details class="evidence">
-                        <summary>Why?</summary>
-                        <ul class="evidence-list">
-                            {% for thought in b.why %}
-                            <li>{{ thought }}</li>
-                            {% endfor %}
-                        </ul>
-                    </details>
-                </div>
-            </li>
-            {% endfor %}
-        </ul>
-        {% else %}
-        <div class="empty-state">
-            <p class="empty-state-description">Nothing significant is slowing growth right now.</p>
-        </div>
-        {% endif %}
-    </div>
-
-    {# 4. REALITY SUMMARY #}
-    <div class="card">
-        <h2>Reality Summary</h2>
-        <div class="form-group">
-            <label>Dominant Theme</label>
-            <p>{{ analysis.dominant_theme|default:"—" }}</p>
-        </div>
-        <div class="form-group">
-            <label>Emerging Theme</label>
-            <p>{{ analysis.secondary_theme|default:"—" }}</p>
-        </div>
-        <div class="form-group">
-            <label>Thoughts Analyzed</label>
-            <p>{{ analysis.thought_count }}</p>
-        </div>
-        <div class="form-group">
-            <label>Thought Source Count</label>
-            <p>{{ source_count }}</p>
+        <div class="insight-card" style="margin-top: var(--space-3); border-left-color: var(--color-soul);">
+            <div class="insight-label" style="color: var(--color-soul);">Suggested Focus</div>
+            <p class="insight-text">{{ reality.suggested_focus }}</p>
         </div>
     </div>
 
-    {# 5. SUPPORTING THOUGHTS #}
-    <div class="card">
-        <h2>Supporting Thoughts</h2>
-        <div class="form-group">
-            <label>Random Thought</label>
-            <p>{{ random_thought|default:"No thoughts captured yet." }}</p>
-        </div>
-        <div class="form-group">
-            <label>Recent Discovery</label>
-            <p>{{ recent_insight|default:"No recent discovery yet." }}</p>
-        </div>
-        <div class="form-group">
-            <label>Insight of the Moment</label>
-            <p id="insight-text">{{ moment_insight|default:"No thoughts captured yet." }}</p>
-            <button type="button" class="btn btn-primary" id="next-insight-btn"
-                    data-url="{% url 'current_reality:next_insight' %}"
-                    data-scope="{{ scope }}">Next Insight</button>
-        </div>
-    </div>
+    {# DETAIL — progressive disclosure: hidden until requested #}
+    <div class="card" style="margin-top: var(--space-4);">
+        <details class="reality-detail">
+            <summary>Patterns &amp; Themes</summary>
+            {% if breakdown %}
+            <ul class="list">
+                {% for item in breakdown %}
+                <li class="list-item">
+                    <div class="list-item-content"><span class="list-item-title">{{ item.theme }}</span></div>
+                    <span class="badge badge-primary">{{ item.count }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="text-muted">No themes detected yet. Capture more thoughts in Daily Alignment.</p>
+            {% endif %}
+        </details>
 
-    <div class="card">
-        <h2>Theme Breakdown</h2>
-        {% if breakdown %}
-        <ul class="list">
-            {% for item in breakdown %}
-            <li class="list-item">
-                <div class="list-item-content">
-                    <span class="list-item-title">{{ item.theme }}</span>
-                </div>
-                <span class="badge badge-primary">{{ item.count }}</span>
-            </li>
-            {% endfor %}
-        </ul>
-        {% else %}
-        <div class="empty-state">
-            <p class="empty-state-description">No themes detected yet. Capture more thoughts in Daily Alignment.</p>
-            <div class="empty-state-action"><a href="{% url 'daily_alignment:dashboard' %}" class="btn btn-primary btn-sm">Create Entry</a></div>
-        </div>
-        {% endif %}
+        <details class="reality-detail">
+            <summary>Supporting Thoughts</summary>
+            <div class="form-group">
+                <label>Insight of the Moment</label>
+                <p id="insight-text">{{ moment_insight|default:"No thoughts captured yet." }}</p>
+                <button type="button" class="btn btn-primary btn-sm" id="next-insight-btn"
+                        data-url="{% url 'current_reality:next_insight' %}"
+                        data-scope="{{ scope }}">Next Insight</button>
+            </div>
+        </details>
     </div>
 </div>
 

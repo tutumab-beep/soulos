@@ -43,9 +43,9 @@
         <div class="sn-home">
           <!-- Hero Section -->
           <section class="sn-hero">
-            <div class="sn-hero-icon" aria-hidden="true">🧭</div>
+            <div class="sn-hero-icon" aria-hidden="true"></div>
              <h1 class="sn-hero-title">Soul Navigation</h1>
-             <p class="sn-hero-subtitle">Daily awareness for every moment of your journey</p>
+             <p class="sn-hero-subtitle">A quick check-in for right now</p>
           </section>
 
            <!-- Daily Check-in -->
@@ -56,11 +56,11 @@
             {% if checkin %}
             <div class="sn-checkin-complete">
               <div class="sn-mood-badge sn-mood-{{ checkin.mood }}">
-                {% if checkin.mood == "great" %}😀
-                {% elif checkin.mood == "good" %}🙂
-                {% elif checkin.mood == "okay" %}😐
-                {% elif checkin.mood == "struggling" %}😔
-                {% elif checkin.mood == "difficult" %}😢
+                {% if checkin.mood == "great" %}
+                {% elif checkin.mood == "good" %}
+                {% elif checkin.mood == "okay" %}
+                {% elif checkin.mood == "struggling" %}
+                {% elif checkin.mood == "difficult" %}
                 {% endif %}
                 <span>{{ checkin.get_mood_display }}</span>
               </div>
@@ -71,23 +71,23 @@
               {% csrf_token %}
               <div class="sn-mood-options" role="radiogroup" aria-label="How are you feeling?">
                 <button type="submit" name="mood" value="great" class="sn-mood-btn sn-mood-great" role="radio" aria-label="Great">
-                  <span class="sn-mood-emoji">😀</span>
+                  <span class="sn-mood-emoji"></span>
                   <span class="sn-mood-label">Great</span>
                 </button>
                 <button type="submit" name="mood" value="good" class="sn-mood-btn sn-mood-good" role="radio" aria-label="Good">
-                  <span class="sn-mood-emoji">🙂</span>
+                  <span class="sn-mood-emoji"></span>
                   <span class="sn-mood-label">Good</span>
                 </button>
                 <button type="submit" name="mood" value="okay" class="sn-mood-btn sn-mood-okay" role="radio" aria-label="Okay">
-                  <span class="sn-mood-emoji">😐</span>
+                  <span class="sn-mood-emoji"></span>
                   <span class="sn-mood-label">Okay</span>
                 </button>
                 <button type="submit" name="mood" value="struggling" class="sn-mood-btn sn-mood-struggling" role="radio" aria-label="Struggling">
-                  <span class="sn-mood-emoji">😔</span>
+                  <span class="sn-mood-emoji"></span>
                   <span class="sn-mood-label">Struggling</span>
                 </button>
                 <button type="submit" name="mood" value="difficult" class="sn-mood-btn sn-mood-difficult" role="radio" aria-label="Difficult">
-                  <span class="sn-mood-emoji">😢</span>
+                  <span class="sn-mood-emoji"></span>
                   <span class="sn-mood-label">Difficult</span>
                 </button>
               </div>
@@ -98,7 +98,7 @@
           <!-- Start Navigation Button -->
           <section class="sn-section">
              <a href="{% url 'soul_navigation:start' %}" class="btn btn-primary btn-lg btn-block">
-               <span class="icon icon-lg" aria-hidden="true">🧭</span>
+               <span class="icon icon-lg" aria-hidden="true"></span>
                <span>Start Awareness Session</span>
              </a>
              <p class="sn-btn-hint">Takes under 3 minutes • No typing required</p>
@@ -139,11 +139,11 @@
             <div class="sn-trend-chart" role="img" aria-label="Mood trend over 7 days">
               {% for checkin in mood_history %}
               <div class="sn-trend-day sn-mood-{{ checkin.mood }}" title="{{ checkin.date|date:'M d' }}: {{ checkin.get_mood_display }}">
-                {% if checkin.mood == "great" %}😀
-                {% elif checkin.mood == "good" %}🙂
-                {% elif checkin.mood == "okay" %}😐
-                {% elif checkin.mood == "struggling" %}😔
-                {% elif checkin.mood == "difficult" %}😢
+                {% if checkin.mood == "great" %}
+                {% elif checkin.mood == "good" %}
+                {% elif checkin.mood == "okay" %}
+                {% elif checkin.mood == "struggling" %}
+                {% elif checkin.mood == "difficult" %}
                 {% endif %}
               </div>
               {% endfor %}

@@ -65,12 +65,12 @@
               <input type="radio" id="reframe-{{ forloop.counter }}" name="reframe_type" value="{{ key }}" {% if key == session.selected_reframe %}checked{% endif %}>
               <div class="sn-card-header" style="width: 100%; display: flex; align-items: center; gap: 1rem;">
                 <span class="sn-card-icon">
-                  {% if key == 'balanced' %}⚖{% elif key == 'compassionate' %}❤️{% elif key == 'practical' %}🔨{% else %}✨{% endif %}
+                  {% if key == 'balanced' %}{% elif key == 'compassionate' %}️{% elif key == 'practical' %}{% else %}{% endif %}
                 </span>
                 <span class="sn-card-title">
                   {% if key == 'balanced' %}Balanced View{% elif key == 'compassionate' %}Compassionate View{% elif key == 'practical' %}Practical View{% endif %}
                 </span>
-                <span class="sn-card-check" aria-hidden="true">✓</span>
+                <span class="sn-card-check" aria-hidden="true"></span>
               </div>
               <p class="sn-card-desc">{{ data.content }}</p>
             </label>
@@ -79,9 +79,9 @@
             <label class="sn-card sn-card-large {% if session.selected_reframe == 'custom' %}selected{% endif %}" for="reframe-custom">
               <input type="radio" id="reframe-custom" name="reframe_type" value="custom" {% if session.selected_reframe == 'custom' %}checked{% endif %}>
               <div class="sn-card-header" style="width: 100%; display: flex; align-items: center; gap: 1rem;">
-                <span class="sn-card-icon">✏️</span>
+                <span class="sn-card-icon">️</span>
                 <span class="sn-card-title">Create your own view</span>
-                <span class="sn-card-check" aria-hidden="true">✓</span>
+                <span class="sn-card-check" aria-hidden="true"></span>
               </div>
               <div class="sn-custom-field" style="width: 100%;">
                 <textarea name="custom_reframe" class="sn-textarea" placeholder="Write your own perspective...">{{ session.custom_reframe }}</textarea>

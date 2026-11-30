@@ -34,31 +34,12 @@ def save_appearance(request):
 
 
 @login_required
-def save_notifications(request):
-    if request.method == "POST":
-        settings_obj, _ = UserSettings.objects.get_or_create(user=request.user)
-        settings_obj.ritual_reminders = request.POST.get("ritual_reminders") == "on"
-        settings_obj.task_reminders = request.POST.get("task_reminders") == "on"
-        settings_obj.alignment_reminders = (
-            request.POST.get("alignment_reminders") == "on"
-        )
-        settings_obj.reminder_time = request.POST.get("reminder_time", "08:00")
-        settings_obj.save()
-        messages.success(request, "Notification settings saved successfully.")
-        return redirect("settings_app:settings_dashboard")
-    return redirect("settings_app:settings_dashboard")
-
-
-@login_required
 def save_preferences(request):
     if request.method == "POST":
         settings_obj, _ = UserSettings.objects.get_or_create(user=request.user)
         settings_obj.dashboard_layout = request.POST.get("dashboard_layout", "standard")
-        settings_obj.four_forces_enabled = (
-            request.POST.get("four_forces_enabled") == "on"
-        )
         settings_obj.save()
-        messages.success(request, "SoulOS preferences saved successfully.")
+        messages.success(request, "Experience preferences saved successfully.")
         return redirect("settings_app:settings_dashboard")
     return redirect("settings_app:settings_dashboard")
 
@@ -108,12 +89,7 @@ def backup_data(request):
         "settings": {
             "theme": settings_obj.theme,
             "font_size": settings_obj.font_size,
-            "ritual_reminders": settings_obj.ritual_reminders,
-            "task_reminders": settings_obj.task_reminders,
-            "alignment_reminders": settings_obj.alignment_reminders,
-            "reminder_time": settings_obj.reminder_time,
             "dashboard_layout": settings_obj.dashboard_layout,
-            "four_forces_enabled": settings_obj.four_forces_enabled,
         },
     }
 
@@ -240,8 +216,6 @@ def restore_backup(request):
                 settings_obj.theme = s["theme"]
             if "font_size" in s:
                 settings_obj.font_size = s["font_size"]
-            if "reminder_time" in s:
-                settings_obj.reminder_time = s["reminder_time"]
             if "dashboard_layout" in s:
                 settings_obj.dashboard_layout = s["dashboard_layout"]
             settings_obj.save()
@@ -342,22 +316,7 @@ def generate_csv_export(request):
         writer.writerow(["Category", "Setting", "Value"])
         writer.writerow(["Appearance", "Theme", settings_obj.theme])
         writer.writerow(["Appearance", "Font Size", settings_obj.font_size])
-        writer.writerow(
-            ["Notifications", "Ritual Reminders", settings_obj.ritual_reminders]
-        )
-        writer.writerow(
-            ["Notifications", "Task Reminders", settings_obj.task_reminders]
-        )
-        writer.writerow(
-            ["Notifications", "Alignment Reminders", settings_obj.alignment_reminders]
-        )
-        writer.writerow(["Notifications", "Reminder Time", settings_obj.reminder_time])
-        writer.writerow(
-            ["Preferences", "Dashboard Layout", settings_obj.dashboard_layout]
-        )
-        writer.writerow(
-            ["Preferences", "Four Forces Enabled", settings_obj.four_forces_enabled]
-        )
+        writer.writerow(["Experience", "Density", settings_obj.dashboard_layout])
         writer.writerow([])
 
     return response

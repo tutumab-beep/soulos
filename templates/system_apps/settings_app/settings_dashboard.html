@@ -7,7 +7,7 @@
 <div class="settings-dashboard">
     <div class="settings-header">
         <h1>Settings</h1>
-        <p class="text-muted">Manage your SoulOS preferences</p>
+        <p class="text-muted">Manage your SoulOS experience.</p>
     </div>
 
     {% if messages %}
@@ -16,6 +16,7 @@
         {% endfor %}
     {% endif %}
 
+    {# APPEARANCE #}
     <form method="POST" action="{% url 'settings_app:save_appearance' %}">
         {% csrf_token %}
         <div class="settings-section">
@@ -33,12 +34,12 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>Font Size</label>
+                    <label>Text Size</label>
                     <select name="font_size" class="form-control">
                         <option value="small" {% if settings_obj.font_size == 'small' %}selected{% endif %}>Small</option>
                         <option value="medium" {% if settings_obj.font_size == 'medium' %}selected{% endif %}>Medium</option>
                         <option value="large" {% if settings_obj.font_size == 'large' %}selected{% endif %}>Large</option>
-                        <option value="extra" {% if settings_obj.font_size == 'extra' %}selected{% endif %}>Extra</option>
+                        <option value="extra" {% if settings_obj.font_size == 'extra' %}selected{% endif %}>Extra Large</option>
                     </select>
                 </div>
                 <button type="submit" class="btn btn-primary">Save Appearance</button>
@@ -46,82 +47,29 @@
         </div>
     </form>
 
-    <form method="POST" action="{% url 'settings_app:save_notifications' %}">
-        {% csrf_token %}
-        <div class="settings-section">
-            <div class="section-header">
-                <h2>Notifications</h2>
-            </div>
-            <div class="section-body">
-                <div class="form-group">
-                    <div class="toggle-label">
-                        <label>Ritual Reminder</label>
-                        <label class="toggle-switch">
-                            <input type="checkbox" name="ritual_reminders" {% if settings_obj.ritual_reminders %}checked{% endif %}>
-                            <span class="toggle-slider"></span>
-                        </label>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <div class="toggle-label">
-                        <label>Task Reminder</label>
-                        <label class="toggle-switch">
-                            <input type="checkbox" name="task_reminders" {% if settings_obj.task_reminders %}checked{% endif %}>
-                            <span class="toggle-slider"></span>
-                        </label>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <div class="toggle-label">
-                        <label>Daily Alignment Reminder</label>
-                        <label class="toggle-switch">
-                            <input type="checkbox" name="alignment_reminders" {% if settings_obj.alignment_reminders %}checked{% endif %}>
-                            <span class="toggle-slider"></span>
-                        </label>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label>Reminder Time</label>
-                    <select name="reminder_time" class="form-control">
-                        {% for value, label in reminder_time_choices %}
-                            <option value="{{ value }}" {% if settings_obj.reminder_time == value %}selected{% endif %}>{{ label }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <button type="submit" class="btn btn-primary">Save Notifications</button>
-            </div>
-        </div>
-    </form>
-
+    {# EXPERIENCE #}
     <form method="POST" action="{% url 'settings_app:save_preferences' %}">
         {% csrf_token %}
         <div class="settings-section">
             <div class="section-header">
-                <h2>SoulOS Preferences</h2>
+                <h2>Experience</h2>
             </div>
             <div class="section-body">
                 <div class="form-group">
-                    <label>Home Dashboard Layout</label>
+                    <label>Density</label>
                     <select name="dashboard_layout" class="form-control">
                         <option value="compact" {% if settings_obj.dashboard_layout == 'compact' %}selected{% endif %}>Compact</option>
                         <option value="standard" {% if settings_obj.dashboard_layout == 'standard' %}selected{% endif %}>Standard</option>
                         <option value="expanded" {% if settings_obj.dashboard_layout == 'expanded' %}selected{% endif %}>Expanded</option>
                     </select>
+                    <p class="text-xs text-muted mt-1">Controls card spacing and content density across SoulOS.</p>
                 </div>
-                <div class="form-group">
-                    <div class="toggle-label">
-                        <label>Enable Four Forces Tracking</label>
-                        <label class="toggle-switch">
-                            <input type="checkbox" name="four_forces_enabled" {% if settings_obj.four_forces_enabled %}checked{% endif %}>
-                            <span class="toggle-slider"></span>
-                        </label>
-                    </div>
-                </div>
-                <button type="submit" class="btn btn-primary">Save Preferences</button>
+                <button type="submit" class="btn btn-primary">Save Experience</button>
             </div>
         </div>
     </form>
 
+    {# ACCOUNT #}
     <div class="settings-section">
         <div class="section-header">
             <h2>Account</h2>
@@ -135,6 +83,7 @@
         </div>
     </div>
 
+    {# PRIVACY & DATA #}
     <div class="settings-section">
         <div class="section-header">
             <h2>Privacy &amp; Data</h2>
@@ -148,7 +97,7 @@
                 <button type="button" class="btn btn-danger" data-modal-open="deleteDataModal">Delete Data</button>
                 <button type="button" class="btn btn-danger" data-modal-open="deleteAccountModal">Delete Account</button>
             </div>
-            <p class="text-muted mt-2">Export all SoulOS modules as CSV or a PDF summary, create a JSON backup, restore settings from a backup, or permanently delete your data/account.</p>
+            <p class="text-muted mt-2">Your data is private and belongs only to you. Export a backup anytime, or permanently delete your data or account.</p>
         </div>
     </div>
 </div>
@@ -198,7 +147,7 @@
         <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
     </div>
     <div class="modal-body">
-        <p>This permanently deletes your account and ALL associated data. This cannot be undone.</p>
+        <p>This permanently deletes your account and all associated data. This cannot be undone.</p>
     </div>
     <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-modal-close>Cancel</button>

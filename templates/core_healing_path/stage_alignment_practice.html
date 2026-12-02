@@ -6,15 +6,13 @@
 {# STAGE HEADER #}
 <div class="card stage-header">
     <p class="stage-number">Stage {{ current_stage_index|add:1 }} of {{ total_stages }}</p>
-    <h1>️ Alignment Practice</h1>
+    <h1>Alignment Practice</h1>
     <p class="stage-guidance">{{ stage_guidance }}</p>
 </div>
 
 {# INTRODUCTION #}
 <div class="card">
-    <p>
-        Alignment means acting from understanding rather than reaction.
-    </p>
+    <p>{{ stage_introduction }}</p>
 </div>
 
 <form method="post" action="{% url 'core_healing_path:log_alignment_practice' %}">
@@ -23,11 +21,11 @@
     <input type="hidden" name="stage" value="alignment_practice">
 
     <div class="card">
-        <h3> Alignment Questions</h3>
+        <h3>Alignment Questions</h3>
 
         <div class="form-group">
             <label for="id_entry">
-                What understanding emerged during this session?
+                What are you learning?
             </label>
             {{ form.entry }}
             {{ form.entry.errors }}

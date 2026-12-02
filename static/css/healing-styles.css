@@ -12,12 +12,12 @@
   --color-primary-active: #4232B8;
   --color-primary-soft: rgba(94, 75, 230, .12);
   --color-accent: #14B8A6;
-  --color-accent-soft: rgba(20, 184, 166, .12);
+  --color-accent-soft: rgba(134, 166, 192, 0.12);
   --color-soul: #F59E0B;
-  --color-soul-soft: rgba(245, 158, 11, .14);
-  --gradient-brand: linear-gradient(135deg, #5E4BE6 0%, #8B5CF6 45%, #14B8A6 100%);
-  --gradient-soul: linear-gradient(135deg, #5E4BE6 0%, #8B5CF6 100%);
-  --gradient-warm: linear-gradient(135deg, #F59E0B 0%, #F97316 100%);
+  --color-soul-soft: rgba(167, 164, 159, 0.14);
+  --gradient-brand: #6D5DFC;
+  --gradient-soul: #6D5DFC;
+  --gradient-warm: #D97706;
 
   /* Surfaces */
   --color-bg: #F7F6FD;
@@ -111,11 +111,9 @@ body {
   font-size: var(--text-base);
   line-height: var(--leading-normal);
   color: var(--color-text);
-  background-color: var(--color-bg);
+  background-color: #0d1117;
   background-image:
-    radial-gradient(1100px 620px at 12% -8%, rgba(94, 75, 230, 0.16), transparent 60%),
-    radial-gradient(900px 560px at 108% 8%, rgba(20, 184, 166, 0.14), transparent 58%),
-    radial-gradient(760px 520px at 50% 118%, rgba(245, 158, 11, 0.10), transparent 60%);
+    #0d1117;
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -253,7 +251,7 @@ a.app-card:hover, .dashboard-apps > a:hover {
 .app-1, .app-6 { grid-column: 1 / -1; }
 
 .app-6, .core-healing-card {
-  background: linear-gradient(135deg, var(--color-primary), #3b82f6);
+  background: var(--color-primary);
   color: var(--color-text-inverse);
   border-color: transparent;
   box-shadow: 0 10px 30px rgba(37, 99, 235, 0.22);
@@ -490,7 +488,7 @@ footer a:hover { color: var(--color-primary); }
 }
 
 /* ── Current Reality Snapshot (Daily Alignment) ────────────────── */
-.snapshot-card { border: 2px solid var(--color-primary, #5b6cff); box-shadow: 0 6px 24px rgba(91,108,255,.18); background: linear-gradient(180deg, var(--color-primary-soft, rgba(91,108,255,.12)), var(--color-surface, #fff)); }
+.snapshot-card { border: 2px solid var(--color-primary, #5b6cff); box-shadow: 0 6px 24px rgba(91,108,255,.18); background: var(--color-surface); }
 .snapshot-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3, .75rem); flex-wrap: wrap; }
 .snapshot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3, .75rem); margin-top: var(--space-3, .75rem); }
 .snapshot-item { display: flex; flex-direction: column; gap: .25rem; padding: var(--space-3, .75rem); border: 1px solid var(--color-border, #e5e7eb); border-radius: var(--radius-md, .5rem); background: var(--color-surface, #fff); }
@@ -530,7 +528,7 @@ footer a:hover { color: var(--color-primary); }
   box-shadow: var(--shadow-sm);
 }
 .navbar-brand {
-  background: var(--gradient-soul);
+  background: #6D5DFC;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -556,7 +554,7 @@ footer a:hover { color: var(--color-primary); }
 .btn-primary, .btn-success, .btn-warning, .btn-danger {
   color: #fff;
   border-color: transparent;
-  background: var(--gradient-soul);
+  background: #6D5DFC;
   background-size: 140% 140%;
   box-shadow: var(--shadow-glow);
 }
@@ -566,9 +564,9 @@ footer a:hover { color: var(--color-primary); }
   box-shadow: 0 14px 34px rgba(94, 75, 230, 0.45);
   transform: translateY(-1px);
 }
-.btn-success { background: linear-gradient(135deg, #0EA472, #14B8A6); box-shadow: 0 10px 30px rgba(14,164,114,.35); }
-.btn-warning, .btn-danger { background: var(--gradient-warm); box-shadow: 0 10px 30px rgba(245,158,11,.32); }
-.btn-danger { background: linear-gradient(135deg, #E11D48, #F43F5E); box-shadow: 0 10px 30px rgba(225,29,72,.32); }
+.btn-success { background: #00B8A9; box-shadow: 0 10px 30px rgba(14,164,114,.35); }
+.btn-warning, .btn-danger { background: #D97706; box-shadow: 0 10px 30px rgba(245,158,11,.32); }
+.btn-danger { background: #DC2626; box-shadow: 0 10px 30px rgba(225,29,72,.32); }
 .btn-outline { color: var(--color-primary); border-color: var(--color-primary); background: transparent; }
 .btn-outline:hover { background: var(--color-primary-soft); color: var(--color-primary-hover); }
 
@@ -581,15 +579,14 @@ footer a:hover { color: var(--color-primary); }
 /* Signature hero / snapshot surfaces */
 .snapshot-card {
   background:
-    linear-gradient(180deg, rgba(94,75,230,.10), rgba(255,255,255,0) 60%),
     var(--color-surface);
   border: 1px solid var(--color-border-strong);
   box-shadow: var(--shadow-md);
 }
 .reality-hero {
   border-left: 5px solid transparent;
-  border-image: var(--gradient-brand) 1;
-  background: linear-gradient(180deg, rgba(94,75,230,.06), transparent 55%), var(--color-surface);
+  border-image: #6D5DFC 1;
+  background: var(--color-surface);
 }
 .snapshot-growing { border-left: 4px solid var(--color-success); }
 .snapshot-watch { border-left: 4px solid var(--color-warning); }
@@ -601,7 +598,7 @@ footer a:hover { color: var(--color-primary); }
 
 /* Dashboard tiles: brand gradient on the primary tile */
 .app-6, .core-healing-card {
-  background: var(--gradient-brand);
+  background: #6D5DFC;
   background-size: 160% 160%;
   color: var(--color-text-inverse);
   border-color: transparent;
@@ -642,7 +639,7 @@ footer a:hover { color: var(--color-primary); }
     --color-primary-soft: rgba(139, 124, 255, .18);
     --color-accent: #2DD4BF;
     --color-accent-soft: rgba(45, 212, 191, .16);
-    --gradient-soul: linear-gradient(135deg, #8B7CFF 0%, #A78BFA 100%);
+    --gradient-soul: #6D5DFC;
 
     --color-bg: #0B0A14;
     --color-bg-2: #12101F;
@@ -664,9 +661,7 @@ footer a:hover { color: var(--color-primary); }
   }
   body {
     background-image:
-      radial-gradient(1100px 620px at 12% -8%, rgba(139, 124, 255, 0.22), transparent 60%),
-      radial-gradient(900px 560px at 108% 8%, rgba(45, 212, 191, 0.16), transparent 58%),
-      radial-gradient(760px 520px at 50% 118%, rgba(245, 158, 11, 0.10), transparent 60%);
+      #0d1117;
   }
 }
 
@@ -734,7 +729,7 @@ footer a:hover { color: var(--color-primary); }
   line-height: 1.1;
 }
 .summary-card .summary-meta { font-size: var(--text-sm); color: var(--color-text-secondary); }
-.summary-card--primary { border-left: 4px solid var(--color-primary); background: linear-gradient(180deg, var(--color-primary-soft), var(--color-surface) 60%); }
+.summary-card--primary { border-left: 4px solid var(--color-primary); background: var(--color-surface); }
 .summary-card--success { border-left: 4px solid var(--color-success); }
 .summary-card--warning { border-left: 4px solid var(--color-warning); }
 
@@ -753,13 +748,13 @@ footer a:hover { color: var(--color-primary); }
 }
 .progress-fill {
   height: 100%;
-  background: var(--gradient-soul);
+  background: #6D5DFC;
   background-size: 140% 140%;
   border-radius: var(--radius-full);
   transition: width 400ms var(--ease);
 }
-.progress-fill--success { background: linear-gradient(135deg, #0EA472, #14B8A6); }
-.progress-fill--warning { background: var(--gradient-warm); }
+.progress-fill--success { background: #00B8A9; }
+.progress-fill--warning { background: #D97706; }
 
 /* ── InsightCard ── */
 .insight-card {
@@ -768,7 +763,7 @@ footer a:hover { color: var(--color-primary); }
   border: 1px solid var(--color-border);
   border-left: 4px solid var(--color-accent);
   border-radius: var(--radius-lg);
-  background: linear-gradient(180deg, var(--color-accent-soft), var(--color-surface) 55%);
+  background: var(--color-surface);
 }
 .insight-card .insight-label {
   font-size: var(--text-xs);
@@ -1176,4 +1171,138 @@ footer a:hover { color: var(--color-primary); }
 @media (max-width: 400px) {
   .reality-dimensions { grid-template-columns: 1fr; }
   .reality-hero--compact .reality-dimensions--compact { grid-template-columns: 1fr; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   PROFESSIONAL UI POLISH — cards, forms, FABs, hierarchy, depth
+   Keeps SoulOS purple identity. No core workflow changes.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── Card system: smarter radius, tighter padding, clearer hierarchy ── */
+.card,
+.soul-card {
+  border-radius: 12px;
+  padding: var(--space-5);
+  box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 4px 14px rgba(0,0,0,.10);
+}
+.card:hover,
+.soul-card:hover {
+  box-shadow: 0 2px 6px rgba(0,0,0,.22), 0 10px 28px rgba(0,0,0,.14);
+}
+/* Flush cards (forms) keep their own padding but get the radius */
+.soul-card--flush { border-radius: 12px; }
+
+/* Section grouping: tighter, connected flow */
+.section { margin-bottom: var(--space-5); }
+.section-header { margin-bottom: var(--space-3); }
+.section-header h2 { font-size: var(--text-lg); font-weight: 600; }
+
+/* ── Forms: lighter, faster, less oversized ── */
+.form-group { margin-bottom: var(--space-3); }
+.form-group label { font-size: var(--text-sm); font-weight: 600; margin-bottom: var(--space-1); }
+.form-control {
+  border-radius: 10px;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-base);
+}
+/* Slim the giant SoulLog writing area */
+#soullog-content { min-height: 200px !important; font-size: var(--text-base) !important; }
+
+/* ── Floating Action Buttons: polished, intentional ── */
+.interrupt-fab,
+.think-fab {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  font-size: 22px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.30), 0 2px 6px rgba(0,0,0,.20);
+  transition: transform .18s cubic-bezier(.2,.8,.2,1), box-shadow .18s ease;
+}
+.interrupt-fab:hover,
+.think-fab:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 28px rgba(0,0,0,.38), 0 4px 10px rgba(0,0,0,.24);
+}
+.interrupt-fab:active,
+.think-fab:active { transform: translateY(-1px) scale(.97); }
+
+/* ── Visual hierarchy: page title → purpose → primary action ── */
+.page-header { margin-bottom: var(--space-5); }
+.page-title { font-size: var(--text-2xl); font-weight: 700; letter-spacing: -0.01em; }
+.page-subtitle { font-size: var(--text-base); color: var(--color-text-secondary); margin-top: var(--space-1); }
+
+/* ── Color depth: distinct layers for bg / panels / cards / inputs ── */
+:root {
+  --layer-bg: var(--color-bg);
+  --layer-panel: var(--color-bg-surface);
+  --layer-card: var(--color-bg-elevated, var(--color-bg-surface));
+  --layer-input: var(--color-bg-muted);
+}
+.form-control { background-color: var(--layer-input); }
+.card, .soul-card { background-color: var(--layer-card); }
+
+/* ── Responsive: graceful cards, no overflow, no cramped layouts ── */
+@media (max-width: 640px) {
+  .card, .soul-card { border-radius: 12px; padding: var(--space-4); }
+  .page-title { font-size: var(--text-xl); }
+  .interrupt-fab, .think-fab { width: 50px; height: 50px; border-radius: 14px; }
+}
+@media (max-width: 400px) {
+  .card, .soul-card { padding: var(--space-3); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   VISIBILITY ENGINE — five analytics cards + blind spots
+   ═══════════════════════════════════════════════════════════════════ */
+.visibility-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+.visibility-card {
+  border-radius: 14px;
+  border-left: 3px solid var(--color-primary);
+  padding: var(--space-5);
+  background: var(--layer-card, var(--color-bg-surface));
+}
+.visibility-title {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin-bottom: var(--space-1);
+}
+.visibility-q {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-3);
+}
+.visibility-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.visibility-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: 10px;
+  background: var(--layer-input, var(--color-bg-muted));
+  font-size: var(--text-sm);
+}
+.visibility-theme { font-weight: 600; color: var(--color-text); }
+.visibility-count { color: var(--color-text-secondary); font-size: var(--text-xs); margin-left: auto; }
+.visibility-link { color: var(--color-primary); font-weight: 700; }
+.visibility-change { font-size: var(--text-xs); margin-left: auto; }
+.visibility-increased { color: var(--color-success); }
+.visibility-decreased { color: var(--color-warning); }
+.visibility-steady { color: var(--color-text-muted); }
+.visibility-blindspot {
+  border-left: 3px solid var(--color-warning);
+  border-radius: 14px;
+}
+@media (max-width: 640px) {
+  .visibility-grid { grid-template-columns: 1fr; }
 }

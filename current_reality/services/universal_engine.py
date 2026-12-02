@@ -178,40 +178,49 @@ def _match_dimension(text, keywords):
     return any(kw in t for kw in keywords)
 
 
-def _collect_texts(user, scope="today"):
-    """Gather text signals across modules for the scope. Defensive."""
-    from daily_alignment.models import DailyTask
+def _collect_texts(user, scope="today", modules=None):
+    """Gather text signals across modules for the scope. Defensive.
 
-    if scope == "all":
-        qs = DailyTask.objects.filter(daily_plan__user=user)
-    elif scope == "today":
-        from daily_alignment.views import thought_capture_queryset
+    If `modules` is given (a list of module keys), only those modules are
+    collected. None = all modules (default behaviour, used by Current Reality).
+    """
+    want = set(modules) if modules else None
 
-        qs = thought_capture_queryset(user)
-    else:
-        days = {"7d": 7, "30d": 30, "90d": 90}.get(scope, 30)
-        cutoff = timezone.now() - timedelta(days=days)
-        qs = DailyTask.objects.filter(daily_plan__user=user, created_at__gte=cutoff)
+    texts = []
 
-    texts = [t for t in qs.values_list("title", flat=True) if (t or "").strip()]
+    if want is None or "thought_capture" in want:
+        from daily_alignment.models import DailyTask
+
+        if scope == "all":
+            qs = DailyTask.objects.filter(daily_plan__user=user)
+        elif scope == "today":
+            from daily_alignment.views import thought_capture_queryset
+
+            qs = thought_capture_queryset(user)
+        else:
+            days = {"7d": 7, "30d": 30, "90d": 90}.get(scope, 30)
+            cutoff = timezone.now() - timedelta(days=days)
+            qs = DailyTask.objects.filter(daily_plan__user=user, created_at__gte=cutoff)
+        texts += [t for t in qs.values_list("title", flat=True) if (t or "").strip()]
 
     # Enrich with SoulLog (expression) signals — universal, not clinical.
-    try:
-        from soullog.models import SoulLog
+    if want is None or "soullog" in want:
+        try:
+            from soullog.models import SoulLog
 
-        logs = SoulLog.objects.filter(user=user)
-        if scope != "all":
-            if scope == "today":
-                logs = logs.filter(created_at__date=timezone.now().date())
-            else:
-                days = {"7d": 7, "30d": 30, "90d": 90}.get(scope, 30)
-                cutoff = timezone.now() - timedelta(days=days)
-                logs = logs.filter(created_at__gte=cutoff)
-        texts += [
-            c for c in logs.values_list("content", flat=True) if (c or "").strip()
-        ]
-    except Exception:
-        pass
+            logs = SoulLog.objects.filter(user=user)
+            if scope != "all":
+                if scope == "today":
+                    logs = logs.filter(created_at__date=timezone.now().date())
+                else:
+                    days = {"7d": 7, "30d": 30, "90d": 90}.get(scope, 30)
+                    cutoff = timezone.now() - timedelta(days=days)
+                    logs = logs.filter(created_at__gte=cutoff)
+            texts += [
+                c for c in logs.values_list("content", flat=True) if (c or "").strip()
+            ]
+        except Exception:
+            pass
 
     return texts
 
@@ -228,13 +237,14 @@ def _clean(texts):
     return out
 
 
-def analyze_dimensions(user, scope="today"):
+def analyze_dimensions(user, scope="today", modules=None):
     """Return the six universal dimensions with evidence.
 
     Each dimension: {value: str, evidence: [str], count: int}
     One insight appears once. No dimension repeats another.
+    `modules` optionally restricts collection to the given module keys.
     """
-    texts = _clean(_collect_texts(user, scope))
+    texts = _clean(_collect_texts(user, scope, modules))
 
     result = {}
     for dim, keywords in DIMENSION_SIGNALS.items():
@@ -256,12 +266,13 @@ def _first(dims, key):
     return dims.get(key, {}).get("value", "")
 
 
-def build_reality(user, scope="today"):
+def build_reality(user, scope="today", modules=None):
     """Build the Current Reality answer: six dimensions + insight + focus.
 
     Returns a dict ready for the template. Concise, useful, universal.
+    `modules` optionally restricts the analysis to the given module keys.
     """
-    dims = analyze_dimensions(user, scope)
+    dims = analyze_dimensions(user, scope, modules)
 
     attention = _first(dims, "ATTENTION")
     meaning = _first(dims, "MEANING")
@@ -295,5 +306,5 @@ def build_reality(user, scope="today"):
         "recent_insight": recent_insight,
         "suggested_focus": suggested_focus,
         "dimensions": dims,
-        "text_count": len(_collect_texts(user, scope)),
+        "text_count": len(_collect_texts(user, scope, modules)),
     }

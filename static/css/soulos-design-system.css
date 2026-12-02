@@ -550,3 +550,728 @@ textarea {
     padding: 0 var(--spacing-3);
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   SOULOS DESIGN SYSTEM V1 — appended, non-destructive
+   Calm. Modern. Premium. Scalable. Timeless.
+   Solid colors only. No gradients. No glass. No neon.
+   ═══════════════════════════════════════════════════════════════════ */
+:root {
+  --ds-primary: #6D5DFC;
+  --ds-primary-hover: #5948E8;
+  --ds-primary-soft: rgba(109, 93, 252, 0.16);
+  --ds-accent: #00B8A9;
+  --ds-accent-soft: rgba(0, 184, 169, 0.16);
+  --ds-bg: #0d1117;
+  --ds-surface: #161b22;
+  --ds-text: #f1f1f1;
+  --ds-text-secondary: #9da7b3;
+  --ds-text-muted: #6a737d;
+  --ds-success: #16A34A;
+  --ds-warning: #D97706;
+  --ds-error: #DC2626;
+  --ds-border: #2a2f3a;
+  --ds-border-strong: #3a3f4a;
+  --ds-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.30);
+  --ds-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.40);
+  --ds-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.50);
+  --ds-radius-card: 20px;
+  --ds-radius-input: 12px;
+  --ds-radius-btn: 12px;
+}
+
+body {
+  font-family: 'Inter', 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--ds-bg);
+  color: var(--ds-text);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page-title { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; color: var(--ds-text); }
+.section-title, .card-title, h2 { font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
+h3 { font-size: 15px; font-weight: 650; }
+.caption, .text-muted, small { font-size: 13px; color: var(--ds-text-secondary); }
+
+.card, .soul-card {
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-card);
+  padding: var(--ds-space-6, 24px);
+  box-shadow: var(--ds-shadow-sm);
+  transition: box-shadow .2s ease, transform .2s ease;
+}
+.card:hover, .soul-card:hover { box-shadow: var(--ds-shadow-md); }
+
+.btn {
+  border-radius: var(--ds-radius-btn);
+  font-weight: 600;
+  font-size: 14px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background .15s ease, box-shadow .15s ease, transform .1s ease;
+}
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: var(--ds-primary); color: #fff; }
+.btn-primary:hover { background: var(--ds-primary-hover); }
+.btn-secondary { background: var(--ds-surface); color: var(--ds-text); border-color: var(--ds-border-strong); }
+.btn-secondary:hover { background: var(--ds-bg); }
+.btn-ghost, .btn-subtle { background: transparent; color: var(--ds-text-secondary); }
+.btn-ghost:hover, .btn-subtle:hover { background: var(--ds-bg); color: var(--ds-text); }
+.btn-danger { background: var(--ds-error); color: #fff; }
+.btn-danger:hover { background: #B91C1C; }
+.btn-sm { padding: 6px 12px; font-size: 13px; }
+
+.form-group { margin-bottom: var(--ds-space-4, 16px); }
+.form-group label { font-size: 13px; font-weight: 600; color: var(--ds-text); margin-bottom: 6px; display: block; }
+.form-control, .form-input, .form-select, .form-textarea {
+  width: 100%;
+  border: 1px solid var(--ds-border-strong);
+  border-radius: var(--ds-radius-input);
+  padding: 10px 14px;
+  font-size: 15px;
+  font-family: inherit;
+  background: var(--ds-surface);
+  color: var(--ds-text);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.form-control:focus, .form-input:focus, .form-select:focus, .form-textarea:focus {
+  outline: none;
+  border-color: var(--ds-primary);
+  box-shadow: 0 0 0 3px var(--ds-primary-soft);
+}
+textarea.form-control { min-height: 120px; resize: vertical; }
+
+.badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.badge-primary { background: var(--ds-primary-soft); color: var(--ds-primary); }
+.badge-secondary { background: var(--ds-bg); color: var(--ds-text-secondary); }
+.badge-success { background: rgba(22, 163, 74, 0.12); color: var(--ds-success); }
+
+.empty-state { text-align: center; padding: 32px 16px; }
+.empty-state-title { font-size: 16px; font-weight: 650; margin-bottom: 6px; }
+.empty-state-description { color: var(--ds-text-secondary); margin-bottom: 16px; }
+
+/* Analytics / Meaning reusable card components */
+.visibility-card--teal { border-left: 3px solid var(--ds-accent); }
+.visibility-note { font-size: 12px; color: var(--ds-accent); margin-top: 8px; font-style: italic; }
+.visibility-item--block { flex-direction: column; align-items: flex-start; }
+.visibility-sample { font-size: 12px; color: var(--ds-text-secondary); font-style: italic; margin-top: 2px; }
+
+@media (max-width: 640px) {
+  body { font-size: 14px; }
+  .page-title { font-size: 22px; }
+  .card, .soul-card { padding: 20px; border-radius: 16px; }
+  .btn { min-height: 44px; }
+  .form-control, .form-input, .form-select, .form-textarea { font-size: 16px; }
+}
+
+/* ── Multi-module filter + comparison + scope display ── */
+.filter-label { font-size: 13px; font-weight: 600; color: var(--ds-text-secondary); margin-bottom: 6px; display: block; }
+.module-check {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border: 1px solid var(--ds-border-strong);
+  border-radius: 10px; font-size: 13px; cursor: pointer; user-select: none;
+  background: var(--ds-surface); transition: background .15s, border-color .15s;
+}
+.module-check:hover { background: var(--ds-bg); }
+.module-check input { accent-color: var(--ds-primary); }
+.form-control--inline { max-width: 280px; }
+.comparison-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.scope-display {
+  display: flex; gap: 20px; flex-wrap: wrap; margin-top: 16px;
+  font-size: 13px; color: var(--ds-text-secondary);
+}
+.scope-display span { white-space: nowrap; }
+.comparison-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px; margin-top: 12px;
+}
+.comparison-grid h3 { font-size: 14px; font-weight: 650; margin-bottom: 8px; }
+@media (max-width: 640px) {
+  .scope-display { gap: 10px; }
+  .form-control--inline { max-width: 100%; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   SOULOS VISUAL IDENTITY RESTORATION
+   Dark immersive atmosphere. Focused content. Premium depth.
+   Solid colors only — depth via layered shadows, not gradients.
+   ═══════════════════════════════════════════════════════════════════ */
+:root {
+  --container-max: 1120px;
+  --ds-bg: #0a0e14;
+  --ds-surface: #131822;
+  --ds-surface-2: #1a1f2b;
+  --ds-text: #e8eaed;
+  --ds-text-secondary: #9aa4b2;
+  --ds-border: #232936;
+  --ds-border-strong: #2e3542;
+  --ds-shadow-sm: 0 1px 2px rgba(0,0,0,.40), 0 2px 8px rgba(0,0,0,.20);
+  --ds-shadow-md: 0 6px 20px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.30);
+  --ds-shadow-lg: 0 20px 48px rgba(0,0,0,.55), 0 8px 16px rgba(0,0,0,.35);
+  --ds-glow-primary: 0 0 0 1px rgba(109,93,252,.30), 0 8px 32px rgba(109,93,252,.18);
+}
+
+/* Immersive dark background with subtle purple atmosphere */
+body {
+  background-color: var(--ds-bg);
+  background-image:
+    radial-gradient(1200px 700px at 15% -10%, rgba(109,93,252,.10), transparent 60%),
+    radial-gradient(1000px 600px at 110% 10%, rgba(0,184,169,.06), transparent 55%);
+  background-attachment: fixed;
+  color: var(--ds-text);
+}
+
+/* Focused, centered content — never stretched full-width */
+.container {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: var(--ds-space-6, 24px) var(--ds-space-4, 16px);
+}
+
+/* Premium card system — connected, focused, depth */
+.card, .soul-card {
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: var(--ds-shadow-sm);
+  transition: box-shadow .25s ease, transform .25s ease, border-color .25s ease;
+}
+.card:hover, .soul-card:hover {
+  box-shadow: var(--ds-shadow-md);
+  border-color: var(--ds-border-strong);
+  transform: translateY(-1px);
+}
+
+/* Current Reality hero — emotional weight, insight-driven */
+.reality-hero, .snapshot-card {
+  background: var(--ds-surface);
+  border: 1px solid rgba(109,93,252,.35);
+  border-radius: 22px;
+  box-shadow: var(--ds-glow-primary);
+  padding: 28px;
+}
+.reality-hero h2, .snapshot-header h2 {
+  color: var(--ds-text);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.snapshot-label { color: var(--ds-text-secondary); text-transform: uppercase; font-size: 11px; letter-spacing: .08em; }
+.snapshot-value { color: var(--ds-text); font-weight: 650; }
+
+/* Insight cards — teal accent for discoveries */
+.insight-card {
+  background: var(--ds-surface-2);
+  border-left: 3px solid var(--ds-accent);
+  border-radius: 14px;
+  box-shadow: var(--ds-shadow-sm);
+}
+.insight-label { color: var(--ds-accent); font-weight: 650; font-size: 13px; }
+
+/* Quick Actions — integrated, part of SoulOS */
+.quick-actions .btn {
+  border-radius: 14px;
+  box-shadow: var(--ds-shadow-sm);
+}
+.quick-actions .btn-primary {
+  background: var(--ds-primary);
+  box-shadow: 0 4px 16px rgba(109,93,252,.35);
+}
+.quick-actions .btn:hover { box-shadow: var(--ds-shadow-md); }
+
+/* Inputs — subtle depth */
+.form-control, .form-input, .form-select, .form-textarea {
+  background: var(--ds-surface-2);
+  border: 1px solid var(--ds-border-strong);
+  border-radius: 12px;
+  color: var(--ds-text);
+}
+.form-control:focus, .form-input:focus, .form-select:focus, .form-textarea:focus {
+  border-color: var(--ds-primary);
+  box-shadow: 0 0 0 3px rgba(109,93,252,.20);
+}
+
+/* FABs — floating with depth */
+.interrupt-fab, .think-fab {
+  background: var(--ds-primary);
+  box-shadow: 0 6px 20px rgba(109,93,252,.45), 0 2px 8px rgba(0,0,0,.40);
+}
+
+@media (max-width: 640px) {
+  .container { padding: 16px 12px; }
+  .card, .soul-card { padding: 18px; border-radius: 16px; }
+  .reality-hero, .snapshot-card { padding: 20px; border-radius: 18px; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   SOULOS VISUAL REFERENCE RESTORATION
+   Source of truth: the local Dashboard (dashboard_app/home.html).
+   Every module inherits the dashboard's dark DNA via shared tokens.
+   Purely additive. No template/DB/functionality changes.
+   Solid colors only. Depth via layered shadows, not gradients.
+   ═══════════════════════════════════════════════════════════════════ */
+:root {
+  /* Map the legacy --color-* tokens (defined light in healing-styles.css)
+     onto the dashboard's dark palette so every module that uses
+     var(--color-*) renders dark and on-brand. */
+  --color-primary: #6D5DFC;
+  --color-primary-hover: #5948E8;
+  --color-primary-active: #4E3BD0;
+  --color-primary-soft: rgba(109, 93, 252, .16);
+  --color-accent: #00B8A9;
+  --color-accent-soft: rgba(0, 184, 169, .16);
+  --color-soul: #6D5DFC;
+  --color-soul-soft: rgba(109, 93, 252, .14);
+
+  --color-bg: #0a0e14;
+  --color-bg-2: #131822;
+  --color-surface: #131822;
+  --color-surface-muted: #1a1f2b;
+  --color-glass: rgba(19, 24, 34, .72);
+
+  --color-border: #232936;
+  --color-border-strong: #2e3542;
+
+  --color-text: #e8eaed;
+  --color-text-secondary: #9aa4b2;
+  --color-text-muted: #6a737d;
+  --color-text-inverse: #ffffff;
+  --color-link: #6D5DFC;
+  --color-primary-contrast: #ffffff;
+
+  --color-success: #16A34A;
+  --color-success-soft: rgba(22, 163, 74, .14);
+  --color-warning: #D97706;
+  --color-warning-soft: rgba(217, 119, 6, .14);
+  --color-danger: #DC2626;
+  --color-danger-soft: rgba(220, 38, 38, .14);
+  --color-info: #00B8A9;
+  --color-info-soft: rgba(0, 184, 169, .14);
+
+  /* Undefined layer vars referenced by healing-styles.css */
+  --color-bg-surface: #131822;
+  --color-bg-elevated: #1a1f2b;
+  --color-bg-muted: #1a1f2b;
+  --layer-bg: #0a0e14;
+  --layer-panel: #131822;
+  --layer-card: #131822;
+  --layer-input: #1a1f2b;
+}
+
+/* Headings inherit dark text (healing-styles set them to dark-on-dark) */
+h1, h2, h3, h4, h5, h6 { color: var(--color-text); }
+p, .card > p { color: var(--color-text-secondary); }
+
+/* ── Navbar: dark immersive, matching dashboard surfaces ── */
+.navbar {
+  background: rgba(19, 24, 34, .82);
+  border-bottom: 1px solid var(--color-border);
+  box-shadow: 0 1px 2px rgba(0,0,0,.40), 0 2px 8px rgba(0,0,0,.20);
+}
+.navbar-brand {
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+  -webkit-text-fill-color: currentColor;
+  color: var(--ds-primary);
+  font-weight: 700;
+}
+.navbar-nav a, .navbar-nav span { color: var(--color-text-secondary); }
+.navbar-nav a:hover { background: var(--color-surface-muted); color: var(--color-text); }
+.navbar-nav .online-status { color: var(--color-text-muted); }
+
+/* ── Footer: dark surface ── */
+footer {
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+}
+footer .container { color: var(--color-text-muted); }
+footer a { color: var(--color-text-secondary); }
+footer a:hover { color: var(--color-primary); }
+
+/* ── Bootstrap-ish grid compatibility (profile / daily alignment) ──
+   Rendered with the dashboard's spacing so layouts stay compact. */
+.row {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.row > [class*="col-"] { min-width: 0; }
+.col-4 { grid-column: span 4; }
+.col-6 { grid-column: span 6; }
+.col-md-2 { grid-column: span 2; }
+.col-md-3 { grid-column: span 3; }
+.col-md-4 { grid-column: span 4; }
+.col-md-6 { grid-column: span 6; }
+.col-md-8 { grid-column: span 8; }
+.col-md-9 { grid-column: span 9; }
+@media (max-width: 768px) {
+  .row { grid-template-columns: 1fr; }
+  .row > [class*="col-"] { grid-column: 1 / -1; }
+}
+
+/* Flex helpers */
+.d-flex { display: flex; }
+.justify-content-between { justify-content: space-between; }
+.justify-content-center { justify-content: center; }
+.align-items-center { align-items: center; }
+.flex-wrap { flex-wrap: wrap; }
+.text-center { text-align: center; }
+.float-end { margin-left: auto; }
+.w-100 { width: 100%; }
+.ms-1 { margin-left: var(--space-1); }
+.ms-2 { margin-left: var(--space-2); }
+.mb-2 { margin-bottom: var(--space-2); }
+.mb-3 { margin-bottom: var(--space-3); }
+.mb-4 { margin-bottom: var(--space-4); }
+.mt-3 { margin-top: var(--space-3); }
+
+/* ── List group (profile logs) as dashboard cards ── */
+.list-group {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.list-group-item {
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+.list-group-item strong { color: var(--color-text); }
+.list-group-item p { margin: var(--space-1) 0 0; color: var(--color-text-secondary); }
+
+/* Bootstrap badge color aliases used in profile */
+.badge.bg-success { background: var(--color-success-soft); color: #4ade80; border-color: transparent; }
+.badge.bg-warning { background: var(--color-warning-soft); color: #fbbf24; border-color: transparent; }
+.badge.bg-primary { background: var(--color-primary-soft); color: #a89bff; border-color: transparent; }
+.badge.bg-secondary { background: var(--color-surface-muted); color: var(--color-text-secondary); border-color: transparent; }
+
+/* ── Profile dashboard: header + stat blocks as dark cards ── */
+.profile-header,
+.settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-5);
+}
+.profile-header h1,
+.settings-header h1 { font-size: var(--text-2xl); font-weight: 700; letter-spacing: -0.01em; margin: 0; }
+.motto { color: var(--color-text-secondary); font-style: italic; }
+.avatar-img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 1px solid var(--color-border-strong); }
+.avatar-placeholder {
+  width: 72px; height: 72px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--color-primary-soft); color: var(--ds-primary);
+  font-size: 28px; font-weight: 700;
+  border: 1px solid rgba(109,93,252,.35);
+}
+.force-stat, .ritual-stat, .faith-stat, .goal-stat {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: var(--space-3);
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+.force-count, .ritual-count, .faith-count, .goal-count {
+  font-size: var(--text-xl); font-weight: 700; color: var(--color-text); line-height: 1.1;
+}
+.force-label, .ritual-label, .faith-label, .goal-label {
+  font-size: var(--text-xs); color: var(--color-text-muted); text-transform: uppercase; letter-spacing: .04em;
+}
+
+/* ── Settings: sections as dashboard cards ── */
+.settings-section {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: var(--ds-shadow-sm);
+  margin-bottom: var(--space-4);
+  transition: box-shadow .25s ease, border-color .25s ease;
+}
+.settings-section:hover { box-shadow: var(--ds-shadow-md); border-color: var(--color-border-strong); }
+.settings-section .section-header { margin-bottom: var(--space-3); }
+.settings-section .section-header h2 { font-size: var(--text-lg); font-weight: 650; margin: 0; }
+.action-buttons { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.action-buttons .btn { min-width: 140px; }
+
+/* Settings modals: dark surfaces matching cards */
+.modal-backdrop { background: rgba(10, 14, 20, .66); }
+.modal .modal-card,
+.modal {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+}
+.modal-header, .modal-footer {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+}
+.modal-header { padding-bottom: var(--space-3); border-bottom: 1px solid var(--color-border); }
+.modal-footer { padding-top: var(--space-3); border-top: 1px solid var(--color-border); justify-content: flex-end; }
+.modal-title { font-size: var(--text-lg); font-weight: 650; }
+.modal-close { background: transparent; border: none; color: var(--color-text-secondary); font-size: 20px; cursor: pointer; }
+.modal-body { padding: var(--space-3) 0; color: var(--color-text-secondary); }
+
+/* ── Daily Alignment: task + reminder lists as dashboard rows ── */
+.task-list, .reminder-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.task-item, .reminder-item {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+.task-item .completed { text-decoration: line-through; color: var(--color-text-muted); }
+.task-item input[type="checkbox"] { accent-color: var(--ds-primary); width: 18px; height: 18px; }
+.task-actions { margin-left: auto; display: flex; gap: var(--space-2); }
+.reminder-title { color: var(--color-text); }
+.progress-bar-container {
+  height: 10px; background: var(--color-surface-muted);
+  border: 1px solid var(--color-border); border-radius: 9999px; overflow: hidden;
+}
+.progress-bar-container .progress-bar {
+  height: 100%; background: var(--ds-primary); border-radius: 9999px; transition: width 400ms var(--ease);
+}
+.btn-group { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); }
+.form-checkbox { color: var(--color-text-secondary); }
+.recall-summary { display: flex; flex-direction: column; gap: var(--space-3); }
+.recall-card .btn { width: 100%; margin-top: var(--space-2); }
+.thought-filters .form-control { margin: 0; }
+
+/* ── Active filter state for ghost buttons ── */
+.btn-ghost.active { background: var(--color-surface-muted); color: var(--color-text); }
+
+/* ── Scrollbar: dark to match surfaces ── */
+* { scrollbar-color: var(--color-border-strong) var(--color-bg); }
+
+/* ═══════════════════════════════════════════════════════════════════
+   SOULOS CARD DENSITY REFINEMENT
+   Layout density only — no color, styling, or functionality changes.
+   Cards size to content; less wasted vertical space; more above fold.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* Cards: compact; horizontal room preserved so words never clip */
+.card, .soul-card {
+  padding: 12px 20px;
+  border-radius: 14px;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+/* Headers/footers stay in normal flow — no negative margins (no corner-touch) */
+.card-header {
+  padding: 0 0 8px;
+  margin: 0 0 8px;
+  border-bottom: 1px solid var(--color-border);
+  background: transparent;
+}
+.card-footer {
+  padding: 8px 0 0;
+  margin: 8px 0 0;
+  border-top: 1px solid var(--color-border);
+  background: transparent;
+}
+.soul-card--flush { padding: 0; overflow: hidden; }
+.soul-card--flush .card-header { padding: 12px 20px; margin: 0; }
+.soul-card--flush .card-footer { padding: 10px 20px; margin: 0; }
+
+/* Hero / snapshot: compact but with edge breathing room */
+.reality-hero, .snapshot-card { padding: 14px 20px; border-radius: 16px; }
+.reality-hero h2, .snapshot-header h2 { font-size: 18px; }
+
+/* Sections & page header: less vertical waste */
+.page-header { margin-bottom: var(--space-3); }
+.section { margin-bottom: var(--space-3); }
+.section-header { margin-bottom: var(--space-2); }
+
+/* Analytics cards: compact, size closer to content */
+.visibility-grid { gap: var(--space-2); margin-top: var(--space-2); }
+.visibility-card { padding: 10px 16px; border-radius: 12px; }
+.visibility-title { font-size: var(--text-base); margin-bottom: 2px; }
+.visibility-q { font-size: var(--text-xs); margin-bottom: var(--space-2); }
+.visibility-list { gap: 3px; }
+.visibility-item { padding: 3px var(--space-3); }
+
+/* Summary cards: tighter */
+.summary-card { padding: 8px 14px; gap: 2px; border-radius: 12px; }
+.summary-grid { gap: var(--space-2); }
+
+/* Quick action buttons: tighter row */
+.quick-actions { gap: var(--space-2); }
+
+/* Forms: right-size for short content (override oversized base min-heights) */
+.form-group { margin-bottom: var(--space-2); }
+input, select, .form-control, .form-input, .form-select { min-height: 38px; padding: 7px 11px; }
+textarea, .form-textarea { min-height: 60px; padding: 7px 11px; }
+#soullog-content { min-height: 100px !important; }
+
+/* Daily Alignment: Today's Direction fits one-sentence usage */
+#id_mantra { min-height: 44px; height: auto; }
+
+/* Insight cards: tighter, keep left accent padding */
+.insight-card { padding: 8px 14px 8px 16px; }
+
+/* Empty states: less empty area */
+.empty-state { padding: var(--space-4) var(--space-4); gap: var(--space-2); }
+
+/* Task / reminder rows: denser */
+.task-item, .reminder-item { padding: 7px var(--space-3); gap: var(--space-2); }
+.list-group-item { padding: 7px var(--space-3); }
+
+/* Settings sections: compact */
+.settings-section { padding: 12px 20px; margin-bottom: var(--space-2); }
+
+/* Profile stat blocks: denser */
+.force-stat, .ritual-stat, .faith-stat, .goal-stat { padding: var(--space-2); }
+
+/* Tighter stacked cards inside a column */
+.card + .card, .soul-card + .soul-card { margin-top: var(--space-2); }
+
+/* Tablet: efficient vertical use, keep horizontal room */
+@media (max-width: 768px) {
+  .card, .soul-card { padding: 10px 16px; border-radius: 12px; }
+  .reality-hero, .snapshot-card { padding: 12px 16px; border-radius: 14px; }
+  .card-header { padding: 0 0 7px; margin: 0 0 7px; }
+  .card-footer { padding: 7px 0 0; margin: 7px 0 0; }
+  .visibility-card { padding: 8px 14px; }
+  .page-header { margin-bottom: var(--space-3); }
+  .section { margin-bottom: var(--space-3); }
+}
+
+/* Mobile: readable without excessive stacking */
+@media (max-width: 480px) {
+  .card, .soul-card { padding: 10px 14px; }
+  .reality-hero, .snapshot-card { padding: 10px 14px; }
+  .visibility-grid, .summary-grid { gap: var(--space-2); }
+  .quick-actions .btn { min-width: 120px; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   SOULOS COMPACT CONTROLS + MOBILE EASY ACCESS
+   Smaller tick boxes, uncluttered rows, tap-friendly labels.
+   Layout only — no color/styling/functionality changes.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* Smaller tick boxes / radios app-wide (reports, tasks, ratings) */
+input[type="checkbox"],
+input[type="radio"] {
+  width: 14px;
+  height: 14px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--ds-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+/* Rating radios keep a compact but tappable label */
+.rating-option .form-radio-label { min-height: 38px; }
+
+/* Reports: compact module filter chips — small box, clear label, no clutter */
+.module-check {
+  padding: 5px 10px;
+  font-size: 12px;
+  gap: 6px;
+  border-radius: 8px;
+  min-height: 32px;
+}
+.module-check input { width: 13px; height: 13px; }
+.filter-label { font-size: 12px; margin-bottom: 4px; }
+.comparison-row { gap: 8px; }
+.scope-display { gap: 12px; font-size: 12px; margin-top: 12px; }
+
+/* Task / reminder rows: small box, label is the tap target, no clutter */
+.task-item, .reminder-item { gap: var(--space-2); padding: 6px var(--space-3); }
+.task-item input[type="checkbox"] { width: 15px; height: 15px; }
+.task-actions .btn { padding: 4px 10px; font-size: 12px; }
+
+/* Forms: compact selects/inputs, labels tight */
+.form-group { margin-bottom: var(--space-2); }
+.form-group label { font-size: 12px; margin-bottom: 4px; }
+
+/* Mobile easy access: keep tap targets >=36px, reduce clutter, stack cleanly */
+@media (max-width: 768px) {
+  .module-check { padding: 6px 10px; font-size: 12px; min-height: 36px; }
+  .scope-display { gap: 8px; }
+  .task-actions .btn { min-height: 32px; }
+  .btn, button[type="submit"], button[type="button"] { min-height: 40px; }
+  .quick-actions .btn { flex: 1 1 auto; min-width: 110px; }
+}
+@media (max-width: 480px) {
+  .module-check { flex: 1 1 auto; justify-content: center; }
+  .comparison-row { flex-direction: column; align-items: stretch; }
+  .form-control--inline { max-width: 100%; }
+  .task-item, .reminder-item { flex-wrap: wrap; }
+  .task-actions { margin-left: 0; width: 100%; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   SOULOS FULL-HEIGHT APP LAYOUT
+   Header → Content → Footer. Content grows; footer sits at the bottom.
+   No dead space below the footer. Layout only — no color/design changes.
+   ═══════════════════════════════════════════════════════════════════ */
+html {
+  height: 100%;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+/* Top bar and footer never shrink; content absorbs the remaining height */
+body > header,
+body > footer {
+  flex-shrink: 0;
+}
+/* Main content container expands to fill the viewport */
+body > .container {
+  flex: 1 1 auto;
+  width: 100%;
+}
+/* Keep the footer anchored to the bottom even on short pages */
+body > footer {
+  margin-top: auto;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   MOBILE TEXT OVERFLOW FIX
+   Long button labels wrap inside their boundaries; height grows.
+   Layout only — no color/design changes.
+   ═══════════════════════════════════════════════════════════════════ */
+.stage-choice-btn {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  height: auto;
+  min-height: 44px;
+  width: 100%;
+  text-align: center;
+  line-height: 1.4;
+}
+/* Safety net: on small screens, action buttons may wrap instead of overflow */
+@media (max-width: 480px) {
+  .btn {
+    white-space: normal;
+    height: auto;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .card,
+  .soul-card {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+}

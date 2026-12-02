@@ -8,18 +8,241 @@
         <p class="page-subtitle">What has changed?</p>
     </div>
 
+    {# MULTI-MODULE SELECTOR + SCOPE + COMPARISON #}
     <div class="card mode-switch">
-        <div class="btn-group" style="flex-wrap: wrap;">
-            {% for key, label in modules %}
-            <a href="?module={{ key }}&scope={{ scope }}" class="btn btn-sm {% if module == key %}btn-primary{% else %}btn-outline{% endif %}">{{ label }}</a>
-            {% endfor %}
-        </div>
+        <form method="get" id="filter-form">
+            <label class="filter-label">Modules</label>
+            <div class="btn-group" style="flex-wrap: wrap;">
+                {% for key, label in modules %}
+                {% if key != 'all' %}
+                <label class="module-check">
+                    <input type="checkbox" name="modules" value="{{ key }}"
+                           {% if key in selected_modules %}checked{% endif %}
+                           onchange="document.getElementById('filter-form').submit();">
+                    {{ label }}
+                </label>
+                {% endif %}
+                {% endfor %}
+            </div>
+            <input type="hidden" name="scope" value="{{ scope }}">
+        </form>
         <div class="btn-group" style="flex-wrap: wrap; margin-top: var(--space-3);">
             {% for key, label in scopes %}
-            <a href="?module={{ module }}&scope={{ key }}" class="btn btn-sm {% if scope == key %}btn-primary{% else %}btn-outline{% endif %}">{{ label }}</a>
+            <a href="?scope={{ key }}&modules={{ selected_modules|join:',' }}" class="btn btn-sm {% if scope == key %}btn-primary{% else %}btn-outline{% endif %}">{{ label }}</a>
             {% endfor %}
         </div>
     </div>
+
+    {# SCOPE DISPLAY — transparency #}
+    <div class="card scope-display">
+        <span><strong>Date Range:</strong> {{ scope_display.date_range }}</span>
+        <span><strong>Modules:</strong> {{ scope_display.modules|join:", " }}</span>
+        <span><strong>Entries:</strong> {{ scope_display.entries }}</span>
+    </div>
+
+    {% if not selected_modules %}
+    <div class="card" style="margin-top: var(--space-3);">
+        <p class="text-muted">No modules selected. Tick one or more modules above to choose what to analyze.</p>
+    </div>
+    {% endif %}
+
+    {# ═══ VISIBILITY ENGINE — five cards. Shows what is repeatedly happening. ═══ #}
+    {% if visibility.total_items %}
+    <div class="visibility-grid">
+
+        {# 1. WHAT KEEPS SHOWING UP? #}
+        <div class="card visibility-card">
+            <h2 class="visibility-title">What keeps showing up?</h2>
+            <p class="visibility-q">What repeatedly receives attention?</p>
+            {% if visibility.showing_up %}
+            <ul class="visibility-list">
+                {% for item in visibility.showing_up %}
+                <li class="visibility-item">
+                    <span class="visibility-theme">{{ item.theme }}</span>
+                    <span class="badge badge-primary">{{ item.count }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="text-muted">Not enough activity yet.</p>
+            {% endif %}
+        </div>
+
+        {# 2. WHAT KEEPS RETURNING? #}
+        <div class="card visibility-card">
+            <h2 class="visibility-title">What keeps returning?</h2>
+            <p class="visibility-q">Which themes keep appearing?</p>
+            {% if visibility.returning %}
+            <ul class="visibility-list">
+                {% for item in visibility.returning %}
+                <li class="visibility-item">
+                    <span class="visibility-theme">{{ item.theme }}</span>
+                    <span class="visibility-count">Appeared {{ item.count }} times</span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="text-muted">No recurring themes yet.</p>
+            {% endif %}
+        </div>
+
+        {# 3. WHAT IS CONNECTED? #}
+        <div class="card visibility-card">
+            <h2 class="visibility-title">What is connected?</h2>
+            <p class="visibility-q">Which themes appear together?</p>
+            {% if visibility.connected %}
+            <ul class="visibility-list">
+                {% for item in visibility.connected %}
+                <li class="visibility-item">
+                    <span class="visibility-theme">{{ item.a }}</span>
+                    <span class="visibility-link">+</span>
+                    <span class="visibility-theme">{{ item.b }}</span>
+                    <span class="badge badge-secondary">{{ item.count }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="text-muted">No connections detected yet.</p>
+            {% endif %}
+        </div>
+
+        {# 4. WHAT IS CHANGING? #}
+        <div class="card visibility-card">
+            <h2 class="visibility-title">What is changing?</h2>
+            <p class="visibility-q">Compared to the previous period.</p>
+            {% if visibility.changing %}
+            <ul class="visibility-list">
+                {% for item in visibility.changing %}
+                <li class="visibility-item">
+                    <span class="visibility-theme">{{ item.theme }}</span>
+                    <span class="visibility-change visibility-{{ item.direction }}">
+                        {{ item.direction }} ({{ item.previous }} → {{ item.now }})
+                    </span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="text-muted">Not enough history to compare yet.</p>
+            {% endif %}
+        </div>
+
+        {# 5. WHAT SUPPORTS THIS? #}
+        <div class="card visibility-card">
+            <h2 class="visibility-title">What supports this?</h2>
+            <p class="visibility-q">Why SoulOS is showing this.</p>
+            {% if visibility.evidence %}
+            <ul class="visibility-list">
+                {% for item in visibility.evidence %}
+                <li class="visibility-item">
+                    <span class="visibility-theme">{{ item.module }}</span>
+                    <span class="visibility-count">{{ item.count }} entries</span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="text-muted">No evidence yet.</p>
+            {% endif %}
+        </div>
+
+    </div>
+
+    {# BLIND SPOTS — only when evidence exists #}
+    {% if visibility.blind_spots %}
+    <div class="card visibility-blindspot" style="margin-top: var(--space-4);">
+        <h2 class="visibility-title">What might I be overlooking?</h2>
+        <ul class="visibility-list">
+            {% for spot in visibility.blind_spots %}
+            <li class="visibility-item">{{ spot }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+    {% endif %}
+
+    {# ═══ MEANING ENGINE — four cards. Detects changes in meaning. ═══ #}
+    {% if meaning.total_items %}
+    <div class="visibility-grid" style="margin-top: var(--space-4);">
+
+        {# MEANING SHIFTS #}
+        <div class="card visibility-card visibility-card--teal">
+            <h2 class="visibility-title">Meaning Shifts</h2>
+            <p class="visibility-q">How are my descriptions changing?</p>
+            {% if meaning.shifts %}
+            <ul class="visibility-list">
+                {% for s in meaning.shifts %}
+                <li class="visibility-item">
+                    <span class="visibility-theme">{{ s.descriptor }}</span>
+                    <span class="visibility-change visibility-{{ s.direction }}">
+                        {{ s.earlier }} → {{ s.recent }} ({{ s.direction }})
+                    </span>
+                </li>
+                {% endfor %}
+            </ul>
+            <p class="visibility-note">The way tension is described has changed.</p>
+            {% else %}
+            <p class="text-muted">Not enough history to compare yet.</p>
+            {% endif %}
+        </div>
+
+        {# EMERGING THEMES #}
+        <div class="card visibility-card visibility-card--teal">
+            <h2 class="visibility-title">Emerging Themes</h2>
+            <p class="visibility-q">What larger themes are appearing?</p>
+            {% if meaning.emerging %}
+            <ul class="visibility-list">
+                {% for e in meaning.emerging %}
+                <li class="visibility-item">
+                    <span class="visibility-theme">{{ e.theme }}</span>
+                    <span class="badge badge-primary">{{ e.count }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="text-muted">No emerging themes detected yet.</p>
+            {% endif %}
+        </div>
+
+        {# CHANGING STORIES #}
+        <div class="card visibility-card visibility-card--teal">
+            <h2 class="visibility-title">Changing Stories</h2>
+            <p class="visibility-q">How has my story changed?</p>
+            {% if meaning.changing %}
+            <ul class="visibility-list">
+                {% for c in meaning.changing %}
+                <li class="visibility-item visibility-item--block">
+                    <span class="visibility-theme">{{ c.theme }}</span>
+                    <span class="visibility-count">Earlier {{ c.earlier }} → Recent {{ c.recent }}</span>
+                    <span class="visibility-sample">"{{ c.sample }}"</span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="text-muted">No story changes detected yet.</p>
+            {% endif %}
+        </div>
+
+        {# SURPRISING OBSERVATIONS #}
+        <div class="card visibility-card visibility-card--teal">
+            <h2 class="visibility-title">Surprising Observations</h2>
+            <p class="visibility-q">What might I have missed?</p>
+            {% if meaning.surprising %}
+            <ul class="visibility-list">
+                {% for s in meaning.surprising %}
+                <li class="visibility-item">
+                    <span class="visibility-theme">{{ s.a }}</span>
+                    <span class="visibility-link">+</span>
+                    <span class="visibility-theme">{{ s.b }}</span>
+                    <span class="badge badge-secondary">{{ s.count }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="text-muted">No surprising connections yet.</p>
+            {% endif %}
+        </div>
+
+    </div>
+    {% endif %}
 
     {# HERO: six universal dimensions — what has changed? #}
     <div class="card reality-hero" style="margin-top: var(--space-4);">
@@ -169,9 +392,9 @@
         <h2>Generate Report</h2>
         <p class="text-muted">Export this analysis for the selected module and scope.</p>
         <div class="quick-actions">
-            <a href="{% url 'analysis_center:report' %}?module={{ module }}&scope={{ scope }}&format=pdf" class="btn btn-primary">Export PDF</a>
-            <a href="{% url 'analysis_center:report' %}?module={{ module }}&scope={{ scope }}&format=json" class="btn btn-secondary">Export JSON</a>
-            <a href="{% url 'analysis_center:report' %}?module={{ module }}&scope={{ scope }}&format=csv" class="btn btn-secondary">Export CSV</a>
+            <a href="{% url 'analysis_center:report' %}?scope={{ scope }}&modules={{ selected_modules|join:',' }}&format=pdf" class="btn btn-primary">Export PDF</a>
+            <a href="{% url 'analysis_center:report' %}?scope={{ scope }}&modules={{ selected_modules|join:',' }}&format=json" class="btn btn-secondary">Export JSON</a>
+            <a href="{% url 'analysis_center:report' %}?scope={{ scope }}&modules={{ selected_modules|join:',' }}&format=csv" class="btn btn-secondary">Export CSV</a>
         </div>
     </div>
 </div>

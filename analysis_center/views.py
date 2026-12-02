@@ -9,6 +9,27 @@ from django.utils import timezone
 from .services import analyzer
 
 
+def _selected_modules(request):
+    """Parse the selected modules from the request.
+
+    The module checkboxes submit one ``modules`` parameter per checked box
+    (repeated params), while the scope links submit a single comma-joined
+    value. Using ``getlist`` + comma-splitting handles BOTH forms so the
+    backend, URL, checkboxes and summary always agree.
+    """
+    valid_keys = {k for k, _ in analyzer.MODULES if k != "all"}
+    selected = []
+    for raw in request.GET.getlist("modules"):
+        for part in raw.split(","):
+            key = part.strip()
+            if key in valid_keys and key not in selected:
+                selected.append(key)
+    # Return in the canonical MODULES order so backend, checkboxes and summary
+    # always render in the same order.
+    order = [k for k, _ in analyzer.MODULES if k != "all"]
+    return [k for k in order if k in selected]
+
+
 def _pdf(lines):
     def esc(s):
         return s.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
@@ -78,45 +99,80 @@ def _report_lines(user, module, scope, result, think=None):
 
 @login_required
 def index(request):
-    module = request.GET.get("module", "all")
-    if module not in dict(analyzer.MODULES):
-        module = "all"
     scope = request.GET.get("scope", "30d")
     if scope not in dict(analyzer.SCOPES):
         scope = "30d"
 
-    result = analyzer.analyze(request.user, module, scope)
-    overall = analyzer.overall_summary(request.user, scope) if module == "all" else None
-    think_analysis = analyzer.think_it_through_analysis(request.user, scope)
-    universal = analyzer.universal_analysis(request.user, scope)
+    # Checkboxes are the ONLY source of truth. Each checkbox = one module.
+    # No default-to-all, no single-module override, no hidden selections.
+    selected_modules = _selected_modules(request)
+
+    # Every card analyzes ONLY the selected modules + scope.
+    result = analyzer.analyze_modules(request.user, selected_modules, scope)
+    overall = analyzer.overall_summary(request.user, scope, selected_modules)
+    # Think It Through is a SoulLog entry type — only relevant when SoulLog is selected.
+    think_analysis = (
+        analyzer.think_it_through_analysis(request.user, scope)
+        if "soullog" in selected_modules
+        else None
+    )
+    universal = analyzer.universal_analysis(request.user, scope, selected_modules)
+
+    # Visibility Engine — filtered by selected modules
+    from .services.visibility_engine import build_visibility
+
+    vis_days = {"today": 1, "7d": 7, "30d": 30, "90d": 90}.get(scope, 30)
+    visibility = build_visibility(request.user, vis_days, selected_modules)
+
+    # Meaning Engine — filtered by selected modules
+    from .services.meaning_engine import build_meaning
+
+    meaning = build_meaning(request.user, vis_days, selected_modules)
+
+    # Scope display info — transparency about what was analyzed.
+    module_labels = {k: v for k, v in analyzer.MODULES}
+    scope_labels = {k: v for k, v in analyzer.SCOPES}
+    scope_display = {
+        "date_range": scope_labels.get(scope, scope),
+        "modules": [module_labels.get(m, m) for m in selected_modules],
+        "entries": visibility["total_items"],
+    }
 
     context = {
-        "module": module,
         "scope": scope,
         "modules": analyzer.MODULES,
         "scopes": analyzer.SCOPES,
+        "selected_modules": selected_modules,
         "result": result,
         "overall": overall,
         "think_analysis": think_analysis,
         "universal": universal,
+        "visibility": visibility,
+        "meaning": meaning,
+        "scope_display": scope_display,
     }
     return render(request, "analysis_center/index.html", context)
 
 
 @login_required
 def report(request):
-    module = request.GET.get("module", "all")
-    if module not in dict(analyzer.MODULES):
-        module = "all"
     scope = request.GET.get("scope", "30d")
     if scope not in dict(analyzer.SCOPES):
         scope = "30d"
     fmt = request.GET.get("format", "pdf")
 
-    result = analyzer.analyze(request.user, module, scope)
-    think = analyzer.think_it_through_analysis(request.user, scope)
+    # Checkboxes are the ONLY source of truth (same as the index view).
+    selected_modules = _selected_modules(request)
+
+    result = analyzer.analyze_modules(request.user, selected_modules, scope)
+    think = (
+        analyzer.think_it_through_analysis(request.user, scope)
+        if "soullog" in selected_modules
+        else None
+    )
     ts = timezone.now().strftime("%Y%m%d_%H%M%S")
-    base = f"soulos_report_{request.user.username}_{module}_{scope}_{ts}"
+    mod_slug = "-".join(selected_modules)
+    base = f"soulos_report_{request.user.username}_{mod_slug}_{scope}_{ts}"
 
     if fmt == "json":
         resp = HttpResponse(
@@ -131,7 +187,7 @@ def report(request):
         w = csv.writer(resp)
         w.writerow(["SoulOS Analysis Report"])
         w.writerow(["User", request.user.username])
-        w.writerow(["Module", dict(analyzer.MODULES).get(module, module)])
+        w.writerow(["Modules", ", ".join(selected_modules)])
         w.writerow(["Scope", dict(analyzer.SCOPES).get(scope, scope)])
         w.writerow([])
         w.writerow(["Metric", "Value"])
@@ -144,23 +200,25 @@ def report(request):
         w.writerow(["Theme", "Count"])
         for theme, count in result["top_themes"]:
             w.writerow([theme, count])
-        w.writerow([])
-        w.writerow(["Think It Through Summary"])
-        w.writerow(["Entries", think["entry_count"]])
-        w.writerow(["Recurring theme", think["recurring_theme"]])
-        w.writerow([])
-        w.writerow(["Recurring Question", "Count"])
-        for q, c in think["recurring_questions"]:
-            w.writerow([q, c])
-        w.writerow([])
-        w.writerow(["Most Common Source", "Count"])
-        for src, c in think["most_common_sources"]:
-            w.writerow([src, c])
+        if think is not None:
+            w.writerow([])
+            w.writerow(["Think It Through Summary"])
+            w.writerow(["Entries", think["entry_count"]])
+            w.writerow(["Recurring theme", think["recurring_theme"]])
+            w.writerow([])
+            w.writerow(["Recurring Question", "Count"])
+            for q, c in think["recurring_questions"]:
+                w.writerow([q, c])
+            w.writerow([])
+            w.writerow(["Most Common Source", "Count"])
+            for src, c in think["most_common_sources"]:
+                w.writerow([src, c])
         return resp
 
     # default: PDF
+    module_label = ", ".join(selected_modules) if selected_modules else "none"
     resp = HttpResponse(
-        _pdf(_report_lines(request.user, module, scope, result, think)),
+        _pdf(_report_lines(request.user, module_label, scope, result, think)),
         content_type="application/pdf",
     )
     resp["Content-Disposition"] = f"attachment; filename={base}.pdf"

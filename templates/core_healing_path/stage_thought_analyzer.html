@@ -6,17 +6,13 @@
 {# STAGE HEADER #}
 <div class="card stage-header">
     <p class="stage-number">Stage {{ current_stage_index|add:1 }} of {{ total_stages }}</p>
-    <h1> Thought Analyzer</h1>
+    <h1>Thought Analyzer</h1>
     <p class="stage-guidance">{{ stage_guidance }}</p>
 </div>
 
 {# INTRODUCTION #}
 <div class="card">
-    <p>
-        Thoughts often grow around tension.
-        Not every thought reflects reality.
-        Observe the thought before following it.
-    </p>
+    <p>{{ stage_introduction }}</p>
 </div>
 
 <form method="post" action="{% url 'core_healing_path:log_thought' %}">
@@ -25,7 +21,7 @@
     <input type="hidden" name="stage" value="thought_analyzer">
 
     <div class="card">
-        <h3> Thought Observation</h3>
+        <h3>Thought Observation</h3>
 
         <div class="form-group">
             <label for="id_entry">

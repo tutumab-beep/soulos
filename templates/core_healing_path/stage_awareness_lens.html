@@ -13,16 +13,13 @@
 {# STAGE HEADER #}
 <div class="card stage-header">
     <p class="stage-number">Stage {{ current_stage_index|add:1 }} of {{ total_stages }}</p>
-    <h1>️ Awareness Lens</h1>
+    <h1>Awareness Lens</h1>
     <p class="stage-guidance">{{ stage_guidance }}</p>
 </div>
 
 {# INTRODUCTION #}
 <div class="card">
-    <p>
-        Tension is a signal.
-        Awareness helps you observe the signal before interpreting it.
-    </p>
+    <p>{{ stage_introduction }}</p>
 </div>
 
 {# PREVIOUS TENSION RECORD #}
@@ -30,7 +27,7 @@
 
 <div class="card">
 
-    <h3> Tension Record</h3>
+    <h3>Tension Record</h3>
 
     <p>
         <strong>Observation:</strong>

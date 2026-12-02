@@ -56,31 +56,18 @@
         <div class="col-md-8">
             {# 2. TODAY'S MANTRA #}
             <div class="card">
-                <h2>Today's Focus Phrase</h2>
+                <h2>Today's Direction</h2>
+                <p class="text-muted">How do you want to move through today?</p>
                 <form method="POST" action="{% url 'daily_alignment:save_mantra' %}">
                     {% csrf_token %}
                     <div class="form-group">
-                        <label for="id_mantra">A phrase to keep in mind</label>
-                        <textarea name="mantra" id="id_mantra" rows="2" class="form-control">{{ plan.mantra }}</textarea>
+                        <label for="id_mantra">Today's Direction</label>
+                        <textarea name="mantra" id="id_mantra" rows="3" class="form-control" placeholder="e.g. Face tension instead of avoiding it.">{{ plan.mantra }}</textarea>
                     </div>
                     <div class="btn-group">
-                        <button type="submit" class="btn btn-primary">Save Phrase</button>
-                        <a href="{% url 'daily_alignment:random_inspiration' %}" class="btn btn-secondary">Random Phrase</a>
+                        <button type="submit" class="btn btn-primary">Save Direction</button>
+                        <a href="{% url 'daily_alignment:random_inspiration' %}" class="btn btn-secondary">Suggest Direction</a>
                     </div>
-                </form>
-            </div>
-
-            {# 3. DAILY INTENTION #}
-            <div class="card">
-                <h2>Today's Intention</h2>
-                <p class="text-muted">What do you want to focus on today?</p>
-                <form method="POST" action="{% url 'daily_alignment:save_mantra' %}">
-                    {% csrf_token %}
-                    <div class="form-group">
-                        <label for="id_intention">Intention</label>
-                        <textarea name="intention" id="id_intention" rows="3" class="form-control">{{ plan.intention }}</textarea>
-                    </div>
-                    <button type="submit" class="btn btn-primary">Save Intention</button>
                 </form>
             </div>
 

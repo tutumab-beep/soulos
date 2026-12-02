@@ -8,18 +8,18 @@
     
     <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1.5rem;">
         {% for stage_key, stage_name in stage_choices %}
-        <a href="{% url 'core_healing_path:'|add:stage_key %}" class="btn btn-primary">{{ stage_name }}</a>
+        <a href="{% url 'core_healing_path:'|add:stage_key %}" class="btn btn-primary stage-choice-btn">{{ stage_name }}</a>
         {% endfor %}
     </div>
 
     <div class="card" style="margin-top: 1.5rem;">
-        <h3> Insight Check</h3>
-        <p>Review key understandings, identify what remains meaningful, and turn reflection into practical action.</p>
-        <a href="{% url 'core_healing_path:insight_check' %}" class="btn btn-primary">Open Insight Check</a>
+        <h3>Insight Check</h3>
+        <p>What stands out? Review what you noticed and keep what still feels useful.</p>
+        <a href="{% url 'core_healing_path:insight_check' %}" class="btn btn-primary stage-choice-btn">Open Insight Check</a>
     </div>
     
     <div style="margin-top: 2rem;">
-        <a href="{% url 'core_healing_path:dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
+        <a href="#" class="btn btn-secondary" onclick="history.back();return false;">Back</a>
     </div>
 </div>
 {% endblock %}

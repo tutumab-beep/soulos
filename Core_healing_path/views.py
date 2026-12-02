@@ -113,33 +113,33 @@ STAGE_URL_MAP = {
 }
 
 HEALING_PROMPTS = {
-    "tension_observer": "What feels difficult right now? Pause and notice what is there before trying to explain it.",
-    "awareness_lens": "What are you noticing right now? What thoughts are showing up? What are you trying to avoid or control?",
-    "belief_anchor": "What belief might be influencing this? What assumption are you making? Does this belief still fit?",
-    "thought_analyzer": "What thought keeps repeating? How strong does it feel? What evidence supports it? What evidence goes against it?",
-    "alignment_practice": "What are you learning? What will you do more of? What will you do less of? What might get in the way?",
-    "clarity_flow": "What are you learning? What surprised you? What looks different now? What became clearer?",
-    "insight_check": "Look back at what you wrote. What still stands out? What seems useful to keep?",
+    "tension_observer": "Tension Observer — What feels difficult right now? Pause and notice what is there before trying to explain it.",
+    "awareness_lens": "Awareness Lens — What are you noticing right now? What thoughts are showing up? What are you trying to avoid or control?",
+    "belief_anchor": "Belief Anchor — What belief might be influencing this? What assumption are you making? Does this belief still fit?",
+    "thought_analyzer": "Thought Analyzer — What thoughts are connected to this? What keeps repeating? How strong does it feel? What evidence supports it? What evidence goes against it?",
+    "alignment_practice": "Alignment Practice — What direction feels right? What are you learning? What will you do more of? What will you do less of? What might get in the way?",
+    "clarity_flow": "Clarity Flow — What are you learning? What surprised you? What looks different now? What became clearer?",
+    "insight_check": "Insight Check — What stands out? Look back at what you wrote. What still stands out? What seems useful to keep?",
 }
 
 STAGE_GUIDANCE = {
-    "tension_observer": "Notice before explaining.",
-    "awareness_lens": "Notice what is there before reacting.",
-    "belief_anchor": "Understand a belief before changing it.",
-    "thought_analyzer": "You do not have to follow every thought.",
-    "alignment_practice": "You can act even when something feels difficult.",
-    "clarity_flow": "Understanding becomes clearer when you name it.",
-    "insight_check": "Keep what still feels useful.",
+    "tension_observer": "Tension Observer — Notice before explaining.",
+    "awareness_lens": "Awareness Lens — Notice what is there before reacting.",
+    "belief_anchor": "Belief Anchor — Understand a belief before changing it.",
+    "thought_analyzer": "Thought Analyzer — You do not have to follow every thought.",
+    "alignment_practice": "Alignment Practice — You can act even when something feels difficult.",
+    "clarity_flow": "Clarity Flow — Understanding becomes clearer when you name it.",
+    "insight_check": "Insight Check — Keep what still feels useful.",
 }
 
 STAGE_INTRODUCTIONS = {
-    "tension_observer": "Pause before trying to solve anything. Notice what is there first.",
-    "awareness_lens": "Notice the feeling before you react to it.",
-    "belief_anchor": "Beliefs shape how you read a situation. Understand the belief first.",
-    "thought_analyzer": "Thoughts often show up around something difficult. Not every thought is true. Notice it before following it.",
-    "alignment_practice": "Act from what you understand, not from reaction.",
-    "clarity_flow": "Name what you understand and it becomes clearer.",
-    "insight_check": "Look back at what you wrote and keep what still feels useful.",
+    "tension_observer": "Tension Observer — Pause before trying to solve anything. Notice what is there first.",
+    "awareness_lens": "Awareness Lens — Notice the feeling before you react to it.",
+    "belief_anchor": "Belief Anchor — Beliefs shape how you read a situation. Understand the belief first.",
+    "thought_analyzer": "Thought Analyzer — Thoughts often show up around something difficult. Not every thought is true. Notice it before following it.",
+    "alignment_practice": "Alignment Practice — Act from what you understand, not from reaction.",
+    "clarity_flow": "Clarity Flow — Name what you understand and it becomes clearer.",
+    "insight_check": "Insight Check — Look back at what you wrote and keep what still feels useful.",
 }
 
 TRANSITION_CARDS = {

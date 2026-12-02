@@ -16,7 +16,7 @@
   /* Already defined in design-tokens.css :root (dark is the default) */
 }
 
-/* SoulOS signature theme — Aurora gradient identity */
+/* SoulOS signature theme — solid identity */
 [data-theme="soulos"] {
   --color-primary: #5E4BE6;
   --color-primary-hover: #6D5CF0;
@@ -24,8 +24,8 @@
   --color-primary-soft: rgba(94, 75, 230, .14);
   --color-accent: #2DD4BF;
   --color-accent-soft: rgba(45, 212, 191, .16);
-  --gradient-soul: linear-gradient(135deg, #5E4BE6 0%, #A78BFA 100%);
-  --gradient-brand: linear-gradient(135deg, #5E4BE6 0%, #2DD4BF 100%);
+  --gradient-soul: #6D5DFC;
+  --gradient-brand: #6D5DFC;
   --color-bg: #0B0A14;
   --color-bg-2: #12101F;
   --color-surface: #16142A;

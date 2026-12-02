@@ -9,8 +9,9 @@
 
     <title>{% block title %}SoulOS{% endblock %}</title>
 
-    <link rel="stylesheet" href="{% static 'css/healing-styles.css' %}">
-    <link rel="stylesheet" href="{% static 'css/themes.css' %}">
+    <link rel="stylesheet" href="{% static 'css/healing-styles.css' %}?v=20261202a">
+    <link rel="stylesheet" href="{% static 'css/themes.css' %}?v=20261202a">
+    <link rel="stylesheet" href="{% static 'css/soulos-design-system.css' %}?v=20261202a">
 </head>
 
 <body data-theme="{{ user_settings.theme|default:'dark' }}" data-font="{{ user_settings.font_size|default:'medium' }}"

@@ -13,17 +13,13 @@
 {# STAGE HEADER #}
 <div class="card stage-header">
     <p class="stage-number">Stage {{ current_stage_index|add:1 }} of {{ total_stages }}</p>
-    <h1> Tension Observer</h1>
+    <h1>Tension Observer</h1>
     <p class="stage-guidance">{{ stage_guidance }}</p>
 </div>
 
 {# INTRODUCTION #}
 <div class="card">
-    <p>
-        Every tension carries information.
-        Pause before trying to solve it.
-        Observe the experience before turning it into a story.
-    </p>
+    <p>{{ stage_introduction }}</p>
 </div>
 
 {# HEALING PROMPT #}

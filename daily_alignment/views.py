@@ -308,23 +308,24 @@ def save_mantra(request):
     today = timezone.now().date()
     plan, created = DailyPlan.objects.get_or_create(user=request.user, date=today)
     if request.method == "POST":
-        form = DailyPlanForm(request.POST, instance=plan)
-        if form.is_valid():
-            form.save()
+        plan.mantra = request.POST.get("mantra", plan.mantra)
+        plan.save()
     return redirect("daily_alignment:dashboard")
 
 
 @login_required
 def random_inspiration(request):
     inspirations = [
-        "Today is a fresh start.",
-        "You are capable of amazing things.",
-        "One step at a time.",
-        "Embrace the journey.",
+        "Face tension instead of avoiding it.",
         "Focus on progress, not perfection.",
-        "You are enough.",
-        "Today, I choose joy.",
-        "I am grounded and centered.",
+        "Speak clearly even when uncomfortable.",
+        "Pay attention before reacting.",
+        "Complete what matters most.",
+        "Stay present in difficult conversations.",
+        "Choose consistency over intensity.",
+        "Focus on what you can control.",
+        "Notice before reacting.",
+        "Move forward one step at a time.",
     ]
     import random
 

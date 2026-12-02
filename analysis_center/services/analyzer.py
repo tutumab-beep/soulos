@@ -268,10 +268,67 @@ def analyze(user, module="all", scope="30d"):
     }
 
 
-def overall_summary(user, scope="30d"):
-    """Aggregate the overall SoulOS analysis + per-module snapshots."""
-    overall = analyze(user, "all", scope)
-    per_module = {m: analyze(user, m, scope) for m, _ in MODULES if m != "all"}
+def analyze_modules(user, modules, scope="30d"):
+    """Analyze exactly the selected modules combined.
+
+    `modules` is an iterable of module keys (e.g. ['soullog', 'core_healing_path']).
+    Only data from those modules is collected and analyzed. The returned dict
+    mirrors `analyze` so templates need no special-casing.
+    """
+    THEMES, GROWTH_NAMES, BLOCKER_NAMES = _themes()
+    module_list = [m for m in (modules or []) if m and m != "all"]
+
+    texts = []
+    counts = {}
+    for m in module_list:
+        texts += _collect_texts(user, m, scope)
+        for label, value in _counts(user, m, scope).items():
+            counts[label] = counts.get(label, 0) + value
+
+    breakdown, evidence = _match(texts)
+    growth = _rank(breakdown, GROWTH_NAMES)
+    blockers = _rank(breakdown, BLOCKER_NAMES)
+    overall = sorted(breakdown.items(), key=lambda i: i[1], reverse=True)
+    recurring = [(t, c) for t, c in overall if c > 0]
+
+    recurring_theme = recurring[0][0] if recurring else ""
+    emerging_strength = growth[0][0] if growth else ""
+    most_common_challenge = blockers[0][0] if blockers else ""
+
+    return {
+        "module": ",".join(module_list),
+        "scope": scope,
+        "text_count": len(texts),
+        "counts": counts,
+        "recurring_theme": recurring_theme,
+        "recurring_thought": evidence.get(recurring_theme, [""])[0]
+        if recurring
+        else "",
+        "emerging_strength": emerging_strength,
+        "most_common_challenge": most_common_challenge,
+        "most_common_win": emerging_strength,
+        "growth_themes": growth[:5],
+        "blocker_themes": blockers[:5],
+        "top_themes": recurring[:6],
+        "suggested_focus": (
+            f"{emerging_strength} appears most often."
+            if emerging_strength
+            else f"{most_common_challenge} appears most often."
+            if most_common_challenge
+            else "Capture more activity to see patterns."
+        ),
+    }
+
+
+def overall_summary(user, scope="30d", modules=None):
+    """Aggregate the overall analysis + per-module snapshots.
+
+    Only the module keys in `modules` are summarized. An empty list yields an
+    empty summary (no hidden default to all modules).
+    """
+    keys = [m for m in (modules or []) if m and m != "all"]
+    overall = analyze_modules(user, keys, scope)
+    per_module = {m: analyze(user, m, scope) for m in keys}
     return {"overall": overall, "modules": per_module}
 
 
@@ -329,15 +386,16 @@ def think_it_through_analysis(user, scope="30d"):
     }
 
 
-def universal_analysis(user, scope="30d"):
-    """Six universal dimensions across all modules — the Reports view.
+def universal_analysis(user, scope="30d", modules=None):
+    """Six universal dimensions across the selected modules — the Reports view.
 
     Reuses current_reality.services.universal_engine so Current Reality and
     Reports share one source of truth. No duplicated insights.
+    `modules` optionally restricts the analysis to the given module keys.
     """
     from current_reality.services.universal_engine import build_reality
 
-    reality = build_reality(user, scope)
+    reality = build_reality(user, scope, modules)
     return {
         "attention": reality["attention"],
         "meaning": reality["meaning"],
@@ -348,4 +406,60 @@ def universal_analysis(user, scope="30d"):
         "recent_insight": reality["recent_insight"],
         "suggested_focus": reality["suggested_focus"],
         "text_count": reality["text_count"],
+    }
+
+
+def compare_modules(user, module_a, scope, module_b=None, scope_b=None):
+    """Compare two module+scope selections. Returns shared/unique/repeated/emerging themes.
+    module_a/module_b are module keys; scope_a/scope_b are scope keys (default to scope)."""
+    scope_a = scope
+    scope_b = scope_b or scope
+
+    def _themes_for(mod, sc):
+        texts = _collect_texts(user, mod, sc)
+        breakdown, _evidence = _match(texts)
+        return breakdown
+
+    a = _themes_for(module_a, scope_a)
+    b = _themes_for(module_b, scope_b) if module_b else {}
+
+    THEMES, _, _ = _themes()
+    shared, unique_a, unique_b = [], [], []
+    for t in THEMES:
+        ca, cb = a.get(t, 0), b.get(t, 0)
+        if ca > 0 and cb > 0:
+            shared.append({"theme": t, "a": ca, "b": cb})
+        elif ca > 0:
+            unique_a.append({"theme": t, "count": ca})
+        elif cb > 0:
+            unique_b.append({"theme": t, "count": cb})
+
+    shared.sort(key=lambda x: x["a"] + x["b"], reverse=True)
+    unique_a.sort(key=lambda x: x["count"], reverse=True)
+    unique_b.sort(key=lambda x: x["count"], reverse=True)
+
+    # Repeated = themes appearing 3+ times in either
+    repeated = []
+    for t in THEMES:
+        ca, cb = a.get(t, 0), b.get(t, 0)
+        if ca >= 3 or cb >= 3:
+            repeated.append({"theme": t, "a": ca, "b": cb})
+
+    # Emerging = present in b but not a (new in second selection)
+    emerging = [
+        {"theme": t, "count": b[t]}
+        for t in THEMES
+        if b.get(t, 0) > 0 and a.get(t, 0) == 0
+    ]
+
+    return {
+        "module_a": module_a,
+        "module_b": module_b,
+        "scope_a": scope_a,
+        "scope_b": scope_b,
+        "shared": shared[:5],
+        "unique_a": unique_a[:5],
+        "unique_b": unique_b[:5],
+        "repeated": repeated[:5],
+        "emerging": emerging[:5],
     }

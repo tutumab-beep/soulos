@@ -6,15 +6,13 @@
 {# STAGE HEADER #}
 <div class="card stage-header">
     <p class="stage-number">Stage {{ current_stage_index|add:1 }} of {{ total_stages }}</p>
-    <h1> Clarity Flow</h1>
+    <h1>Clarity Flow</h1>
     <p class="stage-guidance">{{ stage_guidance }}</p>
 </div>
 
 {# INTRODUCTION #}
 <div class="card">
-    <p>
-        Clarity appears when understanding becomes visible.
-    </p>
+    <p>{{ stage_introduction }}</p>
 </div>
 
 <form method="post" action="{% url 'core_healing_path:log_celebration' %}">
@@ -23,11 +21,11 @@
     <input type="hidden" name="stage" value="clarity_flow">
 
     <div class="card">
-        <h3> Clarity Questions</h3>
+        <h3>Clarity Questions</h3>
 
         <div class="form-group">
             <label for="id_understanding">
-                What understanding emerged?
+                What are you learning?
             </label>
             {{ form.understanding }}
             {{ form.understanding.errors }}

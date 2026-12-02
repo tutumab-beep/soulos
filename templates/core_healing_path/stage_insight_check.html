@@ -6,7 +6,7 @@
 {# STAGE HEADER #}
 <div class="card stage-header">
     <p class="stage-number">Stage {{ current_stage_index|add:1 }} of {{ total_stages }}</p>
-    <h1> Insight Check</h1>
+    <h1>Insight Check</h1>
     <p class="stage-guidance">{{ stage_guidance }}</p>
 </div>
 
@@ -21,8 +21,8 @@
 
     {# SESSION INSIGHTS (suggestions only) #}
     <div class="card">
-        <h3> Session Insights</h3>
-        <p>Understandings gathered from your previous stages. These are suggestions only — you can edit, remove, or ignore them.</p>
+        <h3>Session Insights</h3>
+        <p>What you noticed in the previous stages. These are suggestions — you can edit, remove, or ignore them.</p>
         <ul class="list" id="session-insights">
             {% for insight in session_insights %}
             <li class="list-item">

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Search - Reflection Vault - SoulOS{% endblock %}
+{% block soulos_module %}core_healing_path{% endblock %}
+{% block content %}
+<div class="container mx-auto px-4 py-8 max-w-6xl">
+    <header class="mb-8">
+        <a href="{% url 'core_healing_path:reflection_vault' %}" class="btn btn-ghost btn-sm mb-3">
+            ← Back to Reflection Vault
+        </a>
+        <h1 class="text-3xl font-bold text-primary">Search Healing Sessions</h1>
+    </header>
+
+    <!-- Search Form -->
+    <form method="get" class="card p-6 mb-8" style="background: var(--color-surface-muted);">
+        <div class="flex flex-col sm:flex-row gap-4">
+            <div class="flex-1">
+                <label for="search" class="sr-only">Search</label>
+                <input type="search" name="q" id="search" value="{{ query }}"
+                       placeholder="Search triggers, entries, beliefs, clarity statements, insights..."
+                       class="form-control form-control-lg">
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg">
+                <svg class="icon icon-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/>
+                    <path d="M21 21l-4.35-4.35"/>
+                </svg>
+                Search
+            </button>
+        </div>
+        {% if query %}
+        <p class="text-sm text-tertiary mt-2">
+            Showing <strong>{{ total_results }}</strong> result{{ total_results|pluralize }} for "{{ query }}"
+        </p>
+        {% endif %}
+    </form>
+
+    <!-- Results -->
+    {% if query %}
+    {% if results %}
+    <div class="space-y-4">
+        {% for result in results %}
+        <article class="card">
+            <div class="card-body">
+                <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-3">
+                    <div class="flex items-center gap-3">
+                        <span class="badge {% if result.type == 'healing_log' %}badge-primary{% elif result.type == 'insight_check' %}badge-secondary{% else %}badge-outline{% endif %}">
+                            {{ result.stage }}
+                        </span>
+                        <div>
+                            <p class="font-semibold">{{ result.snippet|truncatechars:120 }}</p>
+                            {% if result.journey %}
+                            <p class="text-sm text-tertiary">Session: {{ result.journey.started_at|date:"M d, Y" }} • {{ result.journey.tension_log.trigger|default:"—" }}</p>
+                            {% else %}
+                            <p class="text-sm text-tertiary">{{ result.log.created_at|date:"M d, Y" }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% if result.journey %}
+                    <a href="{% url 'core_healing_path:reflection_vault_detail' result.journey.id %}" class="btn btn-secondary btn-sm">
+                        View Session
+                    </a>
+                    {% endif %}
+                </div>
+
+                <!-- Highlighted snippet -->
+                <div class="p-3 rounded" style="background: var(--color-surface-muted); border-left: 3px solid var(--color-primary);">
+                    <p class="text-secondary text-sm">{{ result.snippet }}</p>
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding: 4rem 2rem; text-align: center;">
+        <div class="empty-state-icon" aria-hidden="true">🔍</div>
+        <p class="empty-state-title">No results found</p>
+        <p class="empty-state-description">Try different keywords or check spelling.</p>
+    </div>
+    {% endif %}
+    {% elif not query %}
+    <div class="empty-state" style="padding: 4rem 2rem; text-align: center;">
+        <div class="empty-state-icon" aria-hidden="true">🔍</div>
+        <p class="empty-state-title">Search your healing journey</p>
+        <p class="empty-state-description">Enter keywords to find specific triggers, beliefs, insights, or clarity statements across all sessions.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -33,6 +33,45 @@ class SoulLog(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     linked_to_ego_balance = models.BooleanField(default=False)
     linked_to_four_forces = models.BooleanField(default=False)
+    past_influence = models.TextField(blank=True, default="")
+    present_focus = models.TextField(blank=True, default="")
+    future_direction = models.TextField(blank=True, default="")
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["user", "-created_at"]),
+            models.Index(fields=["user", "entry_type", "-created_at"]),
+        ]
 
     def __str__(self):
         return f"SoulLog - {self.created_at.strftime('%Y-%m-%d %H:%M')}"
+
+
+class DailyDiary(models.Model):
+    """One readable diary per user per day, generated from that day's entries.
+
+    Source entries are snapshotted in ``source_entries`` so the diary remains
+    readable even if an original entry is later edited or deleted.
+    """
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="daily_diaries"
+    )
+    date = models.DateField()
+    entry_count = models.PositiveIntegerField(default=0)
+    summary = models.TextField(blank=True, default="")
+    themes = models.JSONField(default=list, blank=True)
+    key_insight = models.TextField(blank=True, default="")
+    narrative = models.TextField(blank=True, default="")
+    # [{"source": "soullog", "source_id": 1, "label": "...", "text": "...", "created_at": iso}]
+    source_entries = models.JSONField(default=list, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-date"]
+        unique_together = ["user", "date"]
+
+    def __str__(self):
+        return f"Daily Diary - {self.user.username} - {self.date}"

@@ -4,6 +4,7 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.db.models import Count
 from .models import (
+    DesiredFuture,
     DailyPlan,
     Priority,
     DailyTask,
@@ -46,13 +47,10 @@ def dashboard(request):
     # Search + type filter (does not mutate the shared queryset helper)
     search_q = (request.GET.get("q") or "").strip()
     type_filter = (request.GET.get("type") or "").strip()
-    interruptions_only = (request.GET.get("interruptions") or "").strip() == "1"
     if search_q:
         tasks = tasks.filter(title__icontains=search_q)
     if type_filter:
         tasks = tasks.filter(thought_type=type_filter)
-    if interruptions_only:
-        tasks = tasks.filter(captured_as_interruption=True)
     archived_count = (
         thought_capture_queryset(request.user, include_archived=True)
         .filter(archived=True)
@@ -153,10 +151,8 @@ def dashboard(request):
         "archived_count": archived_count,
         "search_q": search_q,
         "type_filter": type_filter,
-        "interruptions_only": interruptions_only,
-        "interruptions_count": thought_capture_queryset(request.user)
-        .filter(captured_as_interruption=True)
-        .count(),
+        "search_q": search_q,
+        "type_filter": type_filter,
     }
 
     # Read-only alignment snapshot from the single source of truth (Soul Anticipate)
@@ -172,6 +168,16 @@ def dashboard(request):
     except Exception:
         context["latest_alignment"] = None
 
+    try:
+        from system_apps.dashboard_app.life import alignment_gap, get_desired_future
+        context["desired_future"] = DesiredFuture.objects.filter(
+            user=request.user, is_active=True).order_by("-updated_at").first() \
+            or DesiredFuture.objects.filter(user=request.user).order_by("-updated_at").first()
+        context["alignment_info"] = alignment_gap(request.user)
+        context["life_future"] = get_desired_future(request.user)
+    except Exception:
+        context["desired_future"] = None
+        context["alignment_info"] = {"score": None, "lines": []}
     return render(request, "daily_alignment/dashboard.html", context)
 
 
@@ -243,36 +249,6 @@ def archive_task(request, task_id):
 
 
 @login_required
-def capture_interruption(request):
-    """Universal interrupting-thought capture. Saves into Thought Capture
-    (today's DailyPlan) with source metadata. Returns JSON; never navigates."""
-    if request.method != "POST":
-        return JsonResponse({"ok": False, "error": "POST required"}, status=405)
-    content = (request.POST.get("content") or "").strip()
-    if not content:
-        return JsonResponse({"ok": False, "error": "content required"}, status=400)
-    today = timezone.now().date()
-    plan, _ = DailyPlan.objects.get_or_create(
-        user=request.user, date=today, defaults={"energy_level": "MEDIUM"}
-    )
-    thought_type = (request.POST.get("thought_type") or "THOUGHT").strip()
-    valid_types = {c[0] for c in THOUGHT_TYPE_CHOICES}
-    if thought_type not in valid_types:
-        thought_type = "THOUGHT"
-    task = DailyTask.objects.create(
-        daily_plan=plan,
-        title=content[:200],
-        thought_type=thought_type,
-        tags=(request.POST.get("tags") or "").strip()[:200],
-        source="interruption",
-        source_module=(request.POST.get("source_module") or "").strip()[:64],
-        source_record=(request.POST.get("source_record") or "").strip()[:64],
-        original_activity=(request.POST.get("original_activity") or "").strip()[:200],
-        captured_as_interruption=True,
-    )
-    return JsonResponse({"ok": True, "id": task.id, "title": task.title})
-
-
 @login_required
 def toggle_task(request, task_id):
     task = get_object_or_404(DailyTask, id=task_id, daily_plan__user=request.user)
@@ -424,3 +400,100 @@ def reflection(request):
         "previous_reflections": previous_reflections,
     }
     return render(request, "daily_alignment/reflection.html", context)
+
+
+UNACTIONED_DAYS = 5
+
+
+def unactioned_queryset(user):
+    cutoff = timezone.now() - timezone.timedelta(days=UNACTIONED_DAYS)
+    return (
+        DailyTask.objects.filter(
+            daily_plan__user=user,
+            completed=False,
+            archived=False,
+            created_at__lt=cutoff,
+        )
+        .order_by("created_at")
+        .select_related("daily_plan")
+    )
+
+
+def _origin_label(task):
+    if task.source_module:
+        return task.source_module
+    if task.source:
+        return "Thought Capture"
+    return "Thought Capture"
+
+
+@login_required
+def unactioned(request):
+    tasks = list(unactioned_queryset(request.user))
+    for t in tasks:
+        t.origin = _origin_label(t)
+    context = {
+        "tasks": tasks,
+        "total": len(tasks),
+        "days": UNACTIONED_DAYS,
+    }
+    return render(request, "daily_alignment/unactioned.html", context)
+
+
+@login_required
+def restore_thought(request, task_id):
+    task = get_object_or_404(DailyTask, id=task_id, daily_plan__user=request.user)
+    target = (request.POST.get("target") or "daily_alignment").strip()[:64]
+    target_labels = {
+        "original": "Original Module",
+        "thought_capture": "Thought Capture",
+        "current_reality": "Current Reality",
+        "daily_alignment": "Daily Alignment",
+        "core_healing_path": "Core Healing Path",
+        "awareness_recall": "Awareness Recall",
+    }
+    today = timezone.now().date()
+    plan, _ = DailyPlan.objects.get_or_create(
+        user=request.user, date=today, defaults={"energy_level": "MEDIUM"}
+    )
+    if not task.source_record:
+        task.source_record = task.created_at.strftime("%Y-%m-%d")
+    task.daily_plan = plan
+    task.archived = False
+    task.completed = False
+    task.source = "restored"
+    task.source_module = target_labels.get(target, target)[:64]
+    task.save()
+    DailyTask.objects.filter(pk=task.pk).update(created_at=timezone.now())
+    return redirect("daily_alignment:dashboard")
+
+
+@login_required
+def quick_capture(request):
+    if request.method == "POST":
+        title = (request.POST.get("title") or "").strip()
+        mode = (request.POST.get("mode") or "capture").strip()
+        if title:
+            today = timezone.now().date()
+            plan, _ = DailyPlan.objects.get_or_create(
+                user=request.user, date=today, defaults={"energy_level": "MEDIUM"}
+            )
+            DailyTask.objects.create(
+                daily_plan=plan,
+                title=title,
+                thought_type="THOUGHT",
+            )
+    return redirect(request.META.get("HTTP_REFERER") or "daily_alignment:dashboard")
+
+
+@login_required
+def save_desired_future(request):
+    if request.method != "POST":
+        return redirect("daily_alignment:dashboard")
+    DesiredFuture.objects.filter(user=request.user, is_active=True).update(is_active=False)
+    DesiredFuture.objects.create(
+        user=request.user, is_active=True,
+        direction=(request.POST.get("direction") or "").strip(),
+        why_it_matters=(request.POST.get("why_it_matters") or "").strip(),
+        future_statement=(request.POST.get("future_statement") or "").strip())
+    return redirect("daily_alignment:dashboard")

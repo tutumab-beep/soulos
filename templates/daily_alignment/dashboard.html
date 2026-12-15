@@ -1,7 +1,30 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Daily Alignment - SoulOS{% endblock %}
+{% block title %}Daily Alignment - SoulOS
+  <div class="card" style="max-width:640px;">
+    <h2>Desired Future</h2>
+    {% if desired_future %}
+      <p><strong>{{ desired_future.direction }}</strong></p>
+      {% if desired_future.why_it_matters %}<p class="text-muted">Why it matters: {{ desired_future.why_it_matters }}</p>{% endif %}
+      {% if desired_future.future_statement %}<p><em>“{{ desired_future.future_statement }}”</em></p>{% endif %}
+    {% else %}<p class="text-muted">Name the future you are choosing.</p>{% endif %}
+    {% if alignment_info.score is not None %}
+      <p>Alignment Score: <strong>{{ alignment_info.score }}%</strong></p>
+      {% for line in alignment_info.lines %}<p class="text-muted">{{ line }}</p>{% endfor %}
+    {% endif %}
+    <form method="post" action="{% url 'daily_alignment:save_desired_future' %}">
+      {% csrf_token %}
+      <div class="form-group"><label>Future Direction</label>
+        <input name="direction" class="form-control" value="{{ desired_future.direction|default:'' }}" placeholder="e.g. Confident Builder"></div>
+      <div class="form-group"><label>Why it matters</label>
+        <textarea name="why_it_matters" rows="2" class="form-control">{{ desired_future.why_it_matters|default:'' }}</textarea></div>
+      <div class="form-group"><label>Future Statement</label>
+        <input name="future_statement" class="form-control" value="{{ desired_future.future_statement|default:'' }}" placeholder="I want to become a confident builder."></div>
+      <button class="btn btn-primary btn-sm" type="submit">Save Desired Future</button>
+    </form>
+  </div>
+{% endblock %}
 {% block soulos_module %}daily_alignment{% endblock %}
 
 {% block content %}
@@ -107,6 +130,7 @@
             <div class="card">
                 <h2>Thought Capture</h2>
                 <p class="text-muted">Capture thoughts, observations, questions, discoveries and insights.<br>Every captured thought contributes to your Current Reality.</p>
+                <a href="{% url 'daily_alignment:unactioned' %}" class="btn btn-secondary btn-sm" style="margin-bottom: var(--space-2);">Unactioned Thoughts</a>
 
                 <form method="get" class="thought-filters" style="display:flex; gap:var(--space-2); flex-wrap:wrap; margin-bottom:var(--space-3);">
                     <input type="search" name="q" value="{{ search_q }}" placeholder="Search thoughts..." class="form-control" style="flex:1 1 180px;">
@@ -124,8 +148,7 @@
                         <option value="VISION">Vision</option>
                     </select>
                     <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
-                    <a href="{% url 'daily_alignment:dashboard' %}{% if interruptions_only %}?interruptions=1{% endif %}" class="btn btn-secondary btn-sm{% if interruptions_only %} active{% endif %}"> Interruptions{% if interruptions_count %} ({{ interruptions_count }}){% endif %}</a>
-                    {% if search_q or type_filter or interruptions_only %}<a href="{% url 'daily_alignment:dashboard' %}" class="btn btn-ghost btn-sm">Clear</a>{% endif %}
+                    {% if search_q or type_filter %}<a href="{% url 'daily_alignment:dashboard' %}" class="btn btn-ghost btn-sm">Clear</a>{% endif %}
                 </form>
 
                 {% if tasks %}
@@ -135,7 +158,7 @@
                                 <input type="checkbox" {% if task.completed %}checked{% endif %} onchange="window.location.href='{% url 'daily_alignment:toggle_task' task.id %}'">
                                 <span class="{% if task.completed %}completed{% endif %}">{{ task.title }}</span>
                                 <span class="badge badge-secondary">{{ task.get_thought_type_display }}</span>
-                                {% if task.captured_as_interruption %}<span class="badge badge-primary" title="Interrupting thought"></span>{% endif %}
+                                {% comment %} captured_as_interruption removed {% endcomment %}
                                 {% if task.source_module %}<span class="badge badge-ghost">{{ task.source_module }}</span>{% endif %}
                                 {% if task.tags %}<span class="badge badge-primary">{{ task.tags }}</span>{% endif %}
                                 <details class="action-menu">

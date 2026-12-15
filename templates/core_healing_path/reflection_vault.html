@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% load static %}
+{% load healing_tags %}
+{% block title %}Reflection Vault - SoulOS{% endblock %}
+{% block soulos_module %}core_healing_path{% endblock %}
+{% block content %}
+<div class="container mx-auto px-4 py-8 max-w-6xl">
+    <header class="mb-8">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                <h1 class="text-3xl font-bold text-primary">Reflection Vault</h1>
+                <p class="text-secondary mt-1">Your healing journey archive — every session, every insight, preserved.</p>
+            </div>
+            <a href="{% url 'core_healing_path:dashboard' %}" class="btn btn-secondary">
+                Back to Dashboard
+            </a>
+        </div>
+    </header>
+
+    <!-- View Mode Tabs -->
+    <nav class="mb-6 border-b border-border" aria-label="Reflection Vault views">
+        <ul class="flex flex-wrap gap-1" role="tablist">
+            <li role="presentation">
+                <a href="{% url 'core_healing_path:reflection_vault' %}?view=sessions"
+                   class="btn btn-sm {% if view_mode == 'sessions' %}btn-primary{% else %}btn-ghost{% endif %}"
+                   role="tab" aria-selected="{% if view_mode == 'sessions' %}true{% else %}false{% endif %}">
+                    All Sessions
+                </a>
+            </li>
+            <li role="presentation">
+                <a href="{% url 'core_healing_path:reflection_vault_insights' %}"
+                   class="btn btn-sm {% if view_mode == 'insights' %}btn-primary{% else %}btn-ghost{% endif %}"
+                   role="tab" aria-selected="{% if view_mode == 'insights' %}true{% else %}false{% endif %}">
+                    Insights
+                </a>
+            </li>
+            <li role="presentation">
+                <a href="{% url 'core_healing_path:reflection_vault_beliefs' %}"
+                   class="btn btn-sm {% if view_mode == 'beliefs' %}btn-primary{% else %}btn-ghost{% endif %}"
+                   role="tab" aria-selected="{% if view_mode == 'beliefs' %}true{% else %}false{% endif %}">
+                    Beliefs
+                </a>
+            </li>
+            <li role="presentation">
+                <a href="{% url 'core_healing_path:reflection_vault_clarity' %}"
+                   class="btn btn-sm {% if view_mode == 'clarity' %}btn-primary{% else %}btn-ghost{% endif %}"
+                   role="tab" aria-selected="{% if view_mode == 'clarity' %}true{% else %}false{% endif %}">
+                    Clarity Statements
+                </a>
+            </li>
+            <li role="presentation">
+                <a href="{% url 'core_healing_path:reflection_vault_search' %}"
+                   class="btn btn-sm {% if view_mode == 'search' %}btn-primary{% else %}btn-ghost{% endif %}"
+                   role="tab" aria-selected="{% if view_mode == 'search' %}true{% else %}false{% endif %}">
+                    Search
+                </a>
+            </li>
+            <li role="presentation">
+                <a href="{% url 'core_healing_path:reflection_vault_analytics' %}"
+                   class="btn btn-sm {% if view_mode == 'analytics' %}btn-primary{% else %}btn-ghost{% endif %}"
+                   role="tab" aria-selected="{% if view_mode == 'analytics' %}true{% else %}false{% endif %}">
+                    Analytics
+                </a>
+            </li>
+        </ul>
+    </nav>
+
+    <!-- Search & Filter Bar (for sessions view) -->
+    {% if view_mode == 'sessions' %}
+    <form method="get" class="card p-4 mb-6" style="background: var(--color-surface-muted);">
+        <input type="hidden" name="view" value="sessions">
+        <div class="flex flex-col sm:flex-row gap-4">
+            <div class="flex-1">
+                <label for="search" class="sr-only">Search sessions</label>
+                <input type="search" name="q" id="search" value="{{ query }}"
+                       placeholder="Search triggers, entries, beliefs, clarity..."
+                       class="form-control">
+            </div>
+            <div>
+                <label for="stage_filter" class="sr-only">Filter by stage</label>
+                <select name="stage" id="stage_filter" class="form-control">
+                    <option value="">All Stages</option>
+                    {% for key, name in stages %}
+                    <option value="{{ key }}" {% if stage_filter == key %}selected{% endif %}>{{ name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="flex gap-2">
+                <input type="date" name="date_from" value="{{ date_from }}" class="form-control" placeholder="From">
+                <input type="date" name="date_to" value="{{ date_to }}" class="form-control" placeholder="To">
+            </div>
+            <button type="submit" class="btn btn-primary">Filter</button>
+            {% if query or stage_filter or date_from or date_to %}
+            <a href="{% url 'core_healing_path:reflection_vault' %}" class="btn btn-ghost">Clear</a>
+            {% endif %}
+        </div>
+    </form>
+    {% endif %}
+
+    <!-- Sessions Grid -->
+    {% if view_mode == 'sessions' %}
+    <div class="mb-4 text-sm text-secondary">
+        <strong>{{ total_sessions }}</strong> session{% if total_sessions != 1 %}s{% endif %} found
+    </div>
+
+    {% if journeys %}
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {% for journey in journeys %}
+        <article class="card hover:shadow-lg transition-shadow" style="border-left: 4px solid var(--color-primary);">
+            <header class="card-header">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-semibold">{{ journey.tension_log.entry|default:"Untitled Session"|truncatechars:50 }}</h3>
+                    <span class="badge {% if journey.status == 'completed' %}badge-secondary{% else %}badge-primary{% endif %}">
+                        {{ journey.get_status_display }}
+                    </span>
+                </div>
+            </header>
+            <div class="card-body space-y-3">
+                <div class="text-sm text-tertiary">
+                    <strong>Date:</strong> {{ journey.started_at|date:"M d, Y" }}<br>
+                    <strong>Trigger:</strong> {{ journey.tension_log.trigger|default:"—"|truncatechars:40 }}
+                </div>
+                {% if journey.tension_log.intensity %}
+                <div class="flex items-center gap-2 text-sm">
+                    <span class="text-tertiary">Intensity:</span>
+                    <div class="flex gap-1" role="img" aria-label="Intensity {{ journey.tension_log.intensity }}/10">
+                        {% for i in "1234567890"|make_list %}
+                        <span class="w-1.5 h-1.5 rounded {% if forloop.counter <= journey.tension_log.intensity %}bg-primary{% else %}bg-tertiary{% endif %}"></span>
+                        {% endfor %}
+                    </div>
+                    <span class="text-tertiary">{{ journey.tension_log.intensity }}/10</span>
+                </div>
+                {% endif %}
+
+                <!-- Stage progress indicator -->
+                <div class="flex flex-wrap gap-1 pt-2 border-t">
+                    {% for stage_key, stage_name in stages %}
+                    {% with stage_log=journey.stages.all|get_stage_log:stage_key %}
+                    <span class="badge badge-xs {% if stage_log %}badge-primary{% else %}badge-ghost{% endif %}"
+                          title="{{ stage_name }}">
+                        {{ forloop.counter }}
+                    </span>
+                    {% endwith %}
+                    {% endfor %}
+                </div>
+
+                <div class="flex gap-2 pt-2">
+                    <a href="{% url 'core_healing_path:reflection_vault_detail' journey.id %}"
+                       class="btn btn-primary btn-sm flex-1">
+                        View Full Session
+                    </a>
+                    {% if journey.status != 'completed' %}
+                    <a href="{% url 'core_healing_path:start_healing_flow' %}"
+                       class="btn btn-secondary btn-sm">
+                        Continue
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <nav class="flex justify-center gap-2 mt-6" aria-label="Pagination">
+        {% if page_obj.has_previous %}
+        <a href="?{% if query %}q={{ query }}&{% endif %}{% if stage_filter %}stage={{ stage_filter }}&{% endif %}{% if date_from %}date_from={{ date_from }}&{% endif %}{% if date_to %}date_to={{ date_to }}&{% endif %}page={{ page_obj.previous_page_number }}" class="btn btn-secondary btn-sm">Previous</a>
+        {% endif %}
+        <span class="flex items-center px-3 text-secondary">
+            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+        </span>
+        {% if page_obj.has_next %}
+        <a href="?{% if query %}q={{ query }}&{% endif %}{% if stage_filter %}stage={{ stage_filter }}&{% endif %}{% if date_from %}date_from={{ date_from }}&{% endif %}{% if date_to %}date_to={{ date_to }}&{% endif %}page={{ page_obj.next_page_number }}" class="btn btn-secondary btn-sm">Next</a>
+        {% endif %}
+    </nav>
+    {% endif %}
+
+    {% else %}
+    <div class="empty-state" style="padding: 4rem 2rem; text-align: center;">
+        <div class="empty-state-icon" aria-hidden="true">📁</div>
+        <p class="empty-state-title">No sessions yet</p>
+        <p class="empty-state-description">Complete a healing journey to see it appear here.</p>
+        <div class="empty-state-action" style="margin-top: 1.5rem;">
+            <a href="{% url 'core_healing_path:start_healing_flow' %}" class="btn btn-primary">Start Healing</a>
+        </div>
+    </div>
+    {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

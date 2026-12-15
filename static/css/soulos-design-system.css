@@ -1275,3 +1275,291 @@ body > footer {
     word-break: break-word;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   SOULOS DASHBOARD — professional refinement (scoped to .control-center)
+   Hierarchy: Current Reality hero > Past/Present/Future > Timeline >
+   Quick Actions. Same dark theme / purple identity; no new themes,
+   no neon/glow escalation. One card system: radius, padding, type.
+   ═══════════════════════════════════════════════════════════════════ */
+.control-center {
+  --db-pad: 28px;
+  --db-gap: 24px;
+  --db-radius: var(--ds-radius-card, 20px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--db-gap);
+}
+.control-center .db-page-header { margin-bottom: 0; }
+.control-center .page-title { font-size: var(--text-3xl, 2rem); line-height: 1.15; }
+.control-center .page-subtitle { font-size: var(--text-base, 1rem); margin-top: 4px; }
+
+/* Shared card system */
+.control-center .soul-card {
+  border-radius: var(--db-radius);
+  padding: var(--db-pad);
+  border: 1px solid var(--ds-border);
+  background: var(--ds-surface);
+  box-shadow: var(--ds-shadow-sm);
+  display: flex;
+  flex-direction: column;
+}
+.control-center .db-card-title {
+  font-size: var(--text-lg, 1.125rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ds-text);
+  margin: 0 0 8px;
+}
+.control-center .db-card-eyebrow {
+  font-size: var(--text-xs, .75rem);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--ds-text-muted);
+  margin: 0 0 6px;
+}
+.control-center .db-card-body {
+  font-size: var(--text-sm, .9375rem);
+  line-height: 1.65;
+  color: var(--ds-text-secondary);
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+.control-center .db-meta {
+  font-size: var(--text-xs, .8125rem);
+  line-height: 1.5;
+  color: var(--ds-text-muted);
+  margin: 0 0 16px;
+}
+.control-center .db-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+/* Priority 1 — Current Reality hero: larger, strongest border/heading */
+.control-center .db-hero {
+  padding: 36px;
+  border: 1px solid var(--ds-border-strong);
+  border-top: 3px solid var(--ds-primary);
+  box-shadow: var(--ds-shadow-md);
+}
+.control-center .db-hero-title {
+  font-size: var(--text-2xl, 1.5rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ds-text);
+  margin: 0;
+}
+.control-center .db-card-header { margin-bottom: 24px; }
+.control-center .db-dimensions { gap: 16px; margin: 0 0 4px; }
+.control-center .db-insight { margin-top: 16px; padding: 16px 20px; }
+.control-center .db-insight--focus {
+  border-left: 3px solid var(--ds-primary);
+  background: var(--ds-primary-soft);
+}
+.control-center .db-insight--focus .insight-label { color: var(--ds-primary); }
+.control-center .db-insight--focus .insight-text {
+  font-size: var(--text-base, 1rem);
+  font-weight: 600;
+  color: var(--ds-text);
+}
+
+/* Past / Present / Future — subtle top accents only, same structure */
+.control-center .db-ppf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: var(--db-gap);
+}
+.control-center .db-card--past { border-top: 3px solid rgba(110, 168, 216, .55); }
+.control-center .db-card--present { border-top: 3px solid var(--ds-primary); }
+.control-center .db-card--future { border-top: 3px solid rgba(79, 179, 169, .55); }
+.control-center .db-eyebrow--past { color: #6ea8d8; }
+.control-center .db-eyebrow--present { color: var(--ds-primary); }
+.control-center .db-eyebrow--future { color: #4fb3a9; }
+.control-center .db-themes { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.control-center .db-future-direction { font-size: var(--text-base, 1rem); margin: 0 0 8px; overflow-wrap: anywhere; }
+
+/* Alignment — scannable at a glance */
+.control-center .db-alignment {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 4px 0 14px;
+}
+.control-center .db-alignment-label {
+  font-size: var(--text-xs, .75rem);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--ds-text-muted);
+}
+.control-center .db-alignment-value {
+  font-size: var(--text-3xl, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--ds-text);
+}
+
+/* Life Timeline — featured, not hidden */
+.control-center .db-timeline {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  border-color: var(--ds-border-strong);
+  background: var(--ds-surface-2, var(--ds-surface));
+}
+.control-center .db-timeline .db-card-title { margin-bottom: 4px; }
+.control-center .db-timeline .db-card-body { margin-bottom: 0; }
+
+/* Quick Actions — modules with name + description */
+.control-center .db-action-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.control-center .db-action {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--ds-border);
+  background: var(--ds-surface-2, var(--ds-surface));
+  color: var(--ds-text);
+  text-decoration: none;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.control-center .db-action:hover {
+  border-color: var(--ds-border-strong);
+  box-shadow: var(--ds-shadow-md);
+  color: var(--ds-text);
+  text-decoration: none;
+}
+.control-center .db-action-name { font-size: var(--text-sm, .9375rem); font-weight: 700; }
+.control-center .db-action-desc { font-size: var(--text-xs, .8125rem); line-height: 1.5; color: var(--ds-text-secondary); }
+
+@media (max-width: 640px) {
+  .control-center { --db-pad: 20px; --db-gap: 16px; }
+  .control-center .db-hero { padding: 24px 20px; }
+  .control-center .db-alignment-value { font-size: var(--text-2xl, 1.5rem); }
+}
+
+/* ── Dashboard UX polish (scoped, no new colors/gradients/icons) ── */
+.control-center .db-hero-cta,
+.control-center .db-timeline-cta,
+.control-center .db-footer-cta {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 22px;
+  font-size: var(--text-sm, .9375rem);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.control-center .db-action-link {
+  display: flex;
+  align-items: center;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--ds-border);
+  border-radius: 12px;
+  background: var(--ds-surface-2, var(--ds-surface));
+  color: var(--ds-text);
+  text-decoration: none;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.control-center .db-action-link:hover,
+.control-center .db-action-link:focus-visible {
+  border-color: var(--ds-border-strong);
+  box-shadow: var(--ds-shadow-md);
+  color: var(--ds-text);
+  text-decoration: none;
+  outline: none;
+}
+.control-center .db-action-link--primary { border-color: var(--ds-border-strong); }
+.control-center .db-action-link-name { font-size: var(--text-sm, .9375rem); font-weight: 700; }
+.control-center .db-action-link-desc {
+  flex: 1 1 160px;
+  font-size: var(--text-xs, .8125rem);
+  line-height: 1.5;
+  color: var(--ds-text-secondary);
+}
+.control-center .db-action { position: relative; }
+.control-center .db-action:focus-visible { outline: 2px solid var(--ds-primary); outline-offset: 2px; }
+.control-center .db-action-arrow { align-self: flex-start; color: var(--ds-text-muted); font-weight: 700; }
+
+.control-center .db-alignment { flex-direction: column; align-items: flex-start; gap: 6px; margin: 8px 0 18px; }
+.control-center .db-alignment-value { font-size: 2.75rem; }
+.control-center .db-alignment-track {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--ds-surface-2, var(--ds-border));
+  overflow: hidden;
+}
+.control-center .db-alignment-fill { display: block; height: 100%; background: var(--ds-primary); border-radius: inherit; }
+
+.control-center .db-timeline { padding: 32px; }
+.control-center .db-timeline-title {
+  font-size: var(--text-xl, 1.25rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--ds-text);
+  margin: 0 0 6px;
+}
+.control-center .db-timeline-text { flex: 1 1 420px; min-width: min(100%, 280px); }
+.control-center .db-timeline-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 16px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--ds-border);
+  font-size: var(--text-sm, .9375rem);
+  color: var(--ds-text-secondary);
+}
+.control-center .db-timeline-steps strong { color: var(--ds-text); }
+
+.control-center .db-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+  padding: 24px 4px 4px;
+  border-top: 1px solid var(--ds-border);
+}
+.control-center .db-footer-text { flex: 1 1 320px; min-width: min(100%, 260px); }
+.control-center .db-footer-focus {
+  margin: 0;
+  font-size: var(--text-base, 1rem);
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--ds-text);
+  overflow-wrap: anywhere;
+}
+.control-center .db-footer-meta {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--text-xs, .8125rem);
+  color: var(--ds-text-muted);
+}
+@media (max-width: 640px) {
+  .control-center .db-alignment-value { font-size: 2.25rem; }
+  .control-center .db-timeline { padding: 24px 20px; }
+  .control-center .db-hero-cta, .control-center .db-timeline-cta, .control-center .db-footer-cta { width: 100%; justify-content: center; }
+}

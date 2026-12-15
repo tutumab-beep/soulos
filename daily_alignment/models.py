@@ -77,7 +77,6 @@ class DailyTask(models.Model):
     source_module = models.CharField(max_length=64, blank=True, default="")
     source_record = models.CharField(max_length=64, blank=True, default="")
     original_activity = models.CharField(max_length=200, blank=True, default="")
-    captured_as_interruption = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -127,3 +126,20 @@ class DailyReflection(models.Model):
 
     def __str__(self):
         return f"{self.user.username} - {self.date}"
+
+
+class DesiredFuture(models.Model):
+    """The future the user is choosing — used for alignment scoring/timeline."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="desired_futures")
+    direction = models.CharField(max_length=200, blank=True, default="")
+    why_it_matters = models.TextField(blank=True, default="")
+    future_statement = models.CharField(max_length=255, blank=True, default="")
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-is_active", "-updated_at"]
+
+    def __str__(self):
+        return f"{self.user.username} - {self.direction or self.future_statement}"

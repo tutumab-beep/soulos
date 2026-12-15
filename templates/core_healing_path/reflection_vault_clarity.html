@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Clarity Statements - Reflection Vault - SoulOS{% endblock %}
+{% block soulos_module %}core_healing_path{% endblock %}
+{% block content %}
+<div class="container mx-auto px-4 py-8 max-w-6xl">
+    <header class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <a href="{% url 'core_healing_path:reflection_vault' %}" class="btn btn-ghost btn-sm mb-3">
+                ← Back to Reflection Vault
+            </a>
+            <h1 class="text-3xl font-bold text-primary">Clarity Statements</h1>
+            <p class="text-secondary mt-1">{{ total_clarity }} clarity statements from completed sessions</p>
+        </div>
+    </header>
+
+    {% if clarity_logs %}
+    <div class="space-y-4">
+        {% for log in clarity_logs %}
+        <article class="card">
+            <div class="card-body">
+                <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-3">
+                    <div>
+                        <p class="font-semibold">{{ log.entry|default:"—"|truncatechars:100 }}</p>
+                        <p class="text-sm text-tertiary">{{ log.created_at|date:"M d, Y" }}</p>
+                    </div>
+                    {% if log.journey_stages.first %}
+                    <a href="{% url 'core_healing_path:reflection_vault_detail' log.journey_stages.first.journey.id %}" class="btn btn-secondary btn-sm">
+                        View Session
+                    </a>
+                    {% endif %}
+                </div>
+
+                <div class="space-y-3">
+                    {% if log.clarity_statement %}
+                    <div class="p-4 rounded" style="background: var(--color-bg-secondary); border-left: 4px solid var(--color-primary);">
+                        <strong class="text-xs text-tertiary uppercase tracking-wider">Clarity Statement:</strong>
+                        <p class="text-secondary mt-1">{{ log.clarity_statement }}</p>
+                    </div>
+                    {% endif %}
+                    {% if log.understanding %}
+                    <div class="p-3 rounded" style="background: var(--color-bg-secondary);">
+                        <strong class="text-xs text-tertiary uppercase tracking-wider">Understanding:</strong>
+                        <p class="text-secondary mt-1">{{ log.understanding }}</p>
+                    </div>
+                    {% endif %}
+                    {% if log.remember_later %}
+                    <div class="p-3 rounded" style="background: var(--color-bg-secondary); border-left: 3px solid var(--color-warning);">
+                        <strong class="text-xs text-tertiary uppercase tracking-wider">Remember Later:</strong>
+                        <p class="text-secondary mt-1">{{ log.remember_later }}</p>
+                    </div>
+                    {% endif %}
+                    {% if log.perspective_shift %}
+                    <div class="p-3 rounded" style="background: var(--color-bg-secondary); border-left: 3px solid var(--color-success);">
+                        <strong class="text-xs text-tertiary uppercase tracking-wider">Perspective Shift:</strong>
+                        <p class="text-secondary mt-1">{{ log.perspective_shift }}</p>
+                    </div>
+                    {% endif %}
+                    {% if log.illusion_released %}
+                    <div class="p-3 rounded" style="background: var(--color-bg-secondary); border-left: 3px solid var(--color-info);">
+                        <strong class="text-xs text-tertiary uppercase tracking-wider">Illusion Released:</strong>
+                        <p class="text-secondary mt-1">{{ log.illusion_released }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <nav class="flex justify-center gap-2 mt-6" aria-label="Pagination">
+        {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}" class="btn btn-secondary btn-sm">Previous</a>
+        {% endif %}
+        <span class="flex items-center px-3 text-secondary">
+            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+        </span>
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}" class="btn btn-secondary btn-sm">Next</a>
+        {% endif %}
+    </nav>
+    {% endif %}
+
+    {% else %}
+    <div class="empty-state" style="padding: 4rem 2rem; text-align: center;">
+        <div class="empty-state-icon" aria-hidden="true">🔍</div>
+        <p class="empty-state-title">No clarity statements yet</p>
+        <p class="empty-state-description">Complete a healing journey to capture clarity.</p>
+        <div class="empty-state-action" style="margin-top: 1.5rem;">
+            <a href="{% url 'core_healing_path:start_healing_flow' %}" class="btn btn-primary">Start Healing</a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

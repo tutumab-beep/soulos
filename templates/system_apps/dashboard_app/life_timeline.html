@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Life Timeline - SoulOS{% endblock %}
+{% block soulos_module %}dashboard{% endblock %}
+{% block content %}
+<div style="max-width:720px;margin:0 auto;">
+  <div class="page-header">
+    <h1 class="page-title">Life Timeline</h1>
+    <p class="page-subtitle">Where you came from · where you are · where you are going.</p>
+  </div>
+
+  <div class="card">
+    <h2>Past — What shaped me?</h2>
+    {% if timeline.past.themes %}<p>{% for t in timeline.past.themes %}<span class="badge badge-secondary">{{ t }}</span> {% endfor %}</p>{% endif %}
+    {% for e in timeline.past.insights %}<p><strong>Major insight:</strong> {{ e.content|truncatechars:200 }}</p>{% endfor %}
+    {% for h in timeline.past.healing_insights %}<p><strong>Healing insight:</strong> {{ h|truncatechars:200 }}</p>{% endfor %}
+    {% for d in timeline.past.diaries %}<p><a href="{% url 'soullog:diary_detail' d.id %}">{{ d.date|date:"d M Y" }}</a> — {{ d.summary|truncatechars:140 }}</p>{% endfor %}
+    {% if not timeline.past.diaries and not timeline.past.insights %}<p class="text-muted">Your past will appear here as you write in SoulLog and complete Daily Diaries.</p>{% endif %}
+  </div>
+  <p style="text-align:center;" class="text-muted">↓</p>
+
+  <div class="card">
+    <h2>Present — What needs attention?</h2>
+    <p><strong>Attention:</strong> {{ timeline.present.reality.attention|default:"—" }}</p>
+    <p><strong>Friction:</strong> {{ timeline.present.reality.friction|default:"—" }}</p>
+    <p><strong>Direction:</strong> {{ timeline.present.reality.direction|default:"—" }}</p>
+    {% if timeline.present.reality.recent_insight %}<p><strong>Recent insight:</strong> {{ timeline.present.reality.recent_insight }}</p>{% endif %}
+    <p><a href="{% url 'current_reality:index' %}">Open Current Reality</a> · <a href="{% url 'core_healing_path:dashboard' %}">Core Healing Path</a></p>
+  </div>
+  <p style="text-align:center;" class="text-muted">↓</p>
+
+  <div class="card">
+    <h2>Future — What am I moving toward?</h2>
+    {% for d in timeline.future.directions %}
+      <p><strong>{{ d.direction }}</strong>{% if d.statement %} — {{ d.statement }}{% endif %}</p>
+    {% empty %}<p class="text-muted">No Desired Future yet. <a href="{% url 'daily_alignment:dashboard' %}">Set one in Daily Alignment</a>.</p>{% endfor %}
+    {% if timeline.alignment.score is not None %}
+    <p><strong>Alignment: {{ timeline.alignment.score }}%</strong></p>
+    {% for line in timeline.alignment.lines %}<p class="text-muted">{{ line }}</p>{% endfor %}
+    {% endif %}
+    {% if timeline.future.alignment_trend %}<p class="text-muted">Alignment trend: {% for date, score in timeline.future.alignment_trend %}{{ date }}: {{ score }}% {% endfor %}</p>{% endif %}
+    <h3>Milestones</h3>
+    {% for m in timeline.future.milestones %}<p>{{ m.date }} — {{ m.title }} {% if m.done %}✓{% endif %}</p>{% empty %}<p class="text-muted">No milestones yet.</p>{% endfor %}
+    <p><a href="{% url 'soul_anticipate:dashboard' %}">Open Soul Anticipate</a></p>
+  </div>
+</div>
+{% endblock %}

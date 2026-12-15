@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Daily Diary — {{ diary.date|date:"d M Y" }}{% endblock %}
+{% block soulos_module %}soullog{% endblock %}
+{% block content %}
+<div class="soullog-writing">
+  <a href="{% url 'soullog:diary_list' %}" class="btn btn-ghost btn-sm mb-3">← All Diaries</a>
+  {% include "soullog/_nav.html" with active="diary" %}
+  <div class="page-header"><h1 class="page-title">{{ diary.date|date:"d F Y" }}</h1>
+  <p class="page-subtitle">Entries: {{ diary.entry_count }} · Generated {{ diary.created_at|date:"d M Y, H:i" }}</p></div>
+
+  <div class="card">
+    <h3>Summary</h3><p>{{ diary.summary }}</p>
+    {% if diary.key_insight %}
+    <div class="card" style="margin-top:var(--space-3);padding:var(--space-4);border-left:4px solid var(--color-primary, #6d28d9);">
+      <h3 style="margin-top:0;">Most Important Insight</h3>
+      <blockquote style="margin:0;font-size:1.125rem;"><p>“{{ diary.key_insight }}”</p></blockquote>
+    </div>
+    {% endif %}
+    {% if diary.themes %}<h3>Themes</h3><p>{% for t in diary.themes %}<span class="badge badge-secondary">{{ t }}</span> {% endfor %}</p>{% endif %}
+    <h3>Diary Narrative</h3>{{ diary.narrative|linebreaks }}
+    <p style="margin-top:var(--space-3);">
+      {% if prev_diary %}<a href="{% url 'soullog:diary_detail' prev_diary.id %}">← {{ prev_diary.date|date:"d M Y" }}</a>{% endif %}
+      {% if next_diary %} · <a href="{% url 'soullog:diary_detail' next_diary.id %}">{{ next_diary.date|date:"d M Y" }} →</a>{% endif %}</p>
+  </div>
+
+  <div class="card" style="margin-top:var(--space-3);">
+    <h3>What Influenced Today?</h3><p>{{ ppf.influenced|default:"—" }}</p>
+    <h3>What Emerged Today?</h3><p>{{ ppf.emerged|default:"—" }}</p>
+    <h3>What Might This Lead To?</h3><p>{{ ppf.lead_to|default:"—" }}</p>
+  </div>
+
+  <details class="card" id="diary-sources" data-url="{% url 'soullog:diary_sources' diary.id %}" style="margin-top:var(--space-3);">
+    <summary><strong>View Source Entries ({{ diary.entry_count }})</strong></summary>
+    <div id="diary-sources-body"><p class="text-muted">Loading…</p></div>
+  </details>
+
+  <div class="card" style="margin-top:var(--space-3);display:flex;gap:var(--space-2);flex-wrap:wrap;align-items:center;">
+    <strong>Export</strong>
+    <a class="btn btn-secondary btn-sm" href="{% url 'soullog:diary_export' diary.id 'pdf' %}">PDF</a>
+    <a class="btn btn-secondary btn-sm" href="{% url 'soullog:diary_export' diary.id 'md' %}">Markdown</a>
+    <a class="btn btn-secondary btn-sm" href="{% url 'soullog:diary_export' diary.id 'txt' %}">Text</a>
+    <form method="post" action="{% url 'soullog:diary_generate' %}" style="display:inline;">{% csrf_token %}
+      <input type="hidden" name="date" value="{{ diary.date|date:'Y-m-d' }}"><button class="btn btn-ghost btn-sm">Regenerate</button></form>
+  </div>
+</div>
+<script>
+(function(){
+  var d=document.getElementById('diary-sources'); if(!d) return;
+  var loaded=false;
+  d.addEventListener('toggle', function(){
+    if(!d.open||loaded) return; loaded=true;
+    fetch(d.dataset.url,{headers:{'X-Requested-With':'fetch'}})
+      .then(function(r){return r.text();})
+      .then(function(h){document.getElementById('diary-sources-body').innerHTML=h;})
+      .catch(function(){document.getElementById('diary-sources-body').innerHTML='<p class="text-muted">Could not load source entries.</p>';});
+  });
+})();
+</script>
+{% endblock %}

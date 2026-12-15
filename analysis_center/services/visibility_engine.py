@@ -26,19 +26,54 @@ def _themes():
     return THEMES
 
 
-def _cutoff(days):
+def _cutoff(scope):
+    """Return the start-of-window cutoff for a scope.
+
+    - 'all'   -> None (no lower bound; all time)
+    - 'today' -> today's calendar date (date >= today)
+    - '7d'/'30d'/'90d' -> now - N days (datetime)
+    """
+    if scope == "all":
+        return None
+    if scope == "today":
+        return timezone.now().date()
+    days = {"7d": 7, "30d": 30, "90d": 90}.get(scope, 30)
     return timezone.now() - timedelta(days=days)
 
 
-def _collect(user, days, modules=None):
-    """Return list of (text, module) tuples within the last `days` days.
+def _prev_cutoff(scope):
+    """Return the start of the PREVIOUS window of equal length, or None."""
+    if scope == "all":
+        return None
+    if scope == "today":
+        return timezone.now().date() - timedelta(days=1)
+    days = {"7d": 7, "30d": 30, "90d": 90}.get(scope, 30)
+    return timezone.now() - timedelta(days=days * 2)
+
+
+def _filter_range(qs, start, end, date_field="created_at"):
+    """Filter a queryset to start <= date < end (either bound may be None)."""
+    if start is not None:
+        if isinstance(start, timezone.datetime):
+            qs = qs.filter(**{f"{date_field}__gte": start})
+        else:
+            qs = qs.filter(**{f"{date_field}__date__gte": start})
+    if end is not None:
+        if isinstance(end, timezone.datetime):
+            qs = qs.filter(**{f"{date_field}__lt": end})
+        else:
+            qs = qs.filter(**{f"{date_field}__date__lt": end})
+    return qs
+
+
+def _collect_range(user, modules, start, end):
+    """Return list of (text, module) tuples with start <= created_at < end.
     If `modules` is given, only collect from those module keys."""
-    cutoff = _cutoff(days)
     items = []
     want = set(modules) if modules else None
 
     def _in(qs, date_field="created_at"):
-        return qs.filter(**{f"{date_field}__gte": cutoff})
+        return _filter_range(qs, start, end, date_field)
 
     if want is None or "soullog" in want:
         try:
@@ -114,6 +149,11 @@ def _collect(user, days, modules=None):
     return items
 
 
+def _collect(user, scope, modules=None):
+    """Current-window items for the given scope."""
+    return _collect_range(user, modules, _cutoff(scope), None)
+
+
 def _theme_counts(items):
     """Return Counter of theme -> count, and theme -> sample texts."""
     THEMES = _themes()
@@ -139,10 +179,11 @@ def _module_counts(items):
     return c
 
 
-def build_visibility(user, days=30, modules=None):
+def build_visibility(user, scope="30d", modules=None):
     """Build the five visibility cards + optional blind spots.
+    `scope` is a scope key (today/7d/30d/90d/all).
     `modules` is a list of module keys to include; None = all."""
-    items = _collect(user, days, modules)
+    items = _collect(user, scope, modules)
     counts, samples = _theme_counts(items)
     module_counts = _module_counts(items)
 
@@ -172,38 +213,29 @@ def build_visibility(user, days=30, modules=None):
         if c >= 2
     ]
 
-    # 4. WHAT IS CHANGING? (last `days` vs previous `days`)
-    prev_items = _collect(user, days * 2)
-    # Filter previous window: between 2*days and days ago
-    cutoff_prev = _cutoff(days * 2)
-    cutoff_now = _cutoff(days)
-    prev_only = []
-    for text, module in prev_items:
-        # approximate: re-collect with date filter is complex; use counts diff
-        prev_only.append((text, module))
-    prev_counts, _ = _theme_counts(prev_items)
-    # Subtract current to approximate previous period
+    # 4. WHAT IS CHANGING? (current window vs previous window of equal length)
     change = []
-    all_themes = set(counts) | set(prev_counts)
-    for t in all_themes:
-        now_c = counts.get(t, 0)
-        prev_c = prev_counts.get(t, 0) - now_c
-        if prev_c < 0:
-            prev_c = 0
-        if now_c == 0 and prev_c == 0:
-            continue
-        direction = (
-            "increased"
-            if now_c > prev_c
-            else "decreased"
-            if now_c < prev_c
-            else "steady"
-        )
-        change.append(
-            {"theme": t, "now": now_c, "previous": prev_c, "direction": direction}
-        )
-    change.sort(key=lambda x: abs(x["now"] - x["previous"]), reverse=True)
-    change = change[:4]
+    if scope != "all":
+        prev_items = _collect_range(user, modules, _prev_cutoff(scope), _cutoff(scope))
+        prev_counts, _ = _theme_counts(prev_items)
+        all_themes = set(counts) | set(prev_counts)
+        for t in all_themes:
+            now_c = counts.get(t, 0)
+            prev_c = prev_counts.get(t, 0)
+            if now_c == 0 and prev_c == 0:
+                continue
+            direction = (
+                "increased"
+                if now_c > prev_c
+                else "decreased"
+                if now_c < prev_c
+                else "steady"
+            )
+            change.append(
+                {"theme": t, "now": now_c, "previous": prev_c, "direction": direction}
+            )
+        change.sort(key=lambda x: abs(x["now"] - x["previous"]), reverse=True)
+        change = change[:4]
 
     # 5. WHAT SUPPORTS THIS?
     evidence = [{"module": m, "count": c} for m, c in module_counts.most_common()]
@@ -232,5 +264,5 @@ def build_visibility(user, days=30, modules=None):
         "evidence": evidence,
         "blind_spots": blind_spots,
         "total_items": len(items),
-        "days": days,
+        "scope": scope,
     }

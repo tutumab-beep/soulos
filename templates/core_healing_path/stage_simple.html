@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ stage_name }} - Core Healing Path{% endblock %}
+{% block soulos_module %}core_healing_path{% endblock %}
+{% block content %}
+<div style="max-width:640px;margin:0 auto;">
+  <div class="card">
+    <p class="text-muted text-sm">Stage {{ current_stage_index|add:1 }} of {{ total_stages }}</p>
+    <h1 style="margin:0.25rem 0;">{{ stage_name }}</h1>
+    <p class="text-muted">{{ simple.purpose }}</p>
+    {% if tension_log %}<p><strong>Tension:</strong> {{ tension_log.entry }}</p>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      {% if simple.quick_options %}
+      <div class="form-group">
+        <label>Quick options</label>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+          {% for opt in simple.quick_options %}
+          <label class="btn btn-ghost btn-sm" style="cursor:pointer;">
+            <input type="radio" name="quick_option" value="{{ opt }}" style="display:none;" onchange="this.closest('label').classList.add('btn-primary');"> {{ opt }}
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+      {% if simple.type_options %}
+      <div class="form-group">
+        <label>{{ simple.type_label }}</label>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+          {% for opt in simple.type_options %}
+          <label class="btn btn-ghost btn-sm" style="cursor:pointer;">
+            <input type="radio" name="type_value" value="{{ opt }}" style="display:none;" onchange="this.closest('label').classList.add('btn-primary');"> {{ opt }}
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+      {% if simple.intensity_label %}
+      <div class="form-group">
+        <label for="id_intensity">{{ simple.intensity_label }} <span id="intensity-val" class="text-muted">5</span>/10</label>
+        <input id="id_intensity" type="range" name="intensity" min="0" max="10" value="5" class="form-control" oninput="document.getElementById('intensity-val').textContent=this.value;">
+      </div>
+      {% endif %}
+      <div class="form-group">
+        <label for="id_core">{{ simple.core_question }}</label>
+        <textarea id="id_core" name="core_answer" rows="3" class="form-control" required autofocus placeholder="{{ simple.core_question }}"></textarea>
+      </div>
+      <div class="form-group">
+        <label for="id_optional">{{ simple.optional_question }} <span class="text-muted">(optional)</span></label>
+        <textarea id="id_optional" name="optional_answer" rows="2" class="form-control" placeholder="{{ simple.optional_question }}"></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary">Save &amp; Continue</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

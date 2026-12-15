@@ -1,0 +1,7 @@
+{% for s in source_entries %}
+<div class="entry-card card" style="margin-top:var(--space-2);">
+  <div class="entry-meta"><span class="badge badge-secondary">{{ s.label }}</span>
+  {% if s.created_at %}<small class="text-muted">{{ s.created_at|slice:":16" }}</small>{% endif %}</div>
+  <p>{{ s.text|linebreaks }}</p>
+</div>
+{% empty %}<p class="text-muted">No source entries stored.</p>{% endfor %}

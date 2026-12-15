@@ -6,6 +6,7 @@ Analyzes user activity across modules using keyword/phrase matching
 
 from datetime import timedelta
 
+from django.db.models import Max, Min
 from django.utils import timezone
 
 
@@ -45,6 +46,85 @@ def _cutoff(scope):
     if days == 0:
         return timezone.now().date()
     return timezone.now() - timedelta(days=days)
+
+
+def scope_debug(user, modules, scope="30d"):
+    """Temporary verification helper: total entries + oldest/newest date
+    within the selected scope across the selected modules. Not used for
+    analytics calculations — display only."""
+    cutoff = _cutoff(scope)
+    module_list = [m for m in (modules or []) if m and m != "all"]
+    total = 0
+    oldest = None
+    newest = None
+
+    def _apply(qs, date_field="created_at"):
+        if cutoff is None:
+            return qs
+        if isinstance(cutoff, timezone.datetime):
+            return qs.filter(**{f"{date_field}__gte": cutoff})
+        return qs.filter(**{f"{date_field}__date__gte": cutoff})
+
+    def _track(dt):
+        nonlocal oldest, newest
+        if dt is None:
+            return
+        if oldest is None or dt < oldest:
+            oldest = dt
+        if newest is None or dt > newest:
+            newest = dt
+
+    def _run(label, fn):
+        nonlocal total
+        try:
+            qs, date_field = fn()
+            qs = _apply(qs, date_field)
+            total += qs.count()
+            agg = qs.aggregate(mn=Min(date_field), mx=Max(date_field))
+            _track(agg["mn"])
+            _track(agg["mx"])
+        except Exception:
+            pass
+
+    if "soullog" in module_list:
+        from soullog.models import SoulLog
+
+        _run("soullog", lambda: (SoulLog.objects.filter(user=user), "created_at"))
+    if "thought_capture" in module_list:
+        from daily_alignment.models import DailyTask
+
+        _run(
+            "thought_capture",
+            lambda: (DailyTask.objects.filter(daily_plan__user=user), "created_at"),
+        )
+    if "daily_alignment" in module_list:
+        from daily_alignment.models import DailyReflection
+
+        _run(
+            "daily_alignment",
+            lambda: (DailyReflection.objects.filter(user=user), "created_at"),
+        )
+    if "core_healing_path" in module_list:
+        from Core_healing_path.models import HealingLog
+
+        _run(
+            "core_healing_path",
+            lambda: (HealingLog.objects.filter(user=user), "created_at"),
+        )
+    if "soul_anticipate" in module_list:
+        from soul_anticipate.models import Anticipation
+
+        _run(
+            "soul_anticipate",
+            lambda: (Anticipation.objects.filter(user=user), "created_at"),
+        )
+
+    return {
+        "total": total,
+        "oldest": oldest,
+        "newest": newest,
+        "scope": scope,
+    }
 
 
 def _match(titles):

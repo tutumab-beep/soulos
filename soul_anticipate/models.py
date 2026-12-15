@@ -70,6 +70,7 @@ class AlignmentEntry(models.Model):
     question_2 = models.TextField()  # What challenged your direction today?
     question_3 = models.TextField()  # What did you learn today?
     question_4 = models.TextField()  # What is your next aligned action?
+    supporting_future = models.TextField(blank=True, default="")  # How does this support my chosen future?
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

@@ -109,6 +109,10 @@
                       rows="3" 
                       class="form-textarea"
                       {% if existing_alignment %}{% if existing_alignment %}{{ existing_alignment.question_4|default:'' }}{% endif %}{% endif %}>{{ existing_alignment.question_4|default:'' }}</textarea>
+            <div class="form-group">
+              <label for="supporting_future" class="form-label">How does this support my chosen future?</label>
+              <textarea id="supporting_future" name="supporting_future" class="form-control" rows="2">{{ existing_alignment.supporting_future|default:'' }}</textarea>
+            </div>
         </div>
 
         <div class="form-field">

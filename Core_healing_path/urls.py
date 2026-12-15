@@ -5,6 +5,7 @@ app_name = "core_healing_path"
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
+    path("start-healing-flow/", views.start_healing_flow, name="start_healing_flow"),
     path(
         "stage/tension-observer/",
         views.stage_view,
@@ -101,21 +102,44 @@ urlpatterns = [
         views.edit_transformation,
         name="edit_transformation",
     ),
-    path("start-healing/", views.start_healing_flow, name="start_healing_flow"),
+    # Reflection Vault / Healing Reflection Archive
+    path("reflection-vault/", views.reflection_vault, name="reflection_vault"),
+    path(
+        "reflection-vault/journey/<int:journey_id>/",
+        views.reflection_vault_detail,
+        name="reflection_vault_detail",
+    ),
+    path(
+        "reflection-vault/stage/<str:stage_key>/",
+        views.reflection_vault_by_stage,
+        name="reflection_vault_by_stage",
+    ),
+    path(
+        "reflection-vault/insights/",
+        views.reflection_vault_insights,
+        name="reflection_vault_insights",
+    ),
+    path(
+        "reflection-vault/beliefs/",
+        views.reflection_vault_beliefs,
+        name="reflection_vault_beliefs",
+    ),
+    path(
+        "reflection-vault/clarity/",
+        views.reflection_vault_clarity,
+        name="reflection_vault_clarity",
+    ),
+    path(
+        "reflection-vault/search/",
+        views.reflection_vault_search,
+        name="reflection_vault_search",
+    ),
+    path(
+        "reflection-vault/analytics/",
+        views.reflection_vault_analytics,
+        name="reflection_vault_analytics",
+    ),
     path("choose-stage/", views.choose_stage, name="choose_stage"),
-    path(
-        "healing-session-choice/",
-        views.healing_session_choice,
-        name="healing_session_choice",
-    ),
-    path(
-        "start-new-session/",
-        views.start_new_session,
-        name="start_new_session",
-    ),
-    path(
-        "continue-session/",
-        views.continue_session,
-        name="continue_session",
-    ),
+    path("summary/", views.session_summary, name="session_summary"),
+    path("summary/save-to-soullog/", views.save_to_soullog, name="save_to_soullog"),
 ]

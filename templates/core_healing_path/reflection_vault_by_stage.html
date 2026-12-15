@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ stage_name }} - Reflection Vault - SoulOS{% endblock %}
+{% block soulos_module %}core_healing_path{% endblock %}
+{% block content %}
+<div class="container mx-auto px-4 py-8 max-w-6xl">
+    <header class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <a href="{% url 'core_healing_path:reflection_vault' %}" class="btn btn-ghost btn-sm mb-3">
+                ← Back to Reflection Vault
+            </a>
+            <h1 class="text-3xl font-bold text-primary">{{ stage_name }}</h1>
+            <p class="text-secondary mt-1">{{ total_entries }} entr{{ total_entries|pluralize:"y,ies" }} across all sessions</p>
+        </div>
+    </header>
+
+    {% if logs %}
+    <div class="space-y-4">
+        {% for log in logs %}
+        <article class="card">
+            <div class="card-body">
+                <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-3">
+                    <div class="flex items-center gap-3">
+                        <span class="badge badge-primary">{{ forloop.counter }}</span>
+                        <div>
+                            <p class="font-semibold">{{ log.entry|default:"—"|truncatechars:100 }}</p>
+                            <p class="text-sm text-tertiary">{{ log.created_at|date:"M d, Y" }}</p>
+                        </div>
+                    </div>
+                    {% if log.journey_stages.first %}
+                    <a href="{% url 'core_healing_path:reflection_vault_detail' log.journey_stages.first.journey.id %}" class="btn btn-secondary btn-sm">
+                        View Session
+                    </a>
+                    {% endif %}
+                </div>
+
+                <!-- Stage-specific fields -->
+                {% if stage_key == "tension_observer" %}
+                <div class="grid gap-3 sm:grid-cols-3 text-sm">
+                    {% if log.intensity %}<div><strong>Intensity:</strong> {{ log.intensity }}/10</div>{% endif %}
+                    {% if log.trigger %}<div><strong>Trigger:</strong> {{ log.get_trigger_display|default:log.trigger }}</div>{% endif %}
+                    {% if log.emotion %}<div><strong>Emotion:</strong> {{ log.get_emotion_display|default:log.emotion }}</div>{% endif %}
+                    {% if log.body_location %}<div><strong>Body:</strong> {{ log.get_body_location_display|default:log.body_location }}</div>{% endif %}
+                </div>
+                {% if log.observation_response %}
+                <div class="mt-3 p-3 rounded" style="background: var(--color-surface-muted);">
+                    <strong class="text-xs text-tertiary uppercase tracking-wider">Observation:</strong>
+                    <p class="text-secondary mt-1">{{ log.observation_response }}</p>
+                </div>
+                {% endif %}
+
+                {% elif stage_key == "awareness_lens" %}
+                <div class="grid gap-3 sm:grid-cols-2 text-sm">
+                    {% if log.awareness_type %}<div><strong>Type:</strong> {{ log.get_awareness_type_display|default:log.awareness_type }}</div>{% endif %}
+                    {% if log.emotion %}<div><strong>Emotion:</strong> {{ log.get_emotion_display|default:log.emotion }}</div>{% endif %}
+                </div>
+
+                {% elif stage_key == "belief_anchor" %}
+                <div class="space-y-3">
+                    {% if log.limiting_belief %}
+                    <div class="p-3 rounded" style="background: var(--color-bg-secondary); border-left: 3px solid var(--color-warning);">
+                        <strong class="text-xs text-tertiary uppercase tracking-wider">Limiting Belief:</strong>
+                        <p class="text-secondary mt-1">{{ log.get_limiting_belief_display|default:log.limiting_belief }}</p>
+                    </div>
+                    {% endif %}
+                    {% if log.custom_affirmation %}
+                    <div class="p-3 rounded" style="background: var(--color-bg-secondary); border-left: 3px solid var(--color-success);">
+                        <strong class="text-xs text-tertiary uppercase tracking-wider">Affirmation:</strong>
+                        <p class="text-secondary mt-1">{{ log.custom_affirmation }}</p>
+                    </div>
+                    {% endif %}
+                    {% if log.reframe %}
+                    <div class="p-3 rounded" style="background: var(--color-bg-secondary); border-left: 3px solid var(--color-primary);">
+                        <strong class="text-xs text-tertiary uppercase tracking-wider">Reframe:</strong>
+                        <p class="text-secondary mt-1">{{ log.reframe }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+                {% elif stage_key == "thought_analyzer" %}
+                <div class="grid gap-3 sm:grid-cols-3 text-sm">
+                    {% if log.intensity %}<div><strong>Intensity:</strong> {{ log.intensity }}/10</div>{% endif %}
+                    {% if log.thought_pattern_type %}<div><strong>Pattern:</strong> {{ log.get_thought_pattern_type_display|default:log.thought_pattern_type }}</div>{% endif %}
+                    {% if log.thought_value %}<div><strong>Value:</strong> {{ log.get_thought_value_display|default:log.thought_value }}</div>{% endif %}
+                </div>
+
+                {% elif stage_key == "alignment_practice" %}
+                <div class="space-y-2">
+                    {% if log.alignment_action %}<div class="p-2 rounded" style="background: var(--color-bg-secondary);"><strong class="text-xs text-tertiary uppercase tracking-wider">Action:</strong> <span class="text-secondary">{{ log.alignment_action }}</span></div>{% endif %}
+                    {% if log.stop_action %}<div class="p-2 rounded" style="background: var(--color-bg-secondary); border-left: 2px solid var(--color-danger);"><strong class="text-xs text-tertiary uppercase tracking-wider">Stop:</strong> <span class="text-secondary">{{ log.stop_action }}</span></div>{% endif %}
+                    {% if log.continue_action %}<div class="p-2 rounded" style="background: var(--color-bg-secondary); border-left: 2px solid var(--color-success);"><strong class="text-xs text-tertiary uppercase tracking-wider">Continue:</strong> <span class="text-secondary">{{ log.continue_action }}</span></div>{% endif %}
+                    {% if log.awareness_practice %}<div class="p-2 rounded" style="background: var(--color-bg-secondary); border-left: 2px solid var(--color-primary);"><strong class="text-xs text-tertiary uppercase tracking-wider">Practice:</strong> <span class="text-secondary">{{ log.awareness_practice }}</span></div>{% endif %}
+                    {% if log.challenge_situation %}<div class="p-2 rounded" style="background: var(--color-bg-secondary);"><strong class="text-xs text-tertiary uppercase tracking-wider">Challenge:</strong> <span class="text-secondary">{{ log.challenge_situation }}</span></div>{% endif %}
+                    {% if log.response_plan %}<div class="p-2 rounded" style="background: var(--color-bg-secondary); border-left: 2px solid var(--color-warning);"><strong class="text-xs text-tertiary uppercase tracking-wider">Response:</strong> <span class="text-secondary">{{ log.response_plan }}</span></div>{% endif %}
+                </div>
+
+                {% elif stage_key == "clarity_flow" %}
+                <div class="space-y-2">
+                    {% if log.entry %}<div class="p-3 rounded" style="background: var(--color-bg-secondary); border-left: 3px solid var(--color-warning);"><strong class="text-xs text-tertiary uppercase tracking-wider">Breakthrough:</strong> <p class="text-secondary mt-1">{{ log.entry }}</p></div>{% endif %}
+                    {% if log.clarity_statement %}<div class="p-3 rounded" style="background: var(--color-bg-secondary); border-left: 3px solid var(--color-primary);"><strong class="text-xs text-tertiary uppercase tracking-wider">Clarity:</strong> <p class="text-secondary mt-1">{{ log.clarity_statement }}</p></div>{% endif %}
+                    {% if log.understanding %}<div class="p-2 rounded" style="background: var(--color-bg-secondary);"><strong class="text-xs text-tertiary uppercase tracking-wider">Understanding:</strong> <span class="text-secondary">{{ log.understanding }}</span></div>{% endif %}
+                    {% if log.surprise %}<div class="p-2 rounded" style="background: var(--color-bg-secondary); border-left: 2px solid var(--color-primary);"><strong class="text-xs text-tertiary uppercase tracking-wider">Surprise:</strong> <span class="text-secondary">{{ log.surprise }}</span></div>{% endif %}
+                    {% if log.perspective_shift %}<div class="p-2 rounded" style="background: var(--color-bg-secondary); border-left: 2px solid var(--color-success);"><strong class="text-xs text-tertiary uppercase tracking-wider">Perspective Shift:</strong> <span class="text-secondary">{{ log.perspective_shift }}</span></div>{% endif %}
+                    {% if log.illusion_released %}<div class="p-2 rounded" style="background: var(--color-bg-secondary); border-left: 2px solid var(--color-info);"><strong class="text-xs text-tertiary uppercase tracking-wider">Illusion Released:</strong> <span class="text-secondary">{{ log.illusion_released }}</span></div>{% endif %}
+                    {% if log.remember_later %}<div class="p-2 rounded" style="background: var(--color-bg-secondary); border-left: 2px solid var(--color-warning);"><strong class="text-xs text-tertiary uppercase tracking-wider">Remember:</strong> <span class="text-secondary">{{ log.remember_later }}</span></div>{% endif %}
+                    {% if log.gratitude %}<div class="p-2 rounded" style="background: var(--color-bg-secondary); border-left: 3px solid var(--color-success);"><strong class="text-xs text-tertiary uppercase tracking-wider">Gratitude:</strong> <span class="text-secondary">{{ log.gratitude }}</span></div>{% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <nav class="flex justify-center gap-2 mt-6" aria-label="Pagination">
+        {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}" class="btn btn-secondary btn-sm">Previous</a>
+        {% endif %}
+        <span class="flex items-center px-3 text-secondary">
+            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+        </span>
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}" class="btn btn-secondary btn-sm">Next</a>
+        {% endif %}
+    </nav>
+    {% endif %}
+
+    {% else %}
+    <div class="empty-state" style="padding: 4rem 2rem; text-align: center;">
+        <div class="empty-state-icon" aria-hidden="true">📝</div>
+        <p class="empty-state-title">No entries for this stage</p>
+        <p class="empty-state-description">Complete a healing journey to see entries here.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

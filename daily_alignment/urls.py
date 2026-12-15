@@ -24,11 +24,10 @@ urlpatterns = [
     path("delete-task/<int:task_id>/", views.delete_task, name="delete_task"),
     path("edit-task/<int:task_id>/", views.edit_task, name="edit_task"),
     path("archive-task/<int:task_id>/", views.archive_task, name="archive_task"),
-    path(
-        "capture-interruption/",
-        views.capture_interruption,
-        name="capture_interruption",
-    ),
+    path("quick-capture/", views.quick_capture, name="quick_capture"),
     path("save-mantra/", views.save_mantra, name="save_mantra"),
+    path("save-desired-future/", views.save_desired_future, name="save_desired_future"),
     path("random-inspiration/", views.random_inspiration, name="random_inspiration"),
+    path("unactioned/", views.unactioned, name="unactioned"),
+    path("restore-thought/<int:task_id>/", views.restore_thought, name="restore_thought"),
 ]

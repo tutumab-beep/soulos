@@ -1,0 +1,74 @@
+{% load static %}
+<button type="button" class="qc-fab" id="qc-fab" aria-label="Capture thought"
+        title="Capture Thought" >+</button>
+
+<div class="drawer" id="qc-overlay" aria-hidden="true">
+    <div class="drawer-card">
+        <div class="section-header">
+            <h2>Capture Thought</h2>
+            <button type="button" class="btn btn-ghost btn-sm" id="qc-close" aria-label="Close">&times;</button>
+        </div>
+        <form id="qc-form" method="post" action="{% url 'daily_alignment:quick_capture' %}">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="qc-title">Thought</label>
+                <textarea name="title" id="qc-title" rows="4" class="form-control"
+                          placeholder="Capture a thought before it disappears." required autofocus></textarea>
+            </div>
+            <div class="form-group">
+                <p class="text-muted">How would you like to work with this thought?</p>
+                <label style="display:flex;align-items:center;gap:8px;margin:4px 0;">
+                    <input type="radio" name="mode" value="capture" checked> Thought Capture
+                </label>
+                <p class="text-xs text-muted" style="margin:0 0 8px 24px;">Capture the thought quickly and continue.</p>
+                <label style="display:flex;align-items:center;gap:8px;margin:4px 0;">
+                    <input type="radio" name="mode" value="think"> Think It Through
+                </label>
+                <p class="text-xs text-muted" style="margin:0 0 8px 24px;">Explore and understand the thought.</p>
+            </div>
+            <div class="quick-actions">
+                <button type="submit" class="btn btn-primary" id="qc-save">Continue</button>
+                <button type="button" class="btn btn-ghost" id="qc-cancel">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+    var fab = document.getElementById('qc-fab');
+    var drawer = document.getElementById('qc-overlay');
+    if (!fab || !drawer) return;
+    var closeBtn = document.getElementById('qc-close');
+    var cancelBtn = document.getElementById('qc-cancel');
+    var form = document.getElementById('qc-form');
+    function open() { drawer.classList.add('is-open'); drawer.setAttribute('aria-hidden','false'); document.body.style.overflow='hidden'; var ta=document.getElementById('qc-title'); if(ta) ta.focus(); }
+    function close() { drawer.classList.remove('is-open'); drawer.setAttribute('aria-hidden','true'); document.body.style.overflow=''; }
+    fab.addEventListener('click', open);
+    if (closeBtn) closeBtn.addEventListener('click', close);
+    if (cancelBtn) cancelBtn.addEventListener('click', close);
+    drawer.addEventListener('click', function (e) { if (e.target === drawer) close(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && drawer.classList.contains('is-open')) close(); });
+    if (form) {
+        form.addEventListener('submit', function (e) {
+            var mode = (form.querySelector('input[name="mode"]:checked') || {}).value;
+            if (mode === 'think') {
+                e.preventDefault();
+                var ta = document.getElementById('qc-title');
+                var thought = ta ? ta.value : '';
+                close();
+                var thinkDrawer = document.getElementById('think-drawer');
+                if (thinkDrawer) {
+                    thinkDrawer.classList.add('is-open');
+                    thinkDrawer.setAttribute('aria-hidden','false');
+                    document.body.style.overflow='hidden';
+                    var thinkTa = document.getElementById('think-content');
+                    if (thinkTa) { thinkTa.value = thought; thinkTa.focus(); }
+                }
+                form.reset();
+            }
+        });
+    }
+})();
+</script>

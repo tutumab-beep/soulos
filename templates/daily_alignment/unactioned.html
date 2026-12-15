@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Unactioned Thoughts - SoulOS{% endblock %}
+{% block soulos_module %}daily_alignment{% endblock %}
+
+{% block content %}
+<div class="daily-alignment">
+    <h1>Unactioned Thoughts</h1>
+    <p class="text-muted">Thoughts that have been with you for more than {{ days }} days and haven't been completed or archived. Nothing is deleted — they rest here until you're ready to work on them again.</p>
+
+    <div class="card" style="margin-bottom: var(--space-4);">
+        <div class="snapshot-header">
+            <div>
+                <h2>{{ total }} preserved thought{{ total|pluralize }}</h2>
+                <p class="text-muted">These have moved out of Daily Alignment to keep today clear.</p>
+            </div>
+            <a href="{% url 'daily_alignment:dashboard' %}" class="btn btn-secondary">Back to Daily Alignment</a>
+        </div>
+    </div>
+
+    {% if tasks %}
+        <ul class="task-list">
+            {% for task in tasks %}
+                <li class="task-item" style="flex-wrap: wrap; align-items: flex-start;">
+                    <span class="{% if task.completed %}completed{% endif %}" style="flex: 1 1 100%;">{{ task.title }}</span>
+                    <span class="badge badge-secondary">{{ task.get_thought_type_display }}</span>
+                    <span class="badge badge-ghost">{{ task.origin }}</span>
+                    {% if task.captured_as_interruption %}<span class="badge badge-primary" title="Interrupting thought"></span>{% endif %}
+                    {% if task.tags %}<span class="badge badge-primary">{{ task.tags }}</span>{% endif %}
+                    <span class="badge badge-warning">Unactioned</span>
+
+                    <details class="action-menu" style="flex: 1 1 100%; margin-top: var(--space-1);">
+                        <summary>Details &amp; context</summary>
+                        <div class="action-menu-panel" style="position: static; box-shadow: none; border: none; padding: 0;">
+                            <p class="text-xs text-muted">Captured {{ task.created_at|date:"M d, Y" }} · from {{ task.origin }}</p>
+                            {% if task.original_activity %}<p class="text-xs text-muted">Original context: {{ task.original_activity }}</p>{% endif %}
+                            {% if task.source_record %}<p class="text-xs text-muted">Original record date: {{ task.source_record }}</p>{% endif %}
+                        </div>
+                    </details>
+
+                    <form method="POST" action="{% url 'daily_alignment:restore_thought' task.id %}" style="flex: 1 1 100%; display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); align-items: center;">
+                        {% csrf_token %}
+                        <label for="target-{{ task.id }}" class="text-sm text-secondary">Work on this thought — restore to:</label>
+                        <select name="target" id="target-{{ task.id }}" class="form-control" style="flex: 0 0 auto;">
+                            <option value="original">Original Module</option>
+                            <option value="thought_capture" selected>Thought Capture</option>
+                            <option value="current_reality">Current Reality</option>
+                            <option value="daily_alignment">Daily Alignment</option>
+                            <option value="core_healing_path">Core Healing Path</option>
+                            <option value="awareness_recall">Awareness Recall</option>
+                        </select>
+                        <button type="submit" class="btn btn-primary btn-sm">Restore</button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <div class="empty-state">
+            <p class="empty-state-title">No unactioned thoughts</p>
+            <p class="empty-state-description">Nothing has been left untouched for more than {{ days }} days. Your thoughts are all active or resolved.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

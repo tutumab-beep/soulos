@@ -446,6 +446,7 @@ def save_daily_alignment(request):
                 "question_2": request.POST.get("question_2"),
                 "question_3": request.POST.get("question_3"),
                 "question_4": request.POST.get("question_4"),
+                "supporting_future": request.POST.get("supporting_future", ""),
             },
         )
 
@@ -456,6 +457,7 @@ def save_daily_alignment(request):
             alignment.question_2 = request.POST.get("question_2")
             alignment.question_3 = request.POST.get("question_3")
             alignment.question_4 = request.POST.get("question_4")
+            alignment.supporting_future = request.POST.get("supporting_future", alignment.supporting_future)
             alignment.save()
 
         return JsonResponse({"success": True})

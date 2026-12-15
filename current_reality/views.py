@@ -113,6 +113,7 @@ def index(request):
         "random_thought": _random_thought(request.user, scope),
         "recent_insight": _recent_discovery(request.user, scope),
         "moment_insight": _random_thought(request.user, scope),
+        "past_influence": _past_influence(request.user),
     }
     return render(request, "current_reality/index.html", context)
 
@@ -122,3 +123,11 @@ def index(request):
 def next_insight(request):
     mode = "all" if request.POST.get("mode") == "all" else "today"
     return JsonResponse({"text": _random_thought(request.user, mode)})
+
+
+def _past_influence(user):
+    try:
+        from system_apps.dashboard_app.life import past_influence as _pi
+        return _pi(user)
+    except Exception:
+        return {"diaries": [], "themes": [], "healing_insights": []}

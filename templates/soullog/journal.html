@@ -1,110 +1,277 @@
 {% extends "base.html" %}
+
 {% load static %}
 
+
+
 {% block title %}SoulLog - SoulOS{% endblock %}
+
 {% block soullog_module %}soullog{% endblock %}
+
 {% block soulos_module %}soullog{% endblock %}
 
+
+
 {% block content %}
+
 <div class="soullog-writing">
+
+    {% include "soullog/_nav.html" with active="entries" %}
+
     <div class="page-header">
+
         <h1 class="page-title">SoulLog</h1>
-        <p class="page-subtitle">What do I want to express?</p>
+
+        <p class="page-subtitle">A place to preserve reflections, experiences, insights, and meaningful moments.</p>
+
     </div>
+
+
+
+    {% if saved_entry %}
+
+    <div class="card" role="status" style="margin-bottom: var(--space-3);border-left:4px solid var(--color-primary, #6d28d9);">
+
+        <p style="margin:0 0 var(--space-2);">Entry saved to SoulLog.</p>
+
+        <a href="#soullog-content" class="btn btn-primary btn-sm">Continue Writing</a>
+
+        <a href="#entry-{{ saved_entry.id }}" class="btn btn-secondary btn-sm">View Entry</a>
+
+    </div>
+
+    {% endif %}
 
     <div class="card soul-card--flush" style="padding: var(--space-5);">
+
         <form method="post" action="{% url 'soullog:add_entry' %}" id="soullog-write-form">
+
             {% csrf_token %}
+
             <div class="form-group">
+
                 <label for="soullog-entry-type">Entry Type</label>
+
                 <select name="entry_type" id="soullog-entry-type" class="form-control">
+
                     <option value="JOURNAL">Journal</option>
+
                     <option value="REFLECTION">Reflection</option>
+
                     <option value="EXPRESSION">Expression</option>
+
                     <option value="LIFE_EXPERIENCE">Life Experience</option>
+
                     <option value="INSIGHT">Insight</option>
+
                 </select>
+
             </div>
+
             <div class="form-group">
+
                 <label for="soullog-content">Write freely</label>
+
                 <textarea name="content" id="soullog-content" rows="8" class="form-control"
-                          placeholder="Let it all out. No structure required." required></textarea>
+
+                          placeholder="What happened today?" required></textarea>
+
             </div>
+
             <div class="quick-actions">
-                <button type="submit" class="btn btn-primary">Save Entry</button>
+
+                            <details style="margin-top:var(--space-2);">
+                <summary class="text-muted text-sm">Past · Present · Future (optional)</summary>
+                <div class="form-group"><label>Past — What influenced this?</label>
+                  <input name="past_influence" class="form-control" placeholder="What influenced this?"></div>
+                <div class="form-group"><label>Present — What is happening now?</label>
+                  <input name="present_focus" class="form-control" placeholder="What is happening now?"></div>
+                <div class="form-group"><label>Future — What direction does this point toward?</label>
+                  <input name="future_direction" class="form-control" placeholder="What direction does this point toward?"></div>
+            </details>
+            <button type="submit" class="btn btn-primary">Save Entry</button>
+
             </div>
+
         </form>
+
     </div>
+
+
 
     <div class="card" style="margin-top: var(--space-4);">
+
         <div class="section-header">
+
             <h2>Recent Entries</h2>
+
             <a href="{% url 'soullog:journal' %}" class="btn btn-secondary btn-sm">New Entry</a>
+
         </div>
+
         <form method="get" style="display:flex; gap:var(--space-2); flex-wrap:wrap; margin-bottom:var(--space-3);">
+
             <input type="date" name="date" value="{{ selected_date|default:'' }}" class="form-control" style="flex:0 0 auto;">
+
             <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+
             {% if selected_date %}<a href="{% url 'soullog:journal' %}" class="btn btn-ghost btn-sm">Clear</a>{% endif %}
+
         </form>
 
+
+
         {% if entries %}
+
         <div class="entries-list">
+
             {% for entry in entries %}
-            <div class="entry-card card">
+
+            <div class="entry-card card" id="entry-{{ entry.id }}">
+
                 <div class="entry-meta">
+
                     {% if entry.entry_type == 'THINK_IT_THROUGH' %}<span class="badge badge-primary" title="Think It Through"> Think It Through</span>
+
                     {% elif entry.entry_type == 'REFLECTION' %}<span class="badge badge-primary">Reflection</span>
+
                     {% elif entry.entry_type == 'EXPRESSION' %}<span class="badge badge-primary">Expression</span>
+
                     {% elif entry.entry_type == 'LIFE_EXPERIENCE' %}<span class="badge badge-primary">Life Experience</span>
+
                     {% elif entry.entry_type == 'INSIGHT' %}<span class="badge badge-primary">Insight</span>
+
                     {% else %}<span class="badge badge-secondary">Journal</span>{% endif %}
-                    <small class="text-muted">{{ entry.created_at|date:"M d, Y H:i" }}</small>
+
+                    <small class="text-muted">{{ entry.created_at|date:"M d, Y" }} &middot; {{ entry.created_at|date:"H:i" }}</small>
+
                 </div>
-                <details class="entry-preview">
+
+                <details class="entry-preview" id="entry-details-{{ entry.id }}">
+
                     <summary>
+
                         <span class="entry-preview-text">{{ entry.content|truncatechars:150 }}</span>
+
                         <span class="entry-read-more">Read More</span>
+
                     </summary>
+
                     <p class="entry-full">{{ entry.content|linebreaks }}</p>
+
                 </details>
+
                 <small class="text-muted entry-tags">
+
                     {% if entry.mood %}Mood: {{ entry.mood }}{% endif %}
-                    {% if entry.anchor %} · Anchor: {{ entry.anchor }}{% endif %}
-                    {% if entry.tags %} · Tags: {{ entry.tags }}{% endif %}
+
+                    {% if entry.anchor %} Â&middot; Anchor: {{ entry.anchor }}{% endif %}
+
+                    {% if entry.tags %} Â&middot; Tags: {{ entry.tags }}{% endif %}
+
                 </small>
-                <div class="entry-actions">
-                    <a href="{% url 'soullog:edit_entry' entry.id %}" class="btn btn-sm btn-secondary">Edit</a>
-                    <form method="post" action="{% url 'soullog:delete_entry' entry.id %}" style="display:inline;">
-                        {% csrf_token %}
-                        <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Delete this entry?')">Delete</button>
-                    </form>
+
+                {% if entry.past_influence or entry.present_focus or entry.future_direction %}
+                <div class="text-sm text-muted" style="margin-top:var(--space-1);">
+                  {% if entry.past_influence %}<div><strong>Past:</strong> {{ entry.past_influence }}</div>{% endif %}
+                  {% if entry.present_focus %}<div><strong>Present:</strong> {{ entry.present_focus }}</div>{% endif %}
+                  {% if entry.future_direction %}<div><strong>Future:</strong> {{ entry.future_direction }}</div>{% endif %}
                 </div>
+                {% endif %}
+                <div class="entry-actions">
+
+                    <button type="button" class="btn btn-sm btn-secondary" data-open-entry="entry-details-{{ entry.id }}">Open</button>
+
+                    <a href="{% url 'soullog:edit_entry' entry.id %}" class="btn btn-sm btn-secondary">Edit</a>
+
+                    <form method="post" action="{% url 'soullog:delete_entry' entry.id %}" style="display:inline;">
+
+                        {% csrf_token %}
+
+                        <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Delete this entry?')">Delete</button>
+
+                    </form>
+
+                </div>
+
             </div>
+
             {% endfor %}
+
         </div>
 
+
+
         {% if is_paginated %}
+
         <nav class="pagination mt-4 flex items-center justify-center gap-2" aria-label="Journal pagination">
+
             {% if page_obj.has_previous %}
+
             <a href="?page={{ page_obj.previous_page_number }}&date={{ selected_date|default:'' }}" class="btn btn-secondary btn-sm" rel="prev">Previous</a>
+
             {% else %}
+
             <span class="btn btn-secondary btn-sm opacity-50">Previous</span>
+
             {% endif %}
+
             <span class="pagination-info text-sm px-2">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+
             {% if page_obj.has_next %}
+
             <a href="?page={{ page_obj.next_page_number }}&date={{ selected_date|default:'' }}" class="btn btn-secondary btn-sm" rel="next">Next</a>
+
             {% else %}
+
             <span class="btn btn-secondary btn-sm opacity-50">Next</span>
+
             {% endif %}
+
         </nav>
+
         {% endif %}
+
         {% else %}
+
         <div class="empty-state">
+
             <p class="empty-state-title">No entries yet</p>
+
             <p class="empty-state-description">Start your first entry.</p>
+
             <div class="empty-state-action"><a href="#soullog-content" class="btn btn-primary btn-sm">Create Entry</a></div>
+
         </div>
+
         {% endif %}
+
     </div>
+
 </div>
+
+<script>
+
+(function(){
+
+  var sel=document.getElementById('soullog-entry-type'), ta=document.getElementById('soullog-content');
+
+  if(!sel||!ta) return;
+
+  var ph={JOURNAL:"What happened today?",REFLECTION:"What are you reflecting on?",EXPRESSION:"What needs to be expressed?",LIFE_EXPERIENCE:"Describe the experience.",INSIGHT:"What realization did you have?"};
+
+  function upd(){ ta.placeholder=ph[sel.value]||ph.JOURNAL; }
+
+  sel.addEventListener('change',upd); upd();
+
+  document.querySelectorAll('[data-open-entry]').forEach(function(b){
+
+    b.addEventListener('click',function(){ var d=document.getElementById(b.dataset.openEntry); if(d){ d.open=!d.open; } });
+
+  });
+
+})();
+
+</script>
+
 {% endblock %}

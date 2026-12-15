@@ -118,16 +118,25 @@ def index(request):
     )
     universal = analyzer.universal_analysis(request.user, scope, selected_modules)
 
-    # Visibility Engine — filtered by selected modules
+    # Visibility Engine — filtered by selected modules + scope
     from .services.visibility_engine import build_visibility
 
-    vis_days = {"today": 1, "7d": 7, "30d": 30, "90d": 90}.get(scope, 30)
-    visibility = build_visibility(request.user, vis_days, selected_modules)
+    visibility = build_visibility(request.user, scope, selected_modules)
 
-    # Meaning Engine — filtered by selected modules
+    # Meaning Engine — filtered by selected modules + scope
     from .services.meaning_engine import build_meaning
 
-    meaning = build_meaning(request.user, vis_days, selected_modules)
+    meaning = build_meaning(request.user, scope, selected_modules)
+
+    # Interrupting Thoughts Engine — repeated thoughts from existing entries.
+    from .services.interrupting_thoughts_engine import build_interrupting_thoughts
+
+    interrupting = build_interrupting_thoughts(request.user, scope, selected_modules)
+
+    # Unactioned Thoughts Engine — thoughts untouched for 5+ days.
+    from .services.unactioned_thoughts_engine import build_unactioned_analytics
+
+    unactioned = build_unactioned_analytics(request.user)
 
     # Scope display info — transparency about what was analyzed.
     module_labels = {k: v for k, v in analyzer.MODULES}
@@ -150,7 +159,22 @@ def index(request):
         "visibility": visibility,
         "meaning": meaning,
         "scope_display": scope_display,
+        "interrupting": interrupting,
+        "unactioned": unactioned,
     }
+    try:
+        from system_apps.dashboard_app.life import build_timeline
+        tl = build_timeline(request.user)
+        context["life_direction"] = {
+            "past_themes": tl["past"]["themes"],
+            "current_themes": [d["theme"] for d in tl.get("_x", [])] or result.get("top_themes", []),
+            "future_themes": [d.get("direction", "") for d in tl["future"]["directions"] if d.get("direction")],
+            "alignment_trend": tl["future"]["alignment_trend"],
+            "emerging_patterns": tl["past"]["healing_insights"],
+            "growth_trend": tl["alignment"],
+        }
+    except Exception:
+        context["life_direction"] = {}
     return render(request, "analysis_center/index.html", context)
 
 

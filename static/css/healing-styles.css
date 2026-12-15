@@ -7,7 +7,7 @@
 /* ── Design tokens — SoulOS "Aurora" identity ──────────────────── */
 :root {
   /* Brand & signature gradient */
-  --color-primary: #5E4BE6;
+  --color-primary: #8e8aaa;
   --color-primary-hover: #4F3DD1;
   --color-primary-active: #4232B8;
   --color-primary-soft: rgba(94, 75, 230, .12);
@@ -989,6 +989,33 @@ footer a:hover { color: var(--color-primary); }
 .think-fab:active { transform: translateY(0); }
 @media (max-width: 480px) {
   .think-fab { width: 48px; height: 48px; font-size: 19px; right: var(--space-3); bottom: calc(var(--space-3) + 60px); }
+}
+
+/* ── Quick Capture FAB ── */
+.qc-fab {
+  position: fixed;
+  right: var(--space-4);
+  bottom: calc(var(--space-4) + 140px);
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: none;
+  background: var(--color-accent, #00b8a9);
+  color: #fff;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.qc-fab:hover { transform: translateY(-2px); box-shadow: 0 8px 26px rgba(0, 0, 0, 0.34); }
+.qc-fab:active { transform: translateY(0); }
+@media (max-width: 480px) {
+  .qc-fab { width: 48px; height: 48px; font-size: 19px; right: var(--space-3); bottom: calc(var(--space-3) + 130px); }
 }
 
 /* ── Horizontal alignment rating (segmented, one-hand friendly) ── */

@@ -123,19 +123,29 @@ TENSION_WORDS = {
 }
 
 
-def _cutoff(days):
+def _cutoff(scope):
+    """Start-of-window cutoff for a scope (None = all time)."""
+    if scope == "all":
+        return None
+    if scope == "today":
+        return timezone.now().date()
+    days = {"7d": 7, "30d": 30, "90d": 90}.get(scope, 30)
     return timezone.now() - timedelta(days=days)
 
 
-def _collect(user, days, modules=None):
-    """Return list of (text, created_at) within last `days` days.
+def _collect(user, scope, modules=None):
+    """Return list of (text, created_at) within the given scope.
     If `modules` is given, only collect from those module keys."""
-    cutoff = _cutoff(days)
+    cutoff = _cutoff(scope)
     items = []
     want = set(modules) if modules else None
 
     def _in(qs, date_field="created_at"):
-        return qs.filter(**{f"{date_field}__gte": cutoff})
+        if cutoff is None:
+            return qs
+        if isinstance(cutoff, timezone.datetime):
+            return qs.filter(**{f"{date_field}__gte": cutoff})
+        return qs.filter(**{f"{date_field}__date__gte": cutoff})
 
     if want is None or "soullog" in want:
         try:
@@ -229,10 +239,11 @@ def _tension_counts(items):
     return counts
 
 
-def build_meaning(user, days=30, modules=None):
+def build_meaning(user, scope="30d", modules=None):
     """Build the four meaning cards with evidence.
+    `scope` is a scope key (today/7d/30d/90d/all).
     `modules` is a list of module keys to include; None = all."""
-    items = _collect(user, days, modules)
+    items = _collect(user, scope, modules)
     half = len(items) // 2 if items else 0
     # Split into earlier vs recent halves by position (proxy for time)
     earlier = items[:half]
@@ -331,5 +342,5 @@ def build_meaning(user, days=30, modules=None):
         "changing": changing,
         "surprising": surprising,
         "total_items": len(items),
-        "days": days,
+        "scope": scope,
     }

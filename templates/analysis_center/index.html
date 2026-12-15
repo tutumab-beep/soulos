@@ -388,6 +388,182 @@
     </div>
     {% endif %}
 
+    {# ═══ INTERRUPTING THOUGHTS — what keeps coming back. ═══ #}
+    {% if interrupting.total_interrupting %}
+    <div class="visibility-grid" style="margin-top: var(--space-4);">
+
+        {# Most Frequent Interrupting Thoughts #}
+        <div class="card visibility-card">
+            <h2 class="visibility-title">What keeps interrupting me?</h2>
+            <p class="visibility-q">Thoughts that repeatedly return.</p>
+            {% if interrupting.most_frequent %}
+            <ul class="visibility-list">
+                {% for t in interrupting.most_frequent %}
+                <li class="visibility-item">
+                    <span class="visibility-theme">“{{ t.thought|truncatechars:80 }}”</span>
+                    <span class="badge badge-primary">{{ t.count }}×</span>
+                    <span class="text-xs text-muted">across {{ t.module_count }} module{% if t.module_count != 1 %}s{% endif %} · {{ t.trend }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}<p class="text-muted">No repeated thoughts in this range.</p>{% endif %}
+        </div>
+
+        {# Emerging Interrupting Thoughts #}
+        <div class="card visibility-card">
+            <h2 class="visibility-title">What keeps returning more?</h2>
+            <p class="visibility-q">Thoughts appearing more often recently.</p>
+            {% if interrupting.emerging %}
+            <ul class="visibility-list">
+                {% for t in interrupting.emerging %}
+                <li class="visibility-item">
+                    <span class="visibility-theme">“{{ t.thought|truncatechars:80 }}”</span>
+                    <span class="badge badge-primary">{{ t.trend }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}<p class="text-muted">Nothing newly increasing in this range.</p>{% endif %}
+        </div>
+
+        {# Resolved Interrupting Thoughts #}
+        <div class="card visibility-card">
+            <h2 class="visibility-title">What has stopped interrupting?</h2>
+            <p class="visibility-q">Thoughts that returned before but not now.</p>
+            {% if interrupting.resolved %}
+            <ul class="visibility-list">
+                {% for t in interrupting.resolved %}
+                <li class="visibility-item">
+                    <span class="visibility-theme">“{{ t.thought|truncatechars:80 }}”</span>
+                    <span class="badge badge-secondary">{{ t.count }}× before</span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}<p class="text-muted">No previously-recurring thoughts resolved in this range.</p>{% endif %}
+        </div>
+
+
+    {% endif %}
+
+    {# ═══ UNACTIONED THOUGHTS — thoughts left untouched. ═══ #}
+    {% if unactioned.total_unactioned %}
+    <div class="visibility-grid" style="margin-top: var(--space-4);">
+
+        <div class="card visibility-card">
+            <h2 class="visibility-title">Unactioned Thoughts</h2>
+            <p class="visibility-q">{{ unactioned.total_unactioned }} thought{{ unactioned.total_unactioned|pluralize }} untouched for more than {{ unactioned.days }} days. Preserved, never deleted.</p>
+            {% if unactioned.insights %}
+            <ul class="visibility-list">
+                {% for insight in unactioned.insights %}
+                <li class="visibility-item"><span class="visibility-theme">{{ insight }}</span></li>
+                {% endfor %}
+            </ul>
+            {% else %}<p class="text-muted">No notable patterns among unactioned thoughts.</p>{% endif %}
+            <a href="{% url 'daily_alignment:unactioned' %}" class="btn btn-secondary btn-sm" style="margin-top: var(--space-2);">Open Unactioned Thoughts</a>
+        </div>
+
+        {% if unactioned.most_repeated %}
+        <div class="card visibility-card">
+            <h2 class="visibility-title">Most repeated</h2>
+            <p class="visibility-q">Unactioned thoughts whose wording keeps returning.</p>
+            <ul class="visibility-list">
+                {% for t in unactioned.most_repeated %}
+                <li class="visibility-item">
+                    <span class="visibility-theme">“{{ t.thought|truncatechars:80 }}”</span>
+                    <span class="badge badge-primary">{{ t.count }}×</span>
+                    <span class="text-xs text-muted">across {{ t.module_count }} module{% if t.module_count != 1 %}s{% endif %}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if unactioned.persistent %}
+        <div class="card visibility-card">
+            <h2 class="visibility-title">Most persistent</h2>
+            <p class="visibility-q">Longest-untouched thoughts.</p>
+            <ul class="visibility-list">
+                {% for t in unactioned.persistent %}
+                <li class="visibility-item">
+                    <span class="visibility-theme">“{{ t.thought|truncatechars:80 }}”</span>
+                    <span class="badge badge-warning">{{ t.days }}d</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if unactioned.cross_module %}
+        <div class="card visibility-card">
+            <h2 class="visibility-title">Cross-module thoughts</h2>
+            <p class="visibility-q">Thoughts appearing across more than one module.</p>
+            <ul class="visibility-list">
+                {% for t in unactioned.cross_module %}
+                <li class="visibility-item">
+                    <span class="visibility-theme">“{{ t.thought|truncatechars:70 }}”</span>
+                    <span class="text-xs text-muted">{{ t.modules|join:", " }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if unactioned.themes %}
+        <div class="card visibility-card">
+            <h2 class="visibility-title">Recurring concerns</h2>
+            <p class="visibility-q">Themes among unactioned thoughts.</p>
+            <ul class="visibility-list">
+                {% for t in unactioned.themes %}
+                <li class="visibility-item">
+                    <span class="visibility-theme">{{ t.theme }}</span>
+                    <span class="badge badge-secondary">{{ t.count }}</span>
+                    <span class="text-xs text-muted">across {{ t.module_count }} module{% if t.module_count != 1 %}s{% endif %}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if unactioned.recurring_questions %}
+        <div class="card visibility-card">
+            <h2 class="visibility-title">Recurring questions</h2>
+            <p class="visibility-q">Questions that keep resurfacing.</p>
+            <ul class="visibility-list">
+                {% for q in unactioned.recurring_questions %}
+                <li class="visibility-item">
+                    <span class="visibility-theme">{{ q.question|truncatechars:90 }}</span>
+                    <span class="badge badge-primary">{{ q.count }}×</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if unactioned.purpose.percent %}
+        <div class="card visibility-card">
+            <h2 class="visibility-title">Purpose-related share</h2>
+            <p class="visibility-q">Purpose-related thoughts account for {{ unactioned.purpose.percent }}% of Unactioned Thoughts.</p>
+            <div class="progress-bar-container">
+                <div class="progress-bar" style="width: {{ unactioned.purpose.percent }}%"></div>
+            </div>
+            <p class="text-xs text-muted">{{ unactioned.purpose.count }} of {{ unactioned.purpose.total }} unactioned thoughts</p>
+        </div>
+        {% endif %}
+
+    </div>
+    {% endif %}
+
+    {% if life_direction %}
+    <div class="card" style="margin-top: var(--space-4);">
+        <h2>Life Direction Analysis</h2>
+        <p><strong>Past Themes:</strong> {{ life_direction.past_themes|join:", "|default:"—" }}</p>
+        <p><strong>Current Themes:</strong> {{ life_direction.current_themes|join:", "|default:"—" }}</p>
+        <p><strong>Future Themes:</strong> {{ life_direction.future_themes|join:", "|default:"—" }}</p>
+        {% if life_direction.alignment_trend %}<p><strong>Alignment Trend:</strong> {% for d,s in life_direction.alignment_trend %}{{ d }}: {{ s }}% {% endfor %}</p>{% endif %}
+        {% if life_direction.growth_trend.score is not None %}<p><strong>Alignment Score:</strong> {{ life_direction.growth_trend.score }}%</p>{% endif %}
+        {% for p in life_direction.emerging_patterns %}<p><strong>Emerging Pattern:</strong> {{ p|truncatechars:180 }}</p>{% endfor %}
+    </div>
+    {% endif %}
+
     <div class="card" style="margin-top: var(--space-4);">
         <h2>Generate Report</h2>
         <p class="text-muted">Export this analysis for the selected module and scope.</p>

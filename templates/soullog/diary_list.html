@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Daily Diary - SoulLog{% endblock %}
+{% block soulos_module %}soullog{% endblock %}
+{% block content %}
+<div class="soullog-writing">
+  <div class="page-header"><h1 class="page-title">Daily Diary</h1><p class="page-subtitle">Your days, written as one story.</p></div>
+  {% include "soullog/_nav.html" with active="diary" %}
+  <div class="card">
+    <form method="get" style="display:flex;gap:var(--space-2);flex-wrap:wrap;align-items:end;">
+      <input type="search" name="q" value="{{ q }}" placeholder="Search summary, narrative, entries…" class="form-control" style="flex:1 1 220px;">
+      <input type="date" name="date" value="{{ selected_date }}" class="form-control" style="flex:0 0 auto;">
+      <select name="month" class="form-control" style="flex:0 0 auto;"><option value="">Any month</option>
+        {% for v,l in months %}<option value="{{ v }}" {% if month|stringformat:'s' == v|stringformat:'s' %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+      <select name="year" class="form-control" style="flex:0 0 auto;"><option value="">Any year</option>
+        {% for y in years %}<option value="{{ y }}" {% if year|stringformat:'s' == y|stringformat:'s' %}selected{% endif %}>{{ y }}</option>{% endfor %}</select>
+      <select name="theme" class="form-control" style="flex:0 0 auto;"><option value="">Any theme</option>
+        {% for t in all_themes %}<option value="{{ t }}" {% if theme == t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+      <button class="btn btn-secondary btn-sm">Filter</button>
+      <a href="{% url 'soullog:diary_list' %}" class="btn btn-ghost btn-sm">Clear</a>
+    </form>
+  </div>
+  {% for diary in diaries %}
+  <div class="entry-card card" style="margin-top:var(--space-3);">
+    <div class="entry-meta"><strong>{{ diary.date|date:"d F Y" }}</strong><small class="text-muted">Entries: {{ diary.entry_count }}</small></div>
+    {% if diary.themes %}<p>{% for t in diary.themes %}<span class="badge badge-secondary">{{ t }}</span> {% endfor %}</p>{% endif %}
+    <p>{{ diary.summary|truncatechars:220 }}</p>
+    <a href="{% url 'soullog:diary_detail' diary.id %}" class="btn btn-primary btn-sm">Open Diary</a>
+  </div>
+  {% empty %}
+    <div class="empty-state" style="margin-top:var(--space-3);"><p class="empty-state-title">No diaries yet</p>
+    <p class="empty-state-description">Diaries are created automatically after midnight for days with entries.</p></div>
+  {% endfor %}
+  {% if is_paginated %}<p class="text-sm text-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&q={{ q }}&date={{ selected_date }}&month={{ month }}&year={{ year }}&theme={{ theme }}">Previous</a>{% endif %}
+    {% if page_obj.has_next %} · <a href="?page={{ page_obj.next_page_number }}&q={{ q }}&date={{ selected_date }}&month={{ month }}&year={{ year }}&theme={{ theme }}">Next</a>{% endif %}</p>{% endif %}
+</div>
+{% endblock %}

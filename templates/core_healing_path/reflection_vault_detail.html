@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% load static %}
+{% load healing_tags %}
+{% block title %}Session Detail - Reflection Vault - SoulOS{% endblock %}
+{% block soulos_module %}core_healing_path{% endblock %}
+{% block content %}
+<div class="container mx-auto px-4 py-8 max-w-4xl">
+    <header class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <a href="{% url 'core_healing_path:reflection_vault' %}" class="btn btn-ghost btn-sm mb-3">
+                ← Back to Reflection Vault
+            </a>
+            <h1 class="text-3xl font-bold text-primary">Healing Session Detail</h1>
+            <p class="text-secondary mt-1">{{ journey.started_at|date:"F d, Y" }} • {{ journey.tension_log.entry|default:"Untitled"|truncatechars:80 }}</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <span class="badge {% if journey.status == 'completed' %}badge-secondary{% else %}badge-primary{% endif %}">
+                {{ journey.get_status_display }}
+            </span>
+            {% if journey.completed_at %}
+            <span class="badge badge-outline">Completed {{ journey.completed_at|date:"M d, Y" }}</span>
+            {% endif %}
+        </div>
+    </header>
+
+    <!-- Session Overview Card -->
+    <section class="card mb-8" style="border: 2px solid var(--color-primary); background: linear-gradient(135deg, var(--color-surface), var(--color-surface-muted));">
+        <div class="card-header" style="background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark)); color: white;">
+            <h2 class="text-xl font-semibold flex items-center gap-2">
+                <span aria-hidden="true">📋</span>
+                Session Overview
+            </h2>
+        </div>
+        <div class="card-body space-y-4">
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                    <label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Trigger</label>
+                    <p class="text-secondary">{{ journey.tension_log.trigger|default:"—" }}</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Tension Intensity</label>
+                    <p class="text-secondary">{{ journey.tension_log.intensity|default:"—" }}/10</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Stages Completed</label>
+                    <p class="text-secondary">{{ journey.stages.count }} / {{ stages|length }}</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Duration</label>
+                    {% if journey.completed_at %}
+                    <p class="text-secondary">{{ journey.started_at|timesince:journey.completed_at }}</p>
+                    {% else %}
+                    <p class="text-secondary">{{ journey.started_at|timesince }} (in progress)</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="pt-4 border-t">
+                <p class="text-secondary"><strong>Original Entry:</strong> {{ journey.tension_log.entry|default:"—" }}</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Detailed Journey Stages -->
+    <section class="space-y-6">
+        {% for stage_key, stage_name in stages %}
+        {% with log=journey.stages.all|get_stage_log:stage_key completed_at=journey.stages.all|get_stage_completed_at:stage_key %}
+        {% if log %}
+        <article class="card">
+            <header class="card-header flex items-center gap-3">
+                <span class="badge badge-primary">{{ forloop.counter }}</span>
+                <h3 class="font-semibold">{{ stage_name }}</h3>
+                {% if completed_at %}
+                <span class="badge badge-ghost ml-auto text-xs">{{ completed_at|date:"M d, Y H:i" }}</span>
+                {% endif %}
+            </header>
+            <div class="card-body space-y-4">
+                {% if stage_key == "tension_observer" %}
+                <div class="prose text-secondary">{{ log.entry }}</div>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Intensity</label><p class="text-secondary">{{ log.intensity }}/10</p></div>
+                    <div><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Trigger</label><p class="text-secondary">{{ log.trigger }}</p></div>
+                    {% if log.emotion %}<div><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Emotion</label><p class="text-secondary">{{ log.get_emotion_display|default:log.emotion }}</p></div>{% endif %}
+                    {% if log.body_location %}<div><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Body Location</label><p class="text-secondary">{{ log.get_body_location_display|default:log.body_location }}</p></div>{% endif %}
+                    {% if log.observation_response %}<div class="sm:col-span-2"><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Observation</label><p class="text-secondary">{{ log.observation_response }}</p></div>{% endif %}
+                </div>
+
+                {% elif stage_key == "awareness_lens" %}
+                <div class="prose text-secondary">{{ log.entry }}</div>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    {% if log.awareness_type %}<div><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Awareness Type</label><p class="text-secondary">{{ log.get_awareness_type_display|default:log.awareness_type }}</p></div>{% endif %}
+                    {% if log.emotion %}<div><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Emotion</label><p class="text-secondary">{{ log.get_emotion_display|default:log.emotion }}</p></div>{% endif %}
+                </div>
+
+                {% elif stage_key == "belief_anchor" %}
+                {% if log.limiting_belief %}
+                <div class="p-4 rounded" style="background: var(--color-bg-secondary); border-left: 4px solid var(--color-warning);">
+                    <label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Limiting Belief</label>
+                    <p class="text-secondary">{{ log.get_limiting_belief_display|default:log.limiting_belief }}</p>
+                </div>
+                {% endif %}
+                {% if log.custom_affirmation %}
+                <div class="p-4 rounded" style="background: var(--color-bg-secondary); border-left: 4px solid var(--color-success);">
+                    <label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Affirmation</label>
+                    <p class="text-secondary">{{ log.custom_affirmation }}</p>
+                </div>
+                {% endif %}
+                {% if log.reframe %}
+                <div class="p-4 rounded" style="background: var(--color-bg-secondary); border-left: 4px solid var(--color-primary);">
+                    <label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Reframe</label>
+                    <p class="text-secondary">{{ log.reframe }}</p>
+                </div>
+                {% endif %}
+                {% if log.entry %}
+                <div class="prose text-secondary">{{ log.entry }}</div>
+                {% endif %}
+
+                {% elif stage_key == "thought_analyzer" %}
+                <div class="prose text-secondary">{{ log.entry }}</div>
+                <div class="grid gap-4 sm:grid-cols-3">
+                    <div><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Intensity</label><p class="text-secondary">{{ log.intensity }}/10</p></div>
+                    {% if log.thought_pattern_type %}<div><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Pattern Type</label><p class="text-secondary">{{ log.get_thought_pattern_type_display|default:log.thought_pattern_type }}</p></div>{% endif %}
+                    {% if log.thought_value %}<div><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Thought Value</label><p class="text-secondary">{{ log.get_thought_value_display|default:log.thought_value }}</p></div>{% endif %}
+                </div>
+
+                {% elif stage_key == "alignment_practice" %}
+                <div class="prose text-secondary">{{ log.entry }}</div>
+                <div class="space-y-3">
+                    {% if log.alignment_action %}<div class="p-3 rounded" style="background: var(--color-bg-secondary);"><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Aligned Action</label><p class="text-secondary">{{ log.alignment_action }}</p></div>{% endif %}
+                    {% if log.stop_action %}<div class="p-3 rounded" style="background: var(--color-bg-secondary); border-left: 3px solid var(--color-danger);"><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Will Stop</label><p class="text-secondary">{{ log.stop_action }}</p></div>{% endif %}
+                    {% if log.continue_action %}<div class="p-3 rounded" style="background: var(--color-bg-secondary); border-left: 3px solid var(--color-success);"><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Will Continue</label><p class="text-secondary">{{ log.continue_action }}</p></div>{% endif %}
+                    {% if log.awareness_practice %}<div class="p-3 rounded" style="background: var(--color-bg-secondary); border-left: 3px solid var(--color-primary);"><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Awareness Practice</label><p class="text-secondary">{{ log.awareness_practice }}</p></div>{% endif %}
+                    {% if log.challenge_situation %}<div class="p-3 rounded" style="background: var(--color-bg-secondary);"><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Challenge Situation</label><p class="text-secondary">{{ log.challenge_situation }}</p></div>{% endif %}
+                    {% if log.response_plan %}<div class="p-3 rounded" style="background: var(--color-bg-secondary); border-left: 3px solid var(--color-warning);"><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Response Plan</label><p class="text-secondary">{{ log.response_plan }}</p></div>{% endif %}
+                </div>
+
+                {% elif stage_key == "clarity_flow" %}
+                {% if log.entry %}
+                <div class="p-4 rounded" style="background: var(--color-bg-secondary); border-left: 4px solid var(--color-warning);">
+                    <label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Joy / Breakthrough</label>
+                    <p class="text-secondary">{{ log.entry }}</p>
+                </div>
+                {% endif %}
+                <div class="space-y-3">
+                    {% if log.understanding %}<div class="p-3 rounded" style="background: var(--color-bg-secondary);"><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Understanding</label><p class="text-secondary">{{ log.understanding }}</p></div>{% endif %}
+                    {% if log.surprise %}<div class="p-3 rounded" style="background: var(--color-bg-secondary); border-left: 3px solid var(--color-primary);"><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Surprise</label><p class="text-secondary">{{ log.surprise }}</p></div>{% endif %}
+                    {% if log.perspective_shift %}<div class="p-3 rounded" style="background: var(--color-bg-secondary); border-left: 3px solid var(--color-success);"><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Perspective Shift</label><p class="text-secondary">{{ log.perspective_shift }}</p></div>{% endif %}
+                    {% if log.illusion_released %}<div class="p-3 rounded" style="background: var(--color-bg-secondary); border-left: 3px solid var(--color-info);"><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Illusion Released</label><p class="text-secondary">{{ log.illusion_released }}</p></div>{% endif %}
+                    {% if log.clarity_statement %}<div class="p-3 rounded" style="background: var(--color-bg-secondary); border-left: 4px solid var(--color-primary);"><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Clarity Statement</label><p class="text-secondary">{{ log.clarity_statement }}</p></div>{% endif %}
+                    {% if log.remember_later %}<div class="p-3 rounded" style="background: var(--color-bg-secondary); border-left: 3px solid var(--color-warning);"><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Remember Later</label><p class="text-secondary">{{ log.remember_later }}</p></div>{% endif %}
+                    {% if log.gratitude %}<div class="p-3 rounded" style="background: var(--color-bg-secondary); border-left: 4px solid var(--color-success);"><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Gratitude</label><p class="text-secondary">{{ log.gratitude }}</p></div>{% endif %}
+                </div>
+
+                {% elif stage_key == "insight_check" %}
+                <div class="space-y-3">
+                    {% if log.key_understanding %}<div class="p-3 rounded" style="background: var(--color-bg-secondary); border-left: 4px solid var(--color-primary);"><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Key Understanding</label><p class="text-secondary">{{ log.key_understanding }}</p></div>{% endif %}
+                    {% if log.meaningful_understanding %}<div class="p-3 rounded" style="background: var(--color-bg-secondary);"><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Meaningful Understanding</label><p class="text-secondary">{{ log.meaningful_understanding }}</p></div>{% endif %}
+                    {% if log.understanding_changes %}<div class="p-3 rounded" style="background: var(--color-bg-secondary);"><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Understanding Changes</label><p class="text-secondary">{{ log.understanding_changes }}</p></div>{% endif %}
+                    {% if log.supporting_observation %}<div class="p-3 rounded" style="background: var(--color-bg-secondary);"><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Supporting Observation</label><p class="text-secondary">{{ log.supporting_observation }}</p></div>{% endif %}
+                    {% if log.practical_application %}<div class="p-3 rounded" style="background: var(--color-bg-secondary); border-left: 3px solid var(--color-success);"><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Practical Application</label><p class="text-secondary">{{ log.practical_application }}</p></div>{% endif %}
+                    {% if log.next_step %}<div class="p-3 rounded" style="background: var(--color-bg-secondary); border-left: 3px solid var(--color-warning);"><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Next Step</label><p class="text-secondary">{{ log.next_step }}</p></div>{% endif %}
+                    {% if log.personal_principle %}<div class="p-3 rounded" style="background: var(--color-bg-secondary); border-left: 4px solid var(--color-primary);"><label class="block text-xs font-semibold text-tertiary uppercase tracking-wider mb-1">Personal Principle</label><p class="text-secondary">{{ log.personal_principle }}</p></div>{% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </article>
+        {% endif %}
+        {% endwith %}
+        {% endfor %}
+    </section>
+
+    <!-- Action Buttons -->
+    <div class="mt-8 flex flex-wrap gap-3">
+        <a href="{% url 'core_healing_path:reflection_vault' %}" class="btn btn-secondary">
+            ← Back to Vault
+        </a>
+        <button onclick="window.print()" class="btn btn-primary">
+            Print / Save as PDF
+        </button>
+    </div>
+</div>
+{% endblock %}

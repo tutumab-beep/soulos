@@ -611,6 +611,7 @@ class InsightCheck(models.Model):
     useful_under_stress = models.BooleanField(default=False)
     worth_revisiting = models.BooleanField(default=False)
     worth_practicing = models.BooleanField(default=False)
+    meaningfulness = models.PositiveSmallIntegerField(default=5)  # 0-10 insight meaningfulness rating
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:

@@ -42,6 +42,12 @@
                         </li>
 
                         <li>
+                            <a href="{% url 'dashboard_app:life_timeline' %}">
+                                Life Timeline
+                            </a>
+                        </li>
+
+                        <li>
                             <a href="{% url 'current_reality:index' %}">
                                 Current Reality
                             </a>
@@ -147,125 +153,7 @@
     </script>
 
     {% if user.is_authenticated %}
-    {# Universal Interrupting Thought System: floating action button + drawer #}
-    <button type="button" class="interrupt-fab" id="interrupt-fab" aria-label="Capture interrupting thought"
-            title="Interrupting Thought">+</button>
-
-    <div class="drawer" id="interrupt-drawer" aria-hidden="true">
-        <div class="drawer-card">
-            <div class="section-header">
-                <h2>Interrupting Thought</h2>
-                <button type="button" class="btn btn-ghost btn-sm" id="interrupt-close" aria-label="Close">&times;</button>
-            </div>
-            <p class="text-muted">Capture it without leaving your flow. Saves to Thought Capture.</p>
-            <form id="interrupt-form">
-                {% csrf_token %}
-                <div class="form-group">
-                    <label for="interrupt-content">Thought</label>
-                    <textarea name="content" id="interrupt-content" rows="4" class="form-control"
-                              placeholder="What pulled your attention?" required></textarea>
-                </div>
-                <div class="form-group">
-                    <label for="interrupt-type">Type</label>
-                    <select name="thought_type" id="interrupt-type" class="form-control">
-                        <option value="THOUGHT">Thought</option>
-                        <option value="OBSERVATION">Observation</option>
-                        <option value="QUESTION">Question</option>
-                        <option value="INSIGHT">Insight</option>
-                        <option value="REMINDER">Reminder</option>
-                        <option value="MEMORY">Memory</option>
-                        <option value="ASSUMPTION">Assumption</option>
-                        <option value="DECISION">Decision</option>
-                        <option value="VISION">Vision</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label for="interrupt-tags">Tags (optional)</label>
-                    <input type="text" name="tags" id="interrupt-tags" class="form-control"
-                           placeholder="e.g. work, relationships, a project">
-                </div>
-                <div class="quick-actions">
-                    <button type="submit" class="btn btn-primary" id="interrupt-save">Save</button>
-                    <button type="button" class="btn btn-ghost" id="interrupt-cancel">Cancel</button>
-                </div>
-                <p class="text-xs text-muted mt-2" id="interrupt-status" role="status"></p>
-            </form>
-        </div>
-    </div>
-
-    <script>
-    (function () {
-        'use strict';
-        var fab = document.getElementById('interrupt-fab');
-        var drawer = document.getElementById('interrupt-drawer');
-        if (!fab || !drawer) return;
-        var closeBtn = document.getElementById('interrupt-close');
-        var cancelBtn = document.getElementById('interrupt-cancel');
-        var form = document.getElementById('interrupt-form');
-        var statusEl = document.getElementById('interrupt-status');
-        var saveBtn = document.getElementById('interrupt-save');
-        var lastFocus = null;
-
-        function moduleName() {
-            return document.body.getAttribute('data-soulos-module') || 'unknown';
-        }
-        function originalActivity() {
-            var el = document.activeElement;
-            var label = (el && (el.name || el.id || el.getAttribute('placeholder'))) || '';
-            return (document.title + (label ? ' :: ' + label : '')).slice(0, 200);
-        }
-        function open() {
-            lastFocus = document.activeElement;
-            drawer.classList.add('is-open');
-            drawer.setAttribute('aria-hidden', 'false');
-            document.body.style.overflow = 'hidden';
-            var ta = document.getElementById('interrupt-content');
-            if (ta) ta.focus();
-        }
-        function close() {
-            drawer.classList.remove('is-open');
-            drawer.setAttribute('aria-hidden', 'true');
-            document.body.style.overflow = '';
-            if (statusEl) statusEl.textContent = '';
-            if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus();
-        }
-        fab.addEventListener('click', open);
-        if (closeBtn) closeBtn.addEventListener('click', close);
-        if (cancelBtn) cancelBtn.addEventListener('click', close);
-        drawer.addEventListener('click', function (e) { if (e.target === drawer) close(); });
-        document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && drawer.classList.contains('is-open')) close();
-        });
-
-        if (form) {
-            form.addEventListener('submit', function (e) {
-                e.preventDefault();
-                var data = new FormData(form);
-                data.append('source_module', moduleName());
-                data.append('original_activity', originalActivity());
-                if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; }
-                fetch('{% url "daily_alignment:capture_interruption" %}', {
-                    method: 'POST',
-                    headers: { 'X-CSRFToken': '{{ csrf_token }}' },
-                    body: data
-                }).then(function (r) { return r.json(); })
-                  .then(function (res) {
-                      if (res.ok) {
-                          form.reset();
-                          close();
-                          if (statusEl) statusEl.textContent = 'Captured to Thought Capture.';
-                      } else {
-                          if (statusEl) statusEl.textContent = res.error || 'Could not save.';
-                      }
-                  }).catch(function () {
-                      if (statusEl) statusEl.textContent = 'Network error. Try again.';
-                  }).finally(function () {
-                      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save'; }
-                  });
-            });
-        }
-    })();
-    </script>
+    {% include "components/quick_capture.html" %}
 
     {# Universal Think It Through System: scratch-pad drawer, saves to SoulLog #}
     <button type="button" class="think-fab" id="think-fab" aria-label="Think it through"

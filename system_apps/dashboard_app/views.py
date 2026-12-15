@@ -1,4 +1,5 @@
 from django.shortcuts import render
+from django.contrib.auth.decorators import login_required
 from django.utils import timezone
 
 
@@ -71,4 +72,41 @@ def home(request):
     context["thoughts_today"] = thoughts
     context["alignment_progress"] = progress
 
+    from .life import alignment_gap, build_timeline, get_desired_future
+
+    timeline = _safe(lambda: build_timeline(user), {})
+    context["timeline"] = timeline
+    context["alignment_info"] = _safe(
+        lambda: alignment_gap(user), {"score": None, "lines": []}
+    )
+    context["desired_future"] = _safe(lambda: get_desired_future(user), {})
+    context["past_themes"] = (timeline.get("past") or {}).get("themes", [])
+    context["past_insight"] = ""
+    _insights = (timeline.get("past") or {}).get("insights") or []
+    if _insights:
+        context["past_insight"] = _insights[0].content
+    _diaries = (timeline.get("past") or {}).get("diaries") or []
+    context["past_diary_count"] = len(_diaries)
+    context["past_latest_diary_date"] = (
+        getattr(_diaries[0], "date", None) if _diaries else None
+    )
+    _milestones = (timeline.get("future") or {}).get("milestones") or []
+    context["next_milestone"] = next(
+        (m for m in _milestones if not m.get("done")), None
+    ) or (_milestones[0] if _milestones else None)
+
     return render(request, "system_apps/dashboard_app/home.html", context)
+
+
+@login_required
+def life_timeline(request):
+    """Life Timeline: Past -> Present -> Future in one view."""
+    from .life import build_timeline
+
+    timeline = _safe(
+        lambda: build_timeline(request.user),
+        {"past": {}, "present": {}, "future": {}, "alignment": {}},
+    )
+    return render(
+        request, "system_apps/dashboard_app/life_timeline.html", {"timeline": timeline}
+    )

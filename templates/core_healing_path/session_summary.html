@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Core Healing Summary{% endblock %}
+{% block soulos_module %}core_healing_path{% endblock %}
+{% block content %}
+<div style="max-width:640px;margin:0 auto;">
+  <h1>Core Healing Summary</h1>
+  {% if saved %}<p class="card" role="status">Saved to SoulLog.</p>{% endif %}
+  <div class="card">
+    <p><strong>Category:</strong><br>{{ summary.category|default:"—" }}</p>
+    <p><strong>Tension:</strong><br>{{ summary.tension|default:"—" }}</p>
+    <p><strong>Awareness Type:</strong><br>{{ summary.awareness_type|default:"—" }}</p>
+    <p><strong>Belief:</strong><br>{{ summary.belief|default:"—" }}</p>
+    <p><strong>Thought:</strong><br>{{ summary.thought|default:"—" }}</p>
+    <p><strong>Action:</strong><br>{{ summary.action|default:"—" }}</p>
+    <p><strong>Insight:</strong><br>{{ summary.insight|default:"—" }}</p>
+    <div style="border-top:1px solid var(--border-color, #e5e7eb);margin-top:1rem;padding-top:1rem;">
+      <p><strong>Past Influence:</strong><br>{{ summary.tension|default:"—" }}</p>
+      <p><strong>Present Understanding:</strong><br>{{ summary.insight|default:"—" }}</p>
+      <p><strong>Future Action:</strong><br>{{ summary.action|default:"—" }}</p>
+    </div>
+    <form method="post" action="{% url 'core_healing_path:save_to_soullog' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-primary">Save to SoulLog</button>
+    </form>
+    <p style="margin-top:1rem;"><a href="{% url 'core_healing_path:dashboard' %}">Back to Core Healing Path</a></p>
+  </div>
+</div>
+{% endblock %}

@@ -58,6 +58,7 @@ class UserSettings(models.Model):
         max_length=10, choices=DASHBOARD_LAYOUT_CHOICES, default="standard"
     )
     four_forces_enabled = models.BooleanField(default=True)
+    last_backup_at = models.DateTimeField(null=True, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

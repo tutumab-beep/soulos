@@ -5,8 +5,8 @@ app_name = "settings_app"
 
 urlpatterns = [
     path("", views.settings_dashboard, name="settings_dashboard"),
-    path("appearance/save/", views.save_appearance, name="save_appearance"),
     path("preferences/save/", views.save_preferences, name="save_preferences"),
+    path("appearance/save/", views.save_appearance, name="save_appearance"),
     path("change-password/", views.change_password, name="change_password"),
     path("logout/", views.logout_view, name="logout"),
     path("backup/", views.backup_data, name="backup_data"),

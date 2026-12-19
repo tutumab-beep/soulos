@@ -12,9 +12,99 @@
     <link rel="stylesheet" href="{% static 'css/healing-styles.css' %}?v=20261202a">
     <link rel="stylesheet" href="{% static 'css/themes.css' %}?v=20261202a">
     <link rel="stylesheet" href="{% static 'css/soulos-design-system.css' %}?v=20261202a">
+
+    <style>
+        .navbar .online-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .navbar a.online-status:hover {
+            opacity: 0.9;
+        }
+
+        .navbar .status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            min-width: 8px;
+            max-width: 8px;
+            padding: 0;
+            border-radius: 9999px;
+            background-color: #22c55e;
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.22);
+            flex-shrink: 0;
+        }
+
+        .navbar .nav-recall-picker {
+            position: relative;
+        }
+
+        .navbar .awareness-recall-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 9999px;
+            border: 1px solid rgba(168, 85, 247, 0.45);
+            background: rgba(168, 85, 247, 0.12);
+            color: inherit;
+            font-size: 0.875rem;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .navbar .awareness-recall-btn:hover {
+            border-color: rgba(168, 85, 247, 0.8);
+            background: rgba(168, 85, 247, 0.2);
+        }
+
+        .navbar .recall-menu {
+            display: none;
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            min-width: 220px;
+            padding: 6px;
+            border-radius: 10px;
+            background: var(--surface-elevated, #151824);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+            z-index: 1000;
+        }
+
+        .navbar .recall-menu.is-open {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .navbar .recall-menu a {
+            display: flex;
+            flex-direction: column;
+            padding: 8px 12px;
+            border-radius: 8px;
+            text-decoration: none;
+        }
+
+        .navbar .recall-menu a:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .navbar .recall-menu small {
+            opacity: 0.7;
+            font-size: 0.78rem;
+        }
+    </style>
 </head>
 
-<body data-theme="{{ user_settings.theme|default:'dark' }}" data-font="{{ user_settings.font_size|default:'medium' }}"
+<body data-theme="{{ user_settings.theme|default:'dark' }}"
+      data-font="{{ user_settings.font_size|default:'medium' }}"
+      data-font-size="{{ user_settings.font_size|default:'medium' }}"
       data-layout="{{ user_settings.dashboard_layout|default:'standard' }}"
       data-soulos-module="{% block soulos_module %}dashboard{% endblock %}">
 
@@ -42,24 +132,6 @@
                         </li>
 
                         <li>
-                            <a href="{% url 'dashboard_app:life_timeline' %}">
-                                Life Timeline
-                            </a>
-                        </li>
-
-                        <li>
-                            <a href="{% url 'current_reality:index' %}">
-                                Current Reality
-                            </a>
-                        </li>
-
-                        <li>
-                            <a href="{% url 'analysis_center:index' %}">
-                                Analysis
-                            </a>
-                        </li>
-
-                        <li>
                             <a href="{% url 'profile_app:dashboard' %}">
                                 Profile
                             </a>
@@ -71,8 +143,32 @@
                             </a>
                         </li>
 
+                        <li class="nav-recall-picker">
+                            <button type="button"
+                                    class="awareness-recall-btn"
+                                    id="recall-mode-btn"
+                                    aria-expanded="false"
+                                    aria-controls="recall-mode-menu">
+                                Awareness Recall
+                            </button>
+                            <div class="recall-menu" id="recall-mode-menu" role="menu">
+                                <a href="{% url 'awareness_recall:start' %}?mode=quick" role="menuitem">
+                                    <strong>Quick Mode</strong>
+                                    <small>Under 10 seconds</small>
+                                </a>
+                                <a href="{% url 'awareness_recall:start' %}" role="menuitem">
+                                    <strong>Full Recall</strong>
+                                    <small>All 5 steps</small>
+                                </a>
+                            </div>
+                        </li>
+
                         <li>
-                            <span class="online-status"><span class="status-dot" aria-hidden="true"></span>{{ user.username }}</span>
+                            <a href="{% url 'profile_app:dashboard' %}"
+                               class="online-status"
+                               title="Open Profile — logged in as {{ user.username }}">
+                                <span class="status-dot" aria-hidden="true"></span>{{ user.username }}
+                            </a>
                         </li>
 
                         <li>
@@ -186,6 +282,29 @@
     <script>
     (function () {
         'use strict';
+
+        // Awareness Recall mode picker wiring
+        var recallBtn = document.getElementById('recall-mode-btn');
+        var recallMenu = document.getElementById('recall-mode-menu');
+        if (recallBtn && recallMenu) {
+            function closeRecallMenu() {
+                recallMenu.classList.remove('is-open');
+                recallBtn.setAttribute('aria-expanded', 'false');
+            }
+            recallBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                var isOpen = recallMenu.classList.toggle('is-open');
+                recallBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            });
+            document.addEventListener('click', function (e) {
+                if (!recallMenu.contains(e.target) && e.target !== recallBtn) closeRecallMenu();
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') closeRecallMenu();
+            });
+        }
+
+        // Think It Through drawer wiring
         var fab = document.getElementById('think-fab');
         var drawer = document.getElementById('think-drawer');
         if (!fab || !drawer) return;

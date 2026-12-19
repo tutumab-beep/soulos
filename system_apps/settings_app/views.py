@@ -1,47 +1,74 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth import update_session_auth_hash, logout
 from django.contrib.auth.forms import PasswordChangeForm
 from django.http import HttpResponse
 from django.utils import timezone
-from datetime import datetime
 import csv
+import json
 
 from .models import UserSettings
+
+_VALID_THEMES = {k for k, _ in UserSettings.THEME_CHOICES}
+_VALID_FONTS = {k for k, _ in UserSettings.FONT_SIZE_CHOICES}
+_VALID_LAYOUTS = {k for k, _ in UserSettings.DASHBOARD_LAYOUT_CHOICES}
+_VALID_TIMES = {k for k, _ in UserSettings.REMINDER_TIME_CHOICES}
+
+
+def _pick_choice(value, valid_set, fallback):
+    return value if value in valid_set else fallback
 
 
 @login_required
 def settings_dashboard(request):
-    settings_obj, created = UserSettings.objects.get_or_create(user=request.user)
+    settings_obj, _ = UserSettings.objects.get_or_create(user=request.user)
     context = {
         "settings_obj": settings_obj,
+        "theme_choices": UserSettings.THEME_CHOICES,
+        "font_size_choices": UserSettings.FONT_SIZE_CHOICES,
+        "dashboard_layout_choices": UserSettings.DASHBOARD_LAYOUT_CHOICES,
         "reminder_time_choices": UserSettings.REMINDER_TIME_CHOICES,
     }
     return render(request, "system_apps/settings_app/settings_dashboard.html", context)
 
 
 @login_required
-def save_appearance(request):
-    if request.method == "POST":
-        settings_obj, _ = UserSettings.objects.get_or_create(user=request.user)
-        settings_obj.theme = request.POST.get("theme", "dark")
-        settings_obj.font_size = request.POST.get("font_size", "medium")
-        settings_obj.save()
-        messages.success(request, "Appearance settings saved successfully.")
+def save_preferences(request):
+    if request.method != "POST":
         return redirect("settings_app:settings_dashboard")
+
+    settings_obj, _ = UserSettings.objects.get_or_create(user=request.user)
+    settings_obj.theme = _pick_choice(
+        request.POST.get("theme"), _VALID_THEMES, settings_obj.theme
+    )
+    settings_obj.font_size = _pick_choice(
+        request.POST.get("font_size"), _VALID_FONTS, settings_obj.font_size
+    )
+    settings_obj.dashboard_layout = _pick_choice(
+        request.POST.get("dashboard_layout"),
+        _VALID_LAYOUTS,
+        settings_obj.dashboard_layout,
+    )
+    settings_obj.reminder_time = _pick_choice(
+        request.POST.get("reminder_time"), _VALID_TIMES, settings_obj.reminder_time
+    )
+
+    if "ritual_reminders" in request.POST or request.POST.get("section") == "all":
+        settings_obj.ritual_reminders = bool(request.POST.get("ritual_reminders"))
+        settings_obj.task_reminders = bool(request.POST.get("task_reminders"))
+        settings_obj.alignment_reminders = bool(request.POST.get("alignment_reminders"))
+        settings_obj.four_forces_enabled = bool(request.POST.get("four_forces_enabled"))
+
+    settings_obj.save()
+    messages.success(request, "Settings saved.")
     return redirect("settings_app:settings_dashboard")
 
 
 @login_required
-def save_preferences(request):
-    if request.method == "POST":
-        settings_obj, _ = UserSettings.objects.get_or_create(user=request.user)
-        settings_obj.dashboard_layout = request.POST.get("dashboard_layout", "standard")
-        settings_obj.save()
-        messages.success(request, "Experience preferences saved successfully.")
-        return redirect("settings_app:settings_dashboard")
-    return redirect("settings_app:settings_dashboard")
+def save_appearance(request):
+    """Backwards-compatible alias for saving appearance + density."""
+    return save_preferences(request)
 
 
 @login_required
@@ -52,7 +79,6 @@ def change_password(request):
             user = form.save()
             update_session_auth_hash(request, user)
             messages.success(request, "Your password was changed successfully.")
-            return redirect("settings_app:settings_dashboard")
         else:
             for field, errors in form.errors.items():
                 label = (
@@ -62,14 +88,11 @@ def change_password(request):
                 )
                 for error in errors:
                     messages.error(request, f"{label}: {error}")
-            return redirect("settings_app:settings_dashboard")
     return redirect("settings_app:settings_dashboard")
 
 
 @login_required
 def logout_view(request):
-    from django.contrib.auth import logout
-
     logout(request)
     messages.success(request, "You have been logged out successfully.")
     return redirect("index")
@@ -77,19 +100,26 @@ def logout_view(request):
 
 @login_required
 def backup_data(request):
-    import json
-
     settings_obj, _ = UserSettings.objects.get_or_create(user=request.user)
-    timestamp = timezone.now().strftime("%Y%m%d_%H%M%S")
+    now = timezone.now()
+    settings_obj.last_backup_at = now
+    settings_obj.save(update_fields=["last_backup_at"])
+
+    timestamp = now.strftime("%Y%m%d_%H%M%S")
     filename = f"soulos_backup_{request.user.username}_{timestamp}.json"
 
     data = {
-        "exported_at": timezone.now().isoformat(),
+        "exported_at": now.isoformat(),
         "user": request.user.username,
         "settings": {
             "theme": settings_obj.theme,
             "font_size": settings_obj.font_size,
             "dashboard_layout": settings_obj.dashboard_layout,
+            "ritual_reminders": settings_obj.ritual_reminders,
+            "task_reminders": settings_obj.task_reminders,
+            "alignment_reminders": settings_obj.alignment_reminders,
+            "reminder_time": settings_obj.reminder_time,
+            "four_forces_enabled": settings_obj.four_forces_enabled,
         },
     }
 
@@ -104,8 +134,6 @@ def export_journal(request):
 
 
 def _build_pdf(lines):
-    """Build a minimal, dependency-free single-page PDF from text lines."""
-
     def esc(s):
         return s.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
 
@@ -141,7 +169,9 @@ def _build_pdf(lines):
     out += b"0000000000 65535 f \n"
     for off in offsets:
         out += f"{off:010d} 00000 n \n".encode()
-    out += f"trailer<</Size {len(objects) + 1}/Root 1 0 R>>\nstartxref\n{xref_pos}\n%%EOF".encode()
+    out += (
+        f"trailer<</Size {len(objects) + 1}/Root 1 0 R>>\nstartxref\n{xref_pos}\n%%EOF".encode()
+    )
     return bytes(out)
 
 
@@ -155,7 +185,6 @@ def export_pdf(request):
         "",
     ]
 
-    # Best-effort counts across modules
     def _count(label, fn):
         try:
             lines.append(f"{label}: {fn()}")
@@ -205,56 +234,56 @@ def export_pdf(request):
 
 @login_required
 def restore_backup(request):
-    import json
-
     if request.method == "POST" and request.FILES.get("backup_file"):
         try:
             data = json.load(request.FILES["backup_file"])
             settings_obj, _ = UserSettings.objects.get_or_create(user=request.user)
             s = data.get("settings", {})
-            if "theme" in s:
-                settings_obj.theme = s["theme"]
-            if "font_size" in s:
-                settings_obj.font_size = s["font_size"]
-            if "dashboard_layout" in s:
-                settings_obj.dashboard_layout = s["dashboard_layout"]
+            settings_obj.theme = _pick_choice(s.get("theme"), _VALID_THEMES, settings_obj.theme)
+            settings_obj.font_size = _pick_choice(
+                s.get("font_size"), _VALID_FONTS, settings_obj.font_size
+            )
+            settings_obj.dashboard_layout = _pick_choice(
+                s.get("dashboard_layout"), _VALID_LAYOUTS, settings_obj.dashboard_layout
+            )
+            settings_obj.reminder_time = _pick_choice(
+                s.get("reminder_time"), _VALID_TIMES, settings_obj.reminder_time
+            )
+            for flag in (
+                "ritual_reminders",
+                "task_reminders",
+                "alignment_reminders",
+                "four_forces_enabled",
+            ):
+                if isinstance(s.get(flag), bool):
+                    setattr(settings_obj, flag, s[flag])
             settings_obj.save()
             messages.success(request, "Backup restored successfully.")
         except Exception:
-            messages.error(request, "Could not restore backup. Invalid file.")
-        return redirect("settings_app:settings_dashboard")
+            messages.error(request, "Could not restore backup. Invalid JSON file.")
     return redirect("settings_app:settings_dashboard")
 
 
 @login_required
 def delete_data(request):
     if request.method == "POST":
+        if request.POST.get("confirm_delete") != "DELETE":
+            messages.error(request, "Type DELETE to confirm wiping your SoulOS data.")
+            return redirect("settings_app:settings_dashboard")
+
         user = request.user
-        try:
-            from daily_alignment.models import DailyPlan, Ritual
-
-            DailyPlan.objects.filter(user=user).delete()
-            Ritual.objects.filter(user=user).delete()
-        except Exception:
-            pass
-        try:
-            from Core_healing_path.models import HealingLog
-
-            HealingLog.objects.filter(user=user).delete()
-        except Exception:
-            pass
-        try:
-            from awareness_recall.models import AwarenessRecall
-
-            AwarenessRecall.objects.filter(user=user).delete()
-        except Exception:
-            pass
-        try:
-            from soul_anticipate.models import Anticipation
-
-            Anticipation.objects.filter(user=user).delete()
-        except Exception:
-            pass
+        for module_path, model_names, filter_kwargs in [
+            ("daily_alignment.models", ["DailyPlan", "Ritual"], {"user": user}),
+            ("Core_healing_path.models", ["HealingLog"], {"user": user}),
+            ("awareness_recall.models", ["AwarenessRecall"], {"user": user}),
+            ("soul_anticipate.models", ["Anticipation"], {"user": user}),
+        ]:
+            try:
+                mod = __import__(module_path, fromlist=model_names)
+                for name in model_names:
+                    getattr(mod, name).objects.filter(**filter_kwargs).delete()
+            except Exception:
+                pass
         try:
             from system_apps.profile_app.models import (
                 DailyForceLog,
@@ -287,9 +316,11 @@ def delete_data(request):
 @login_required
 def delete_account(request):
     if request.method == "POST":
-        user = request.user
-        from django.contrib.auth import logout
+        if request.POST.get("confirm_account") != "DELETE":
+            messages.error(request, "Type DELETE to confirm account deletion.")
+            return redirect("settings_app:settings_dashboard")
 
+        user = request.user
         logout(request)
         user.delete()
         messages.success(request, "Your account and all data have been deleted.")
@@ -317,6 +348,7 @@ def generate_csv_export(request):
         writer.writerow(["Appearance", "Theme", settings_obj.theme])
         writer.writerow(["Appearance", "Font Size", settings_obj.font_size])
         writer.writerow(["Experience", "Density", settings_obj.dashboard_layout])
+        writer.writerow(["Reminders", "Time", settings_obj.reminder_time])
         writer.writerow([])
 
     return response

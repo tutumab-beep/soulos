@@ -12,59 +12,51 @@
 
     {% if messages %}
         {% for message in messages %}
-            <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            <div class="alert alert-{{ message.tags }}" role="status">{{ message }}</div>
         {% endfor %}
     {% endif %}
 
-    {# APPEARANCE #}
-    <form method="POST" action="{% url 'settings_app:save_appearance' %}">
+    {# APPEARANCE & EXPERIENCE (single save flow + live preview) #}
+    <form method="POST" action="{% url 'settings_app:save_preferences' %}" id="preferencesForm">
         {% csrf_token %}
+        <input type="hidden" name="section" value="preferences">
+
         <div class="settings-section">
             <div class="section-header">
-                <h2>Appearance</h2>
+                <h2>Appearance &amp; Experience</h2>
             </div>
             <div class="section-body">
                 <div class="form-group">
-                    <label>Theme</label>
-                    <select name="theme" class="form-control">
+                    <label for="id_theme">Theme</label>
+                    <select id="id_theme" name="theme" class="form-control">
                         <option value="light" {% if settings_obj.theme == 'light' %}selected{% endif %}>Light</option>
                         <option value="dark" {% if settings_obj.theme == 'dark' %}selected{% endif %}>Dark</option>
                         <option value="soulos" {% if settings_obj.theme == 'soulos' %}selected{% endif %}>SoulOS</option>
                         <option value="high_contrast" {% if settings_obj.theme == 'high_contrast' %}selected{% endif %}>High Contrast</option>
                     </select>
                 </div>
+
                 <div class="form-group">
-                    <label>Text Size</label>
-                    <select name="font_size" class="form-control">
+                    <label for="id_font_size">Text Size</label>
+                    <select id="id_font_size" name="font_size" class="form-control">
                         <option value="small" {% if settings_obj.font_size == 'small' %}selected{% endif %}>Small</option>
                         <option value="medium" {% if settings_obj.font_size == 'medium' %}selected{% endif %}>Medium</option>
                         <option value="large" {% if settings_obj.font_size == 'large' %}selected{% endif %}>Large</option>
                         <option value="extra" {% if settings_obj.font_size == 'extra' %}selected{% endif %}>Extra Large</option>
                     </select>
                 </div>
-                <button type="submit" class="btn btn-primary">Save Appearance</button>
-            </div>
-        </div>
-    </form>
 
-    {# EXPERIENCE #}
-    <form method="POST" action="{% url 'settings_app:save_preferences' %}">
-        {% csrf_token %}
-        <div class="settings-section">
-            <div class="section-header">
-                <h2>Experience</h2>
-            </div>
-            <div class="section-body">
                 <div class="form-group">
-                    <label>Density</label>
-                    <select name="dashboard_layout" class="form-control">
+                    <label for="id_dashboard_layout">Density</label>
+                    <select id="id_dashboard_layout" name="dashboard_layout" class="form-control">
                         <option value="compact" {% if settings_obj.dashboard_layout == 'compact' %}selected{% endif %}>Compact</option>
                         <option value="standard" {% if settings_obj.dashboard_layout == 'standard' %}selected{% endif %}>Standard</option>
                         <option value="expanded" {% if settings_obj.dashboard_layout == 'expanded' %}selected{% endif %}>Expanded</option>
                     </select>
                     <p class="text-xs text-muted mt-1">Controls card spacing and content density across SoulOS.</p>
                 </div>
-                <button type="submit" class="btn btn-primary">Save Experience</button>
+
+                <button type="submit" class="btn btn-primary">Save Settings</button>
             </div>
         </div>
     </form>
@@ -97,7 +89,12 @@
                 <button type="button" class="btn btn-danger" data-modal-open="deleteDataModal">Delete Data</button>
                 <button type="button" class="btn btn-danger" data-modal-open="deleteAccountModal">Delete Account</button>
             </div>
-            <p class="text-muted mt-2">Your data is private and belongs only to you. Export a backup anytime, or permanently delete your data or account.</p>
+            <p class="text-muted mt-2">
+                {% if settings_obj.last_backup_at %}
+                    Last backup: {{ settings_obj.last_backup_at|date:"M. j, Y H:i" }} ·
+                {% endif %}
+                Your data is private and belongs only to you. Export a backup anytime, or permanently delete your data or account.
+            </p>
         </div>
     </div>
 </div>
@@ -114,7 +111,7 @@
         <div class="modal-body">
             <p>Upload a SoulOS JSON backup to restore your settings.</p>
             <div class="form-group">
-                <input type="file" name="backup_file" accept="application/json" class="form-control" required>
+                <input type="file" name="backup_file" accept="application/json,.json" class="form-control" required>
             </div>
         </div>
         <div class="modal-footer">
@@ -129,16 +126,20 @@
         <h5 class="modal-title" id="deleteDataTitle">Delete SoulOS Data</h5>
         <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
     </div>
-    <div class="modal-body">
-        <p>This permanently deletes your thoughts, healing sessions, awareness recalls, anticipations, and profile logs. Your account remains. This cannot be undone.</p>
-    </div>
-    <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-modal-close>Cancel</button>
-        <form method="POST" action="{% url 'settings_app:delete_data' %}" style="display:inline;">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-danger">Delete Data</button>
-        </form>
-    </div>
+    <form method="POST" action="{% url 'settings_app:delete_data' %}">
+        {% csrf_token %}
+        <div class="modal-body">
+            <p>This permanently deletes your thoughts, healing sessions, awareness recalls, anticipations, and profile logs. Your account remains. This cannot be undone.</p>
+            <div class="form-group">
+                <label for="confirmDeleteData">Type <strong>DELETE</strong> to confirm</label>
+                <input type="text" id="confirmDeleteData" name="confirm_delete" class="form-control" autocomplete="off" required>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-modal-close>Cancel</button>
+            <button type="submit" class="btn btn-danger" id="submitDeleteData" disabled>Delete Data</button>
+        </div>
+    </form>
 </div>
 
 <div class="modal" id="deleteAccountModal" role="dialog" aria-modal="true" aria-labelledby="deleteAccountTitle" aria-hidden="true">
@@ -146,16 +147,20 @@
         <h5 class="modal-title" id="deleteAccountTitle">Delete Account</h5>
         <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
     </div>
-    <div class="modal-body">
-        <p>This permanently deletes your account and all associated data. This cannot be undone.</p>
-    </div>
-    <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-modal-close>Cancel</button>
-        <form method="POST" action="{% url 'settings_app:delete_account' %}" style="display:inline;">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-danger">Delete Account</button>
-        </form>
-    </div>
+    <form method="POST" action="{% url 'settings_app:delete_account' %}">
+        {% csrf_token %}
+        <div class="modal-body">
+            <p>This permanently deletes your account and all associated data. This cannot be undone.</p>
+            <div class="form-group">
+                <label for="confirmDeleteAccount">Type <strong>DELETE</strong> to confirm</label>
+                <input type="text" id="confirmDeleteAccount" name="confirm_account" class="form-control" autocomplete="off" required>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-modal-close>Cancel</button>
+            <button type="submit" class="btn btn-danger" id="submitDeleteAccount" disabled>Delete Account</button>
+        </div>
+    </form>
 </div>
 
 <div class="modal" id="passwordModal" role="dialog" aria-modal="true" aria-labelledby="passwordModalTitle" aria-hidden="true">
@@ -167,16 +172,16 @@
         {% csrf_token %}
         <div class="modal-body">
             <div class="form-group">
-                <label>Old Password</label>
-                <input type="password" name="old_password" class="form-control" required>
+                <label for="id_old_password">Old Password</label>
+                <input type="password" id="id_old_password" name="old_password" class="form-control" autocomplete="current-password" required>
             </div>
             <div class="form-group">
-                <label>New Password</label>
-                <input type="password" name="new_password1" class="form-control" required>
+                <label for="id_new_password1">New Password</label>
+                <input type="password" id="id_new_password1" name="new_password1" class="form-control" autocomplete="new-password" required>
             </div>
             <div class="form-group">
-                <label>Confirm New Password</label>
-                <input type="password" name="new_password2" class="form-control" required>
+                <label for="id_new_password2">Confirm New Password</label>
+                <input type="password" id="id_new_password2" name="new_password2" class="form-control" autocomplete="new-password" required>
             </div>
         </div>
         <div class="modal-footer">
@@ -240,6 +245,40 @@
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') closeModals();
     });
+
+    // Live preview for theme, font size, and layout density
+    var root = document.documentElement;
+    var themeSelect = document.getElementById('id_theme');
+    var fontSelect = document.getElementById('id_font_size');
+    var layoutSelect = document.getElementById('id_dashboard_layout');
+
+    if (themeSelect) {
+        themeSelect.addEventListener('change', function () {
+            root.setAttribute('data-theme', themeSelect.value);
+        });
+    }
+    if (fontSelect) {
+        fontSelect.addEventListener('change', function () {
+            root.setAttribute('data-font-size', fontSelect.value);
+        });
+    }
+    if (layoutSelect) {
+        layoutSelect.addEventListener('change', function () {
+            root.setAttribute('data-layout', layoutSelect.value);
+        });
+    }
+
+    // Require typing DELETE before enabling destructive submit buttons
+    function bindDeleteGate(inputId, btnId) {
+        var input = document.getElementById(inputId);
+        var btn = document.getElementById(btnId);
+        if (!input || !btn) return;
+        input.addEventListener('input', function () {
+            btn.disabled = input.value.trim() !== 'DELETE';
+        });
+    }
+    bindDeleteGate('confirmDeleteData', 'submitDeleteData');
+    bindDeleteGate('confirmDeleteAccount', 'submitDeleteAccount');
 })();
 </script>
 {% endblock %}

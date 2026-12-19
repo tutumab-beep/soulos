@@ -1563,3 +1563,279 @@ body > footer {
   .control-center .db-timeline { padding: 24px 20px; }
   .control-center .db-hero-cta, .control-center .db-timeline-cta, .control-center .db-footer-cta { width: 100%; justify-content: center; }
 }
+
+
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   USER SETTINGS BINDINGS — data-theme, data-font, data-layout
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* Themes */
+body[data-theme="light"] {
+  --ds-bg: #f6f7fb;
+  --ds-surface: #ffffff;
+  --ds-surface-2: #eef1f6;
+  --ds-text: #111827;
+  --ds-text-secondary: #4b5563;
+  --ds-text-muted: #6b7280;
+  --ds-border: #d1d5db;
+  --ds-border-strong: #9ca3af;
+  --color-bg: var(--ds-bg);
+  --color-surface: var(--ds-surface);
+  --color-surface-muted: var(--ds-surface-2);
+  --color-text: var(--ds-text);
+  --color-text-secondary: var(--ds-text-secondary);
+  --color-text-muted: var(--ds-text-muted);
+  --color-border: var(--ds-border);
+  --color-border-strong: var(--ds-border-strong);
+  background-image: none;
+}
+
+body[data-theme="dark"] {
+  --ds-bg: #0a0e14;
+  --ds-surface: #131822;
+  --ds-surface-2: #1a1f2b;
+  --ds-text: #e8eaed;
+  --ds-text-secondary: #9aa4b2;
+  --ds-text-muted: #6a737d;
+  --ds-border: #232936;
+  --ds-border-strong: #2e3542;
+}
+
+body[data-theme="soulos"] {
+  --ds-bg: #090614;
+  --ds-surface: #151026;
+  --ds-surface-2: #1f1738;
+  --ds-text: #f3f0ff;
+  --ds-text-secondary: #c4b5fd;
+  --ds-text-muted: #8b7bb8;
+  --ds-border: #2d224c;
+  --ds-border-strong: #4c3a7d;
+}
+
+body[data-theme="high_contrast"] {
+  --ds-bg: #000000;
+  --ds-surface: #000000;
+  --ds-surface-2: #111111;
+  --ds-text: #ffffff;
+  --ds-text-secondary: #ffffff;
+  --ds-text-muted: #e5e7eb;
+  --ds-border: #ffffff;
+  --ds-border-strong: #ffffff;
+  background-image: none;
+}
+
+/* Text size (supports both data-font and data-font-size) */
+body[data-font="small"],
+body[data-font-size="small"] {
+  font-size: 13.5px;
+}
+body[data-font="medium"],
+body[data-font-size="medium"] {
+  font-size: 15px;
+}
+body[data-font="large"],
+body[data-font-size="large"] {
+  font-size: 17px;
+}
+body[data-font="extra"],
+body[data-font-size="extra"] {
+  font-size: 19px;
+}
+
+/* Layout / card density */
+body[data-layout="compact"] .card,
+body[data-layout="compact"] .soul-card,
+body[data-layout="compact"] .settings-section {
+  padding: 10px 16px;
+}
+body[data-layout="compact"] .control-center {
+  --db-pad: 16px;
+  --db-gap: 14px;
+}
+
+body[data-layout="standard"] .card,
+body[data-layout="standard"] .soul-card,
+body[data-layout="standard"] .settings-section {
+  padding: 16px 22px;
+}
+body[data-layout="standard"] .control-center {
+  --db-pad: 24px;
+  --db-gap: 20px;
+}
+
+body[data-layout="expanded"] .card,
+body[data-layout="expanded"] .soul-card,
+body[data-layout="expanded"] .settings-section {
+  padding: 26px 30px;
+}
+body[data-layout="expanded"] .control-center {
+  --db-pad: 34px;
+  --db-gap: 30px;
+}
+
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   LIGHT & HIGH-CONTRAST READABILITY FIX
+   ═══════════════════════════════════════════════════════════════════ */
+
+body[data-theme="light"] {
+  --ds-bg: #f6f7fb;
+  --ds-surface: #ffffff;
+  --ds-surface-2: #eef1f6;
+  --ds-text: #111827;
+  --ds-text-secondary: #374151;
+  --ds-text-muted: #4b5563;
+  --ds-border: #cbd5e1;
+  --ds-border-strong: #94a3b8;
+  --color-bg: #f6f7fb;
+  --color-surface: #ffffff;
+  --color-surface-muted: #eef1f6;
+  --color-text: #111827;
+  --color-text-secondary: #374151;
+  --color-text-muted: #4b5563;
+  --color-border: #cbd5e1;
+  --color-border-strong: #94a3b8;
+  background: #f6f7fb;
+  background-image: none;
+  color: #111827;
+}
+
+body[data-theme="light"] h1,
+body[data-theme="light"] h2,
+body[data-theme="light"] h3,
+body[data-theme="light"] h4,
+body[data-theme="light"] label,
+body[data-theme="light"] .card-title,
+body[data-theme="light"] .page-title,
+body[data-theme="light"] .section-title {
+  color: #111827;
+}
+
+body[data-theme="light"] p,
+body[data-theme="light"] .text-muted,
+body[data-theme="light"] small {
+  color: #374151;
+}
+
+body[data-theme="light"] input,
+body[data-theme="light"] select,
+body[data-theme="light"] textarea,
+body[data-theme="light"] .form-control,
+body[data-theme="light"] .form-select,
+body[data-theme="light"] .form-input {
+  background-color: #ffffff;
+  color: #111827;
+  border-color: #94a3b8;
+}
+
+/* Fix washed-out "Settings saved." banners in Light mode */
+body[data-theme="light"] .alert,
+body[data-theme="light"] .alert-success {
+  background-color: #dcfce7;
+  border-color: #16a34a;
+  color: #14532d;
+}
+
+body[data-theme="light"] .alert-info {
+  background-color: #dbeafe;
+  border-color: #2563eb;
+  color: #1e3a8a;
+}
+
+body[data-theme="light"] .alert-warning {
+  background-color: #fef3c7;
+  border-color: #d97706;
+  color: #78350f;
+}
+
+body[data-theme="light"] .alert-error,
+body[data-theme="light"] .alert-danger {
+  background-color: #fee2e2;
+  border-color: #dc2626;
+  color: #7f1d1d;
+}
+
+/* Keep navbar contrast intact in Light mode */
+body[data-theme="light"] header .navbar {
+  background: #131822;
+  color: #e8eaed;
+}
+body[data-theme="light"] header .navbar a,
+body[data-theme="light"] header .navbar .awareness-recall-btn {
+  color: #e8eaed;
+}
+
+
+
+
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   PROFILE ACTIONS, INTEGRATIONS & THEME CONTRAST POLISH
+   ═══════════════════════════════════════════════════════════════════ */
+
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.profile-integrations {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.btn-outline-primary {
+  background: transparent;
+  color: var(--ds-primary);
+  border: 1px solid var(--ds-primary);
+}
+
+.btn-outline-primary:hover {
+  background: var(--ds-primary-soft);
+  color: var(--ds-text);
+  text-decoration: none;
+}
+
+body[data-theme="light"] .btn-outline-primary {
+  background: #ffffff;
+  color: #4f46e5;
+  border-color: #6d5dfc;
+}
+
+body[data-theme="light"] .btn-outline-primary:hover {
+  background: #eef2ff;
+  color: #3730a3;
+}
+
+body[data-theme="light"] .btn-ghost {
+  background: #eef1f6;
+  color: #111827;
+  border: 1px solid #cbd5e1;
+}
+
+body[data-theme="light"] .btn-ghost:hover {
+  background: #e2e8f0;
+  color: #111827;
+}
+
+body[data-theme="light"] .list-group-item,
+body[data-theme="light"] .force-stat,
+body[data-theme="light"] .ritual-stat,
+body[data-theme="light"] .faith-stat,
+body[data-theme="light"] .goal-stat {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #111827;
+}
+
+body[data-theme="high_contrast"] .btn-outline-primary,
+body[data-theme="high_contrast"] .btn-ghost {
+  color: #ffffff;
+  border: 1px solid #ffffff;
+}

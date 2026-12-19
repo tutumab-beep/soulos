@@ -201,7 +201,7 @@ def build_timeline(user):
                 items.append(txt)
         return items[:5]
 
-    def recurring_themes():
+    def theme_counter():
         from soullog.models import DailyDiary
 
         c = Counter()
@@ -209,7 +209,7 @@ def build_timeline(user):
             "themes", flat=True
         ):
             c.update(themes or [])
-        return _themes(c)
+        return c
 
     def milestones():
         out = []
@@ -300,14 +300,48 @@ def build_timeline(user):
 
             return DailyPlan.objects.filter(user=user, date=today).first()
 
-        return {"reality": reality, "plan": _safe(today_plan, None)}
+        def active_healing_step():
+            from Core_healing_path.models import HealingLog
+
+            log = HealingLog.objects.filter(user=user).order_by("-created_at").first()
+            if not log:
+                return ""
+            return log.limiting_belief or log.understanding or log.entry or ""
+
+        plan = _safe(today_plan, None)
+        open_tasks = None
+        if plan is not None:
+            open_tasks = _safe(lambda: plan.tasks.filter(completed=False).count(), None)
+
+        return {
+            "reality": reality,
+            "plan": plan,
+            "open_items": open_tasks,
+            "healing_step": _safe(active_healing_step, ""),
+        }
+
+    counter = _safe(theme_counter, Counter())
+    diaries = _safe(past_diaries, [])
+    insights = _safe(recent_insights, [])
+    healing_items = _safe(healing_insights, [])
+
+    latest_insight = ""
+    if insights:
+        latest_insight = getattr(insights[0], "content", "") or ""
+    elif healing_items:
+        latest_insight = healing_items[0]
 
     return {
         "past": {
-            "diaries": _safe(past_diaries, []),
-            "insights": _safe(recent_insights, []),
-            "healing_insights": _safe(healing_insights, []),
-            "themes": _safe(recurring_themes, []),
+            "diaries": diaries,
+            "insights": insights,
+            "healing_insights": healing_items,
+            "latest_insight": latest_insight,
+            "themes": _themes(counter),
+            "theme_counts": [
+                {"label": label, "count": count}
+                for label, count in counter.most_common(5)
+            ],
         },
         "present": present(),
         "future": {

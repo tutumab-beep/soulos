@@ -5,6 +5,91 @@
 {% block soulos_module %}dashboard{% endblock %}
 
 {% block content %}
+<style>
+    .db-ppf-grid--collapsible {
+        align-items: start;
+    }
+
+    .db-ppf-details {
+        width: 100%;
+    }
+
+    .db-ppf-summary {
+        list-style: none;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        user-select: none;
+    }
+
+    .db-ppf-summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .db-ppf-summary-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .db-ppf-chevron {
+        font-size: 0.78rem;
+        opacity: 0.75;
+        transition: transform 0.18s ease;
+        display: inline-block;
+    }
+
+    .db-ppf-details[open] .db-ppf-chevron {
+        transform: rotate(90deg);
+    }
+
+    .db-ppf-summary:hover .db-card-title {
+        opacity: 0.9;
+    }
+
+    .db-ppf-body {
+        margin-top: 12px;
+    }
+
+    .db-stat-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 10px;
+    }
+
+    .db-stat-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 0.8rem;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.06);
+    }
+
+    @media (min-width: 768px) {
+        .db-action-grid .db-action--wide {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .db-action--wide > span:first-child {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .db-action--wide .db-action-arrow {
+            margin-left: auto;
+            flex-shrink: 0;
+        }
+    }
+</style>
+
 <div class="control-center">
     <div class="page-header db-page-header">
         <h1 class="page-title">SoulOS</h1>
@@ -42,61 +127,147 @@
         {% endif %}
         <div class="insight-card db-insight db-insight--focus">
             <div class="insight-label">Suggested Focus</div>
-            <p class="insight-text">{{ reality.suggested_focus }}</p>
+            <p class="insight-text">{{ reality.suggested_focus|default:"Capture a thought or two to see what is on your mind." }}</p>
         </div>
     </section>
 
     {# PRIORITY 2: PAST · PRESENT · FUTURE #}
-    <div class="db-ppf-grid">
+    <div class="db-ppf-grid db-ppf-grid--collapsible">
       <section class="soul-card db-card db-card--past" aria-label="Past">
-        <p class="db-card-eyebrow db-eyebrow--past">Past</p>
-        <h3 class="db-card-title">What shaped me?</h3>
-        {% if past_themes %}
-        <p class="db-themes" aria-label="Themes">
-          {% for t in past_themes %}<span class="badge badge-secondary">{{ t }}</span> {% endfor %}
-        </p>
-        {% endif %}
-        <p class="db-card-body">{{ past_insight|truncatechars:160|default:"Your recent insights and diaries are your past." }}</p>
-        {% if past_diary_count %}
-        <p class="db-meta">
-          {{ past_diary_count }} diary connection{{ past_diary_count|pluralize }}
-          {% if past_latest_diary_date %}· latest {{ past_latest_diary_date }}{% endif %}
-        </p>
-        {% endif %}
-        <div class="db-card-actions">
-          <a href="{% url 'soullog:diary_list' %}" class="db-action-link"><span class="db-action-link-name">Daily Diary</span><span class="db-action-link-desc">Review experiences you recorded.</span><span aria-hidden="true">→</span></a>
-          <a href="{% url 'awareness_recall:start' %}?next={{ request.path|urlencode }}" class="db-action-link"><span class="db-action-link-name">Awareness Recall</span><span class="db-action-link-desc">Revisit what shaped you.</span><span aria-hidden="true">→</span></a>
-        </div>
+        <details class="db-ppf-details" data-ppf-key="past" open>
+          <summary class="db-ppf-summary">
+            <p class="db-card-eyebrow db-eyebrow--past">Past</p>
+            <div class="db-ppf-summary-row">
+              <span class="db-ppf-chevron" aria-hidden="true">▸</span>
+              <h3 class="db-card-title">What shaped me?</h3>
+            </div>
+          </summary>
+          <div class="db-ppf-body">
+            {% if past_summary.theme_counts %}
+            <p class="db-themes" aria-label="Top themes with counts">
+              {% for item in past_summary.theme_counts %}
+              <span class="badge badge-secondary">{{ item.label }}{% if item.count is not None %} ({{ item.count }}){% endif %}</span>
+              {% endfor %}
+            </p>
+            {% elif past_themes %}
+            <p class="db-themes" aria-label="Themes">
+              {% for t in past_themes %}<span class="badge badge-secondary">{{ t }}</span> {% endfor %}
+            </p>
+            {% endif %}
+
+            {% if past_summary.insight %}
+            <p class="db-card-body">{{ past_summary.insight|truncatechars:160 }}</p>
+            {% elif past_insight %}
+            <p class="db-card-body">{{ past_insight|truncatechars:160 }}</p>
+            {% else %}
+            <p class="db-card-body">No recent insights recorded yet.</p>
+            {% endif %}
+
+            <p class="db-meta">
+              {{ past_summary.diary_count|default:past_diary_count|default:0 }} diary connection{{ past_summary.diary_count|default:past_diary_count|default:0|pluralize }}
+              {% if past_summary.latest_diary_date %}
+                · latest {{ past_summary.latest_diary_date|date:"M. j, Y" }}
+              {% elif past_latest_diary_date %}
+                · latest {{ past_latest_diary_date }}
+              {% endif %}
+            </p>
+
+            <div class="db-card-actions">
+              <a href="{% url 'soullog:diary_list' %}" class="db-action-link"><span class="db-action-link-name">Daily Diary</span><span class="db-action-link-desc">Review experiences you recorded.</span><span aria-hidden="true">→</span></a>
+              <a href="{% url 'awareness_recall:start' %}?next={{ request.path|urlencode }}" class="db-action-link"><span class="db-action-link-name">Awareness Recall</span><span class="db-action-link-desc">Revisit what shaped you.</span><span aria-hidden="true">→</span></a>
+            </div>
+          </div>
+        </details>
       </section>
 
       <section class="soul-card db-card db-card--present" aria-label="Present">
-        <p class="db-card-eyebrow db-eyebrow--present">Present</p>
-        <h3 class="db-card-title">What needs attention?</h3>
-        <p class="db-card-body">{{ reality.suggested_focus|default:"Capture a thought to see what needs attention." }}</p>
-        {% if reality.attention %}<p class="db-meta">Active awareness: {{ reality.attention }}</p>{% endif %}
-        <div class="db-card-actions">
-          <a href="{% url 'current_reality:index' %}" class="db-action-link db-action-link--primary"><span class="db-action-link-name">Current Reality</span><span class="db-action-link-desc">See what needs attention now.</span><span aria-hidden="true">→</span></a>
-          <a href="{% url 'core_healing_path:dashboard' %}" class="db-action-link"><span class="db-action-link-name">Core Healing</span><span class="db-action-link-desc">Work through this, step by step.</span><span aria-hidden="true">→</span></a>
-        </div>
+        <details class="db-ppf-details" data-ppf-key="present" open>
+          <summary class="db-ppf-summary">
+            <p class="db-card-eyebrow db-eyebrow--present">Present</p>
+            <div class="db-ppf-summary-row">
+              <span class="db-ppf-chevron" aria-hidden="true">▸</span>
+              <h3 class="db-card-title">What needs attention?</h3>
+            </div>
+          </summary>
+          <div class="db-ppf-body">
+            <div class="db-stat-row" aria-label="Present counts">
+              <span class="db-stat-pill">{{ present_summary.thoughts_today|default:thoughts_today|default:0 }} captured today</span>
+              {% if present_summary.open_items is not None %}
+              <span class="db-stat-pill">{{ present_summary.open_items }} open task{{ present_summary.open_items|pluralize }}</span>
+              {% endif %}
+            </div>
+
+            {% if present_summary.friction %}
+            <p class="db-card-body"><strong>Friction:</strong> {{ present_summary.friction|truncatechars:140 }}</p>
+            {% elif present_summary.recent_insight %}
+            <p class="db-card-body">{{ present_summary.recent_insight|truncatechars:140 }}</p>
+            {% elif reality.suggested_focus %}
+            <p class="db-card-body">{{ reality.suggested_focus|truncatechars:140 }}</p>
+            {% else %}
+            <p class="db-card-body">Capture a thought to see what needs attention.</p>
+            {% endif %}
+
+            {% if present_summary.healing_step %}
+            <p class="db-meta">Core healing step: {{ present_summary.healing_step|truncatechars:90 }}</p>
+            {% elif reality.attention %}
+            <p class="db-meta">Active awareness: {{ reality.attention }}</p>
+            {% endif %}
+
+            <div class="db-card-actions">
+              <a href="{% url 'current_reality:index' %}" class="db-action-link db-action-link--primary"><span class="db-action-link-name">Current Reality</span><span class="db-action-link-desc">See what needs attention now.</span><span aria-hidden="true">→</span></a>
+              <a href="{% url 'core_healing_path:dashboard' %}" class="db-action-link"><span class="db-action-link-name">Core Healing</span><span class="db-action-link-desc">Work through this, step by step.</span><span aria-hidden="true">→</span></a>
+            </div>
+          </div>
+        </details>
       </section>
 
       <section class="soul-card db-card db-card--future" aria-label="Future">
-        <p class="db-card-eyebrow db-eyebrow--future">Future</p>
-        <h3 class="db-card-title">What am I moving toward?</h3>
-        {% if desired_future.direction %}<p class="db-future-direction"><strong>{{ desired_future.direction }}</strong></p>{% endif %}
-        {% if desired_future.statement %}<p class="db-card-body">{{ desired_future.statement }}</p>{% endif %}
-        {% if alignment_info.score is not None %}
-        <div class="db-alignment">
-          <span class="db-alignment-label">Alignment</span>
-          <span class="db-alignment-value">{{ alignment_info.score }}%</span>
-          <span class="db-alignment-track" role="img" aria-label="Alignment {{ alignment_info.score }} percent"><span class="db-alignment-fill" style="width:{{ alignment_info.score }}%"></span></span>
-        </div>
-        {% endif %}
-        {% if next_milestone %}<p class="db-meta">Next milestone: {{ next_milestone.title }}</p>{% endif %}
-        <div class="db-card-actions">
-          <a href="{% url 'daily_alignment:dashboard' %}" class="db-action-link db-action-link--primary"><span class="db-action-link-name">Daily Alignment</span><span class="db-action-link-desc">Take one step toward your future today.</span><span aria-hidden="true">→</span></a>
-          <a href="{% url 'soul_anticipate:dashboard' %}" class="db-action-link"><span class="db-action-link-name">Soul Anticipate</span><span class="db-action-link-desc">Look ahead and choose your direction.</span><span aria-hidden="true">→</span></a>
-        </div>
+        <details class="db-ppf-details" data-ppf-key="future" open>
+          <summary class="db-ppf-summary">
+            <p class="db-card-eyebrow db-eyebrow--future">Future</p>
+            <div class="db-ppf-summary-row">
+              <span class="db-ppf-chevron" aria-hidden="true">▸</span>
+              <h3 class="db-card-title">What am I moving toward?</h3>
+            </div>
+          </summary>
+          <div class="db-ppf-body">
+            {% if future_summary.goal_title %}
+            <p class="db-future-direction"><strong>{{ future_summary.goal_title }}</strong></p>
+            {% elif desired_future.direction %}
+            <p class="db-future-direction"><strong>{{ desired_future.direction }}</strong></p>
+            {% endif %}
+
+            {% if desired_future.statement %}
+            <p class="db-card-body">{{ desired_future.statement }}</p>
+            {% endif %}
+
+            {% with score=future_summary.alignment_score|default:alignment_info.score %}
+            {% if score is not None %}
+            <div class="db-alignment">
+              <span class="db-alignment-label">Alignment</span>
+              <span class="db-alignment-value">{{ score }}%</span>
+              <span class="db-alignment-track" role="img" aria-label="Alignment {{ score }} percent"><span class="db-alignment-fill" style="width:{{ score }}%"></span></span>
+            </div>
+            {% endif %}
+            {% endwith %}
+
+            <div class="db-stat-row" aria-label="Future metrics">
+              {% if future_summary.rituals_total %}
+              <span class="db-stat-pill">Rituals: {{ future_summary.rituals_done }}/{{ future_summary.rituals_total }} today</span>
+              {% endif %}
+              {% if next_milestone %}
+              <span class="db-stat-pill">Next: {{ next_milestone.title|default:next_milestone|truncatechars:45 }}</span>
+              {% elif future_summary.upcoming %}
+              <span class="db-stat-pill">Upcoming: {{ future_summary.upcoming|truncatechars:45 }}</span>
+              {% endif %}
+            </div>
+
+            <div class="db-card-actions">
+              <a href="{% url 'daily_alignment:dashboard' %}" class="db-action-link db-action-link--primary"><span class="db-action-link-name">Daily Alignment</span><span class="db-action-link-desc">Take one step toward your future today.</span><span aria-hidden="true">→</span></a>
+              <a href="{% url 'soul_anticipate:dashboard' %}" class="db-action-link"><span class="db-action-link-name">Soul Anticipate</span><span class="db-action-link-desc">Look ahead and choose your direction.</span><span aria-hidden="true">→</span></a>
+            </div>
+          </div>
+        </details>
       </section>
     </div>
 
@@ -116,17 +287,13 @@
     </section>
 
     {# QUICK ACTIONS — modules, not buttons #}
-    <section class="soul-card db-actions" aria-label="Quick Actions">
+    <section class="soul-card db-actions" id="quick-actions" aria-label="Quick Actions">
         <h3 class="db-card-title">Quick Actions</h3>
         <div class="quick-actions db-action-grid">
             <a href="{% url 'soullog:journal' %}" class="db-action">
                 <span class="db-action-name">SoulLog</span>
                 <span class="db-action-desc">Preserve experiences and insights.</span><span class="db-action-arrow" aria-hidden="true">→</span>
             </a>
-            <button type="button" class="db-action" onclick="document.getElementById('think-fab').click();">
-                <span class="db-action-name">Think It Through</span>
-                <span class="db-action-desc">Explore a thought in depth.</span><span class="db-action-arrow" aria-hidden="true">→</span>
-            </button>
             <a href="{% url 'daily_alignment:dashboard' %}" class="db-action">
                 <span class="db-action-name">Daily Alignment</span>
                 <span class="db-action-desc">Stay aligned with your chosen future.</span><span class="db-action-arrow" aria-hidden="true">→</span>
@@ -135,17 +302,16 @@
                 <span class="db-action-name">Core Healing</span>
                 <span class="db-action-desc">Work through what needs healing.</span><span class="db-action-arrow" aria-hidden="true">→</span>
             </a>
-            <a href="{% url 'daily_alignment:dashboard' %}" class="db-action">
-                <span class="db-action-name">Thought Capture</span>
-                <span class="db-action-desc">Capture a thought as it arises.</span><span class="db-action-arrow" aria-hidden="true">→</span>
-            </a>
             <a href="{% url 'soul_anticipate:dashboard' %}" class="db-action">
                 <span class="db-action-name">Soul Anticipate</span>
                 <span class="db-action-desc">Look ahead and choose your direction.</span><span class="db-action-arrow" aria-hidden="true">→</span>
             </a>
-            <a href="{% url 'awareness_recall:start' %}?next={{ request.path|urlencode }}" class="db-action">
-                <span class="db-action-name">Awareness Recall</span>
-                <span class="db-action-desc">Revisit what shaped you.</span><span class="db-action-arrow" aria-hidden="true">→</span>
+            <a href="{% url 'analysis_center:index' %}" class="db-action db-action--wide">
+                <span>
+                    <span class="db-action-name">Analysis</span>
+                    <span class="db-action-desc">Review patterns, friction, and insights.</span>
+                </span>
+                <span class="db-action-arrow" aria-hidden="true">→</span>
             </a>
         </div>
     </section>
@@ -164,4 +330,36 @@
       <p class="db-footer-meta">SoulOS · Where you came from · What needs attention · Where you are going</p>
     </footer>
 </div>
+
+<script>
+(function () {
+    'use strict';
+    var storageKey = 'soulos_ppf_open_state_v1';
+    var detailsList = Array.prototype.slice.call(document.querySelectorAll('.db-ppf-details[data-ppf-key]'));
+    if (!detailsList.length) return;
+
+    var saved = null;
+    try {
+        saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+    } catch (e) {
+        saved = null;
+    }
+
+    detailsList.forEach(function (el) {
+        var key = el.getAttribute('data-ppf-key');
+        if (saved && Object.prototype.hasOwnProperty.call(saved, key)) {
+            el.open = Boolean(saved[key]);
+        }
+        el.addEventListener('toggle', function () {
+            var state = {};
+            detailsList.forEach(function (item) {
+                state[item.getAttribute('data-ppf-key')] = item.open;
+            });
+            try {
+                localStorage.setItem(storageKey, JSON.stringify(state));
+            } catch (e) {}
+        });
+    });
+})();
+</script>
 {% endblock %}

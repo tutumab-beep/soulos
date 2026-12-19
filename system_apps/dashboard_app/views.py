@@ -10,14 +10,105 @@ def _safe(fn, default):
         return default
 
 
-def home(request):
-    """SoulOS Control Center — a single, clear answer to "What matters right now?"
+def _extract_theme_counts(past_data):
+    """Return list of {'label': str, 'count': int | None} safely."""
+    raw = (past_data or {}).get("theme_counts") or (past_data or {}).get("top_themes")
+    items = []
+    if isinstance(raw, dict):
+        for k, v in raw.items():
+            items.append({"label": str(k), "count": v})
+    elif isinstance(raw, (list, tuple)):
+        for entry in raw:
+            if isinstance(entry, dict):
+                label = entry.get("label") or entry.get("theme") or entry.get("name")
+                if label:
+                    items.append({"label": str(label), "count": entry.get("count")})
+            elif isinstance(entry, (list, tuple)) and len(entry) >= 2:
+                items.append({"label": str(entry[0]), "count": entry[1]})
+    return items[:5]
 
-    The dashboard is a control center, not a report: Current Reality (the six
-    universal dimensions, condensed) plus Quick Actions. Everything else lives
-    inside its own module. Every block is defensive so a missing or renamed
-    module never breaks the dashboard.
-    """
+
+def _summarize_present(reality, present_data, thoughts_today, plan):
+    """Build concrete Present card data from reality + timeline + today's plan."""
+    present_data = present_data or {}
+    attention = (reality or {}).get("attention") or ""
+    friction = (reality or {}).get("friction") or ""
+    recent_insight = (reality or {}).get("recent_insight") or ""
+    suggested_focus = (reality or {}).get("suggested_focus") or ""
+
+    healing_step = (
+        present_data.get("healing_step")
+        or present_data.get("active_healing")
+        or present_data.get("core_healing")
+        or ""
+    )
+    if isinstance(healing_step, dict):
+        healing_step = healing_step.get("title") or healing_step.get("name") or ""
+
+    open_items = present_data.get("open_items")
+    if open_items is None and plan is not None:
+        open_items = _safe(lambda: plan.tasks.filter(completed=False).count(), None)
+
+    return {
+        "attention": str(attention).strip(),
+        "friction": str(friction).strip(),
+        "recent_insight": str(recent_insight).strip(),
+        "suggested_focus": str(suggested_focus).strip(),
+        "healing_step": str(healing_step).strip(),
+        "thoughts_today": thoughts_today,
+        "open_items": open_items,
+    }
+
+
+def _summarize_future(future_data, desired_future, alignment_info, next_milestone, user, today):
+    """Build concrete Future card data from rituals, goals, and upcoming items."""
+    future_data = future_data or {}
+    desired_future = desired_future or {}
+
+    def _ritual_summary():
+        from daily_alignment.models import Ritual, RitualCompletion
+
+        ritual_ids = list(Ritual.objects.filter(user=user).values_list("id", flat=True))
+        total = len(ritual_ids)
+        if not total:
+            return {"done": 0, "total": 0}
+        done = (
+            RitualCompletion.objects.filter(
+                ritual_id__in=ritual_ids, date=today, completed=True
+            )
+            .values("ritual_id")
+            .distinct()
+            .count()
+        )
+        return {"done": done, "total": total}
+
+    rituals = _safe(_ritual_summary, {"done": 0, "total": 0})
+
+    upcoming = (
+        future_data.get("upcoming")
+        or future_data.get("next_event")
+        or future_data.get("anticipate")
+        or ""
+    )
+    if isinstance(upcoming, dict):
+        upcoming = upcoming.get("title") or upcoming.get("label") or ""
+
+    score = (alignment_info or {}).get("score")
+    if score is None:
+        score = desired_future.get("alignment")
+
+    return {
+        "goal_title": desired_future.get("title") or future_data.get("goal") or "",
+        "alignment_score": score,
+        "rituals_done": rituals["done"],
+        "rituals_total": rituals["total"],
+        "next_milestone": next_milestone,
+        "upcoming": str(upcoming).strip(),
+    }
+
+
+def home(request):
+    """SoulOS Control Center — a single, clear answer to 'What matters right now?'"""
     reality = {
         "attention": "",
         "meaning": "",
@@ -34,6 +125,30 @@ def home(request):
         "thoughts_today": 0,
         "today_plan": None,
         "alignment_progress": 0,
+        "past_summary": {
+            "themes": [],
+            "theme_counts": [],
+            "insight": "",
+            "diary_count": 0,
+            "latest_diary_date": None,
+        },
+        "present_summary": {
+            "attention": "",
+            "friction": "",
+            "recent_insight": "",
+            "suggested_focus": "",
+            "healing_step": "",
+            "thoughts_today": 0,
+            "open_items": None,
+        },
+        "future_summary": {
+            "goal_title": "",
+            "alignment_score": None,
+            "rituals_done": 0,
+            "rituals_total": 0,
+            "next_milestone": None,
+            "upcoming": "",
+        },
     }
 
     if not request.user.is_authenticated:
@@ -75,25 +190,51 @@ def home(request):
     from .life import alignment_gap, build_timeline, get_desired_future
 
     timeline = _safe(lambda: build_timeline(user), {})
+    past_data = timeline.get("past") or {}
+    present_data = timeline.get("present") or {}
+    future_data = timeline.get("future") or {}
+
+    alignment_info = _safe(lambda: alignment_gap(user), {"score": None, "lines": []})
+    desired_future = _safe(lambda: get_desired_future(user), {})
+
     context["timeline"] = timeline
-    context["alignment_info"] = _safe(
-        lambda: alignment_gap(user), {"score": None, "lines": []}
-    )
-    context["desired_future"] = _safe(lambda: get_desired_future(user), {})
-    context["past_themes"] = (timeline.get("past") or {}).get("themes", [])
-    context["past_insight"] = ""
-    _insights = (timeline.get("past") or {}).get("insights") or []
-    if _insights:
-        context["past_insight"] = _insights[0].content
-    _diaries = (timeline.get("past") or {}).get("diaries") or []
-    context["past_diary_count"] = len(_diaries)
-    context["past_latest_diary_date"] = (
-        getattr(_diaries[0], "date", None) if _diaries else None
-    )
-    _milestones = (timeline.get("future") or {}).get("milestones") or []
-    context["next_milestone"] = next(
+    context["alignment_info"] = alignment_info
+    context["desired_future"] = desired_future
+
+    # Past data
+    past_themes = past_data.get("themes", [])
+    past_theme_counts = _extract_theme_counts(past_data)
+    _insights = past_data.get("insights") or []
+    past_insight = getattr(_insights[0], "content", "") if _insights else ""
+    _diaries = past_data.get("diaries") or []
+    past_diary_count = len(_diaries)
+    past_latest_diary_date = getattr(_diaries[0], "date", None) if _diaries else None
+
+    context["past_themes"] = past_themes
+    context["past_insight"] = past_insight
+    context["past_diary_count"] = past_diary_count
+    context["past_latest_diary_date"] = past_latest_diary_date
+    context["past_summary"] = {
+        "themes": past_themes,
+        "theme_counts": past_theme_counts,
+        "insight": past_insight,
+        "diary_count": past_diary_count,
+        "latest_diary_date": past_latest_diary_date,
+    }
+
+    # Future milestone + summaries
+    _milestones = future_data.get("milestones") or []
+    next_milestone = next(
         (m for m in _milestones if not m.get("done")), None
     ) or (_milestones[0] if _milestones else None)
+    context["next_milestone"] = next_milestone
+
+    context["present_summary"] = _summarize_present(
+        context["reality"], present_data, thoughts, plan
+    )
+    context["future_summary"] = _summarize_future(
+        future_data, desired_future, alignment_info, next_milestone, user, today
+    )
 
     return render(request, "system_apps/dashboard_app/home.html", context)
 

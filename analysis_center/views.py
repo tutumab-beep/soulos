@@ -6,17 +6,11 @@ from django.http import HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
 
+from daily_alignment.models import Ritual, RitualCompletion
 from .services import analyzer
 
 
 def _selected_modules(request):
-    """Parse the selected modules from the request.
-
-    The module checkboxes submit one ``modules`` parameter per checked box
-    (repeated params), while the scope links submit a single comma-joined
-    value. Using ``getlist`` + comma-splitting handles BOTH forms so the
-    backend, URL, checkboxes and summary always agree.
-    """
     valid_keys = {k for k, _ in analyzer.MODULES if k != "all"}
     selected = []
     for raw in request.GET.getlist("modules"):
@@ -24,10 +18,127 @@ def _selected_modules(request):
             key = part.strip()
             if key in valid_keys and key not in selected:
                 selected.append(key)
-    # Return in the canonical MODULES order so backend, checkboxes and summary
-    # always render in the same order.
     order = [k for k, _ in analyzer.MODULES if k != "all"]
     return [k for k in order if k in selected]
+
+
+def _scope_days(scope):
+    mapping = {
+        "today": 1,
+        "7d": 7,
+        "14d": 14,
+        "30d": 30,
+        "60d": 60,
+        "90d": 90,
+    }
+    return mapping.get(scope)
+
+
+def _window_streak(ritual_ids, today, max_days=30):
+    if not ritual_ids:
+        return 0
+    total = len(ritual_ids)
+    streak = 0
+    for offset in range(max_days):
+        day = today - timezone.timedelta(days=offset)
+        done = (
+            RitualCompletion.objects.filter(
+                ritual_id__in=ritual_ids, date=day, completed=True
+            )
+            .values("ritual_id")
+            .distinct()
+            .count()
+        )
+        if done == total:
+            streak += 1
+        else:
+            break
+    return streak
+
+
+def _build_ritual_stats(user, scope):
+    today = timezone.now().date()
+    days = _scope_days(scope)
+    start_date = (today - timezone.timedelta(days=days - 1)) if days else None
+
+    rituals = list(Ritual.objects.filter(user=user))
+    by_cat = {"MORNING": [], "DAY": [], "EVENING": []}
+    for r in rituals:
+        if r.category in by_cat:
+            by_cat[r.category].append(r.id)
+
+    completions_qs = RitualCompletion.objects.filter(
+        ritual__user=user, completed=True
+    )
+    if start_date:
+        completions_qs = completions_qs.filter(date__gte=start_date, date__lte=today)
+
+    completion_rows = list(completions_qs.values("ritual_id", "date", "ritual__category"))
+    total_completed = len(completion_rows)
+
+    if start_date:
+        period_days = (today - start_date).days + 1
+    else:
+        dates = {row["date"] for row in completion_rows}
+        period_days = len(dates) if dates else 1
+
+    ritual_count = len(rituals)
+    expected_checkins = ritual_count * period_days
+    overall_rate = (
+        round((total_completed / expected_checkins) * 100)
+        if expected_checkins > 0
+        else 0
+    )
+
+    active_categories = [cat for cat, ids in by_cat.items() if ids]
+    completed_by_date_cat = {}
+    for row in completion_rows:
+        completed_by_date_cat.setdefault(row["date"], set()).add(row["ritual__category"])
+
+    full_days = 0
+    if active_categories:
+        active_set = set(active_categories)
+        for _d, cats in completed_by_date_cat.items():
+            if active_set.issubset(cats):
+                full_days += 1
+    full_day_rate = (
+        round((full_days / period_days) * 100) if active_categories else 0
+    )
+
+    windows = []
+    labels = [
+        ("MORNING", "Morning"),
+        ("DAY", "Day"),
+        ("EVENING", "Evening"),
+    ]
+    for cat, label in labels:
+        ids = by_cat[cat]
+        count = len(ids)
+        done_count = sum(1 for row in completion_rows if row["ritual__category"] == cat)
+        expected = count * period_days
+        rate = round((done_count / expected) * 100) if expected > 0 else 0
+        windows.append(
+            {
+                "key": cat,
+                "label": label,
+                "ritual_count": count,
+                "completed_count": done_count,
+                "rate": rate,
+                "streak": _window_streak(ids, today),
+            }
+        )
+
+    return {
+        "has_rituals": ritual_count > 0,
+        "ritual_count": ritual_count,
+        "total_completed": total_completed,
+        "overall_rate": overall_rate,
+        "full_days": full_days,
+        "period_days": period_days,
+        "full_day_rate": full_day_rate,
+        "active_window_count": len(active_categories),
+        "windows": windows,
+    }
 
 
 def _pdf(lines):
@@ -103,14 +214,10 @@ def index(request):
     if scope not in dict(analyzer.SCOPES):
         scope = "30d"
 
-    # Checkboxes are the ONLY source of truth. Each checkbox = one module.
-    # No default-to-all, no single-module override, no hidden selections.
     selected_modules = _selected_modules(request)
 
-    # Every card analyzes ONLY the selected modules + scope.
     result = analyzer.analyze_modules(request.user, selected_modules, scope)
     overall = analyzer.overall_summary(request.user, scope, selected_modules)
-    # Think It Through is a SoulLog entry type — only relevant when SoulLog is selected.
     think_analysis = (
         analyzer.think_it_through_analysis(request.user, scope)
         if "soullog" in selected_modules
@@ -118,27 +225,20 @@ def index(request):
     )
     universal = analyzer.universal_analysis(request.user, scope, selected_modules)
 
-    # Visibility Engine — filtered by selected modules + scope
     from .services.visibility_engine import build_visibility
-
     visibility = build_visibility(request.user, scope, selected_modules)
 
-    # Meaning Engine — filtered by selected modules + scope
     from .services.meaning_engine import build_meaning
-
     meaning = build_meaning(request.user, scope, selected_modules)
 
-    # Interrupting Thoughts Engine — repeated thoughts from existing entries.
     from .services.interrupting_thoughts_engine import build_interrupting_thoughts
-
     interrupting = build_interrupting_thoughts(request.user, scope, selected_modules)
 
-    # Unactioned Thoughts Engine — thoughts untouched for 5+ days.
     from .services.unactioned_thoughts_engine import build_unactioned_analytics
-
     unactioned = build_unactioned_analytics(request.user)
 
-    # Scope display info — transparency about what was analyzed.
+    ritual_stats = _build_ritual_stats(request.user, scope)
+
     module_labels = {k: v for k, v in analyzer.MODULES}
     scope_labels = {k: v for k, v in analyzer.SCOPES}
     scope_display = {
@@ -161,6 +261,7 @@ def index(request):
         "scope_display": scope_display,
         "interrupting": interrupting,
         "unactioned": unactioned,
+        "ritual_stats": ritual_stats,
     }
     try:
         from system_apps.dashboard_app.life import build_timeline
@@ -185,7 +286,6 @@ def report(request):
         scope = "30d"
     fmt = request.GET.get("format", "pdf")
 
-    # Checkboxes are the ONLY source of truth (same as the index view).
     selected_modules = _selected_modules(request)
 
     result = analyzer.analyze_modules(request.user, selected_modules, scope)
@@ -239,7 +339,6 @@ def report(request):
                 w.writerow([src, c])
         return resp
 
-    # default: PDF
     module_label = ", ".join(selected_modules) if selected_modules else "none"
     resp = HttpResponse(
         _pdf(_report_lines(request.user, module_label, scope, result, think)),

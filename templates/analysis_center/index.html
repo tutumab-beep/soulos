@@ -46,9 +46,65 @@
     </div>
     {% endif %}
 
+    {# ═══ RITUAL STATS — Morning, Day, Evening consistency & streaks ═══ #}
+    {% if ritual_stats and ritual_stats.has_rituals %}
+    <div class="card" style="margin-top: var(--space-4);">
+        <div class="section-header" style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap;">
+            <div>
+                <h2 style="margin: 0;">Ritual Consistency</h2>
+                <p class="text-muted" style="margin: var(--space-1) 0 0;">
+                    Full-day completion requires every active window ({{ ritual_stats.active_window_count }}) to have a check-in.
+                </p>
+            </div>
+            <a href="{% url 'daily_alignment:rituals' %}" class="btn btn-outline btn-sm">Manage Rituals</a>
+        </div>
+
+        <div class="summary-grid" style="margin-top: var(--space-3);">
+            <div class="summary-card summary-card--primary">
+                <span class="summary-label">Full-Day Rate</span>
+                <span class="summary-value">{{ ritual_stats.full_day_rate }}%</span>
+                <span class="summary-meta">{{ ritual_stats.full_days }} of {{ ritual_stats.period_days }} days</span>
+            </div>
+            <div class="summary-card">
+                <span class="summary-label">Overall Check-ins</span>
+                <span class="summary-value">{{ ritual_stats.overall_rate }}%</span>
+                <span class="summary-meta">{{ ritual_stats.total_completed }} completed</span>
+            </div>
+            <div class="summary-card">
+                <span class="summary-label">Active Rituals</span>
+                <span class="summary-value">{{ ritual_stats.ritual_count }}</span>
+                <span class="summary-meta">Across {{ ritual_stats.active_window_count }} window{{ ritual_stats.active_window_count|pluralize }}</span>
+            </div>
+        </div>
+
+        <div class="visibility-grid" style="margin-top: var(--space-3);">
+            {% for win in ritual_stats.windows %}
+            <div class="card visibility-card">
+                <h3 class="visibility-title">{{ win.label }} Rituals</h3>
+                <p class="visibility-q">{{ win.ritual_count }} ritual{{ win.ritual_count|pluralize }} configured</p>
+                <ul class="visibility-list">
+                    <li class="visibility-item">
+                        <span class="visibility-theme">Completion rate</span>
+                        <span class="badge badge-primary">{{ win.rate }}%</span>
+                    </li>
+                    <li class="visibility-item">
+                        <span class="visibility-theme">Completed check-ins</span>
+                        <span class="visibility-count">{{ win.completed_count }}</span>
+                    </li>
+                    <li class="visibility-item">
+                        <span class="visibility-theme">Current streak</span>
+                        <span class="badge badge-secondary">{{ win.streak }}d</span>
+                    </li>
+                </ul>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
     {# ═══ VISIBILITY ENGINE — five cards. Shows what is repeatedly happening. ═══ #}
     {% if visibility.total_items %}
-    <div class="visibility-grid">
+    <div class="visibility-grid" style="margin-top: var(--space-4);">
 
         {# 1. WHAT KEEPS SHOWING UP? #}
         <div class="card visibility-card">
@@ -441,7 +497,7 @@
             {% else %}<p class="text-muted">No previously-recurring thoughts resolved in this range.</p>{% endif %}
         </div>
 
-
+    </div>
     {% endif %}
 
     {# ═══ UNACTIONED THOUGHTS — thoughts left untouched. ═══ #}

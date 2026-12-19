@@ -1,8 +1,11 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponse
 from django.core.paginator import Paginator
+from django.db.models import Q
+from django.utils import timezone
+from datetime import date as _date, timedelta as _td
 from .models import DailyDiary, SoulLog
 from .diary_service import (
     diary_ppf,
@@ -10,11 +13,6 @@ from .diary_service import (
     ensure_missing_diaries,
     generate_daily_diary,
 )
-from django.db.models import Q
-from django.core.paginator import Paginator as _P
-from django.http import HttpResponse
-from django.utils import timezone
-from datetime import date as _date, timedelta as _td
 
 
 @login_required
@@ -139,8 +137,8 @@ def _simple_pdf(lines):
     def esc(s):
         return (
             s.replace("\\", "\\\\")
-            .replace("(", "\(")
-            .replace(")", "\)")
+            .replace("(", "\\(")
+            .replace(")", "\\)")
             .encode("latin-1", "replace")
             .decode("latin-1")
         )
@@ -206,31 +204,53 @@ def diary_list(request):
             | Q(source_entries__icontains=q)
             | Q(date__icontains=q)
         )
+
+    user_diaries_meta = list(
+        DailyDiary.objects.filter(user=request.user).values_list("date", "themes")
+    )
     all_themes = sorted(
         {
             t
-            for d in DailyDiary.objects.filter(user=request.user).values_list(
-                "themes", flat=True
-            )
-            for t in (d or [])
+            for _, themes in user_diaries_meta
+            for t in (themes or [])
         }
     )
-    paginator = _P(qs, 15)
-    page_obj = paginator.get_page(request.GET.get("page"))
     years = sorted(
-        {
-            d.year
-            for d in DailyDiary.objects.filter(user=request.user).values_list(
-                "date", flat=True
-            )
-        },
+        {d.year for d, _ in user_diaries_meta if d},
         reverse=True,
     )
+
+    paginator = Paginator(qs, 15)
+    page_obj = paginator.get_page(request.GET.get("page"))
+
+    diaries = list(page_obj.object_list)
+    for diary in diaries:
+        insight = (getattr(diary, "key_insight", None) or "").strip()
+        if not insight:
+            narrative = (getattr(diary, "narrative", None) or "").strip()
+            for line in narrative.splitlines():
+                line = line.strip()
+                if (
+                    line
+                    and not line.startswith("On ")
+                    and "entries were captured" not in line
+                    and not line.endswith("2026")
+                ):
+                    insight = line
+                    break
+        diary.most_important_insight = insight[:160]
+
+    months = [
+        (1, "January"), (2, "February"), (3, "March"), (4, "April"),
+        (5, "May"), (6, "June"), (7, "July"), (8, "August"),
+        (9, "September"), (10, "October"), (11, "November"), (12, "December"),
+    ]
+
     return render(
         request,
         "soullog/diary_list.html",
         {
-            "diaries": page_obj.object_list,
+            "diaries": diaries,
             "page_obj": page_obj,
             "is_paginated": page_obj.has_other_pages(),
             "q": q,
@@ -240,6 +260,7 @@ def diary_list(request):
             "selected_date": selected_date,
             "all_themes": all_themes,
             "years": years,
+            "months": months,
         },
     )
 

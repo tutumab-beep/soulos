@@ -23,7 +23,9 @@ MODULES = [
 SCOPES = [
     ("today", "Today"),
     ("7d", "Last 7 Days"),
+    ("14d", "Last 14 Days"),
     ("30d", "Last 30 Days"),
+    ("60d", "Last 60 Days"),
     ("90d", "Last 90 Days"),
     ("all", "All Time"),
 ]
@@ -42,7 +44,9 @@ def _themes():
 def _cutoff(scope):
     if scope == "all":
         return None
-    days = {"today": 0, "7d": 7, "30d": 30, "90d": 90}.get(scope, 30)
+    days = {"today": 0, "7d": 7, "14d": 14, "30d": 30, "60d": 60, "90d": 90}.get(
+        scope, 30
+    )
     if days == 0:
         return timezone.now().date()
     return timezone.now() - timedelta(days=days)

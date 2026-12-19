@@ -2,36 +2,125 @@
 {% block title %}Daily Diary - SoulLog{% endblock %}
 {% block soulos_module %}soullog{% endblock %}
 {% block content %}
+<style>
+  .diary-card--quiet .diary-lead {
+    margin-bottom: var(--space-3);
+    color: var(--text-muted, inherit);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .diary-card--quiet .diary-insight {
+    margin: 0 0 var(--space-3);
+    padding-left: var(--space-2);
+    border-left: 2px solid var(--border-color, rgba(255, 255, 255, 0.2));
+    font-style: italic;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .diary-quick-themes {
+    display: flex;
+    gap: var(--space-1, 6px);
+    flex-wrap: wrap;
+    margin-top: var(--space-2);
+  }
+  .diary-filters-extra {
+    display: flex;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  }
+</style>
+
 <div class="soullog-writing">
-  <div class="page-header"><h1 class="page-title">Daily Diary</h1><p class="page-subtitle">Your days, written as one story.</p></div>
+  <div class="page-header">
+    <h1 class="page-title">Daily Diary</h1>
+    <p class="page-subtitle">Your days, written as one story.</p>
+  </div>
   {% include "soullog/_nav.html" with active="diary" %}
+
   <div class="card">
-    <form method="get" style="display:flex;gap:var(--space-2);flex-wrap:wrap;align-items:end;">
-      <input type="search" name="q" value="{{ q }}" placeholder="Search summary, narrative, entries…" class="form-control" style="flex:1 1 220px;">
-      <input type="date" name="date" value="{{ selected_date }}" class="form-control" style="flex:0 0 auto;">
-      <select name="month" class="form-control" style="flex:0 0 auto;"><option value="">Any month</option>
-        {% for v,l in months %}<option value="{{ v }}" {% if month|stringformat:'s' == v|stringformat:'s' %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
-      <select name="year" class="form-control" style="flex:0 0 auto;"><option value="">Any year</option>
-        {% for y in years %}<option value="{{ y }}" {% if year|stringformat:'s' == y|stringformat:'s' %}selected{% endif %}>{{ y }}</option>{% endfor %}</select>
-      <select name="theme" class="form-control" style="flex:0 0 auto;"><option value="">Any theme</option>
-        {% for t in all_themes %}<option value="{{ t }}" {% if theme == t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
-      <button class="btn btn-secondary btn-sm">Filter</button>
-      <a href="{% url 'soullog:diary_list' %}" class="btn btn-ghost btn-sm">Clear</a>
+    <form method="get">
+      <div style="display:flex;gap:var(--space-2);flex-wrap:wrap;align-items:center;">
+        <input type="search" name="q" value="{{ q }}" placeholder="Search summary, narrative, entries…"
+               class="form-control" style="flex:1 1 220px;">
+        <button class="btn btn-secondary btn-sm" type="submit">Search</button>
+        {% if q or selected_date or month or year or theme %}
+          <a href="{% url 'soullog:diary_list' %}" class="btn btn-ghost btn-sm">Clear</a>
+        {% endif %}
+      </div>
+
+      {% if all_themes %}
+      <div class="diary-quick-themes" aria-label="Quick theme filters">
+        {% for t in all_themes|slice:":5" %}
+          <a href="?theme={{ t|urlencode }}{% if q %}&q={{ q|urlencode }}{% endif %}"
+             class="badge {% if theme == t %}badge-primary{% else %}badge-secondary{% endif %}">
+            {{ t }}
+          </a>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <details style="margin-top:var(--space-2);" {% if selected_date or month or year or theme %}open{% endif %}>
+        <summary class="text-muted text-sm" style="cursor:pointer;">More filters · Date, Month, Year, Theme</summary>
+        <div class="diary-filters-extra">
+          <input type="date" name="date" value="{{ selected_date }}" class="form-control" style="flex:0 0 auto;">
+          <select name="month" class="form-control" style="flex:0 0 auto;">
+            <option value="">Any month</option>
+            {% for v,l in months %}<option value="{{ v }}" {% if month|stringformat:'s' == v|stringformat:'s' %}selected{% endif %}>{{ l }}</option>{% endfor %}
+          </select>
+          <select name="year" class="form-control" style="flex:0 0 auto;">
+            <option value="">Any year</option>
+            {% for y in years %}<option value="{{ y }}" {% if year|stringformat:'s' == y|stringformat:'s' %}selected{% endif %}>{{ y }}</option>{% endfor %}
+          </select>
+          <select name="theme" class="form-control" style="flex:0 0 auto;">
+            <option value="">Any theme</option>
+            {% for t in all_themes %}<option value="{{ t }}" {% if theme == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+          </select>
+          <button class="btn btn-secondary btn-sm" type="submit">Apply</button>
+        </div>
+      </details>
     </form>
   </div>
+
   {% for diary in diaries %}
-  <div class="entry-card card" style="margin-top:var(--space-3);">
-    <div class="entry-meta"><strong>{{ diary.date|date:"d F Y" }}</strong><small class="text-muted">Entries: {{ diary.entry_count }}</small></div>
-    {% if diary.themes %}<p>{% for t in diary.themes %}<span class="badge badge-secondary">{{ t }}</span> {% endfor %}</p>{% endif %}
-    <p>{{ diary.summary|truncatechars:220 }}</p>
-    <a href="{% url 'soullog:diary_detail' diary.id %}" class="btn btn-primary btn-sm">Open Diary</a>
+  <div class="entry-card diary-card--quiet card" style="margin-top:var(--space-3);">
+    <div class="entry-meta">
+      <strong>{{ diary.date|date:"d F Y" }}</strong>
+      <small class="text-muted">{{ diary.entry_count }} {% if diary.entry_count == 1 %}entry{% else %}entries{% endif %}</small>
+    </div>
+    {% if diary.themes %}
+      <p style="margin-bottom:var(--space-2);">{% for t in diary.themes|slice:":3" %}<span class="badge badge-secondary">{{ t }}</span> {% endfor %}</p>
+    {% endif %}
+
+    {% if diary.most_important_insight %}
+      <blockquote class="diary-insight">“{{ diary.most_important_insight }}”</blockquote>
+    {% elif diary.lead_sentence %}
+      <p class="diary-lead">{{ diary.lead_sentence }}</p>
+    {% elif diary.themes %}
+      <p class="diary-lead">Centered on {{ diary.themes|join:", " }}.</p>
+    {% else %}
+      <p class="diary-lead">Open to read the full day story.</p>
+    {% endif %}
+
+    <a href="{% url 'soullog:diary_detail' diary.id %}" class="btn btn-secondary btn-sm">Open Diary</a>
   </div>
   {% empty %}
-    <div class="empty-state" style="margin-top:var(--space-3);"><p class="empty-state-title">No diaries yet</p>
-    <p class="empty-state-description">Diaries are created automatically after midnight for days with entries.</p></div>
+    <div class="empty-state" style="margin-top:var(--space-3);">
+      <p class="empty-state-title">No diaries yet</p>
+      <p class="empty-state-description">Diaries are created automatically after midnight for days with entries.</p>
+    </div>
   {% endfor %}
-  {% if is_paginated %}<p class="text-sm text-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+
+  {% if is_paginated %}
+  <p class="text-sm text-muted" style="margin-top:var(--space-3);">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
     {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&q={{ q }}&date={{ selected_date }}&month={{ month }}&year={{ year }}&theme={{ theme }}">Previous</a>{% endif %}
-    {% if page_obj.has_next %} · <a href="?page={{ page_obj.next_page_number }}&q={{ q }}&date={{ selected_date }}&month={{ month }}&year={{ year }}&theme={{ theme }}">Next</a>{% endif %}</p>{% endif %}
+    {% if page_obj.has_next %} · <a href="?page={{ page_obj.next_page_number }}&q={{ q }}&date={{ selected_date }}&month={{ month }}&year={{ year }}&theme={{ theme }}">Next</a>{% endif %}
+  </p>
+  {% endif %}
 </div>
 {% endblock %}

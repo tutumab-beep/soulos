@@ -1,250 +1,362 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Daily Alignment - SoulOS
-  <div class="card" style="max-width:640px;">
-    <h2>Desired Future</h2>
-    {% if desired_future %}
-      <p><strong>{{ desired_future.direction }}</strong></p>
-      {% if desired_future.why_it_matters %}<p class="text-muted">Why it matters: {{ desired_future.why_it_matters }}</p>{% endif %}
-      {% if desired_future.future_statement %}<p><em>“{{ desired_future.future_statement }}”</em></p>{% endif %}
-    {% else %}<p class="text-muted">Name the future you are choosing.</p>{% endif %}
-    {% if alignment_info.score is not None %}
-      <p>Alignment Score: <strong>{{ alignment_info.score }}%</strong></p>
-      {% for line in alignment_info.lines %}<p class="text-muted">{{ line }}</p>{% endfor %}
-    {% endif %}
-    <form method="post" action="{% url 'daily_alignment:save_desired_future' %}">
-      {% csrf_token %}
-      <div class="form-group"><label>Future Direction</label>
-        <input name="direction" class="form-control" value="{{ desired_future.direction|default:'' }}" placeholder="e.g. Confident Builder"></div>
-      <div class="form-group"><label>Why it matters</label>
-        <textarea name="why_it_matters" rows="2" class="form-control">{{ desired_future.why_it_matters|default:'' }}</textarea></div>
-      <div class="form-group"><label>Future Statement</label>
-        <input name="future_statement" class="form-control" value="{{ desired_future.future_statement|default:'' }}" placeholder="I want to become a confident builder."></div>
-      <button class="btn btn-primary btn-sm" type="submit">Save Desired Future</button>
-    </form>
-  </div>
-{% endblock %}
+{% block title %}Daily Alignment - SoulOS{% endblock %}
 {% block soulos_module %}daily_alignment{% endblock %}
 
 {% block content %}
-<div class="daily-alignment">
-    <h1>Daily Alignment</h1>
-    <p class="text-muted">Your daily operating system</p>
+<style>
+  .da-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+    gap: var(--space-4);
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .da-layout {
+      grid-template-columns: 1fr;
+    }
+    .da-mobile-bar {
+      position: sticky;
+      bottom: var(--space-2);
+      z-index: 20;
+      display: flex;
+      gap: var(--space-2);
+      padding: var(--space-2);
+      border-radius: 12px;
+      background: var(--surface-elevated, rgba(18, 20, 32, 0.94));
+      border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
+      backdrop-filter: blur(8px);
+    }
+  }
+  @media (min-width: 901px) {
+    .da-mobile-bar {
+      display: none;
+    }
+  }
+  .da-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .da-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--space-3);
+    margin-bottom: var(--space-2);
+  }
+  .da-inline-form {
+    display: flex;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .da-task-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+  }
+  .da-task-title {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+  .da-muted-summary {
+    cursor: pointer;
+    margin-top: var(--space-3);
+  }
+  .da-checkin-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+  }
+</style>
 
-    {# 1. CURRENT REALITY SNAPSHOT #}
-    <div class="card snapshot-card">
-        <div class="snapshot-header">
-            <div>
-                <h2>Current Reality Snapshot</h2>
-                <p class="text-muted">Your first checkpoint — what your captured thoughts reveal so far.</p>
+<div class="daily-alignment">
+  <div class="page-header">
+    <h1 class="page-title">Daily Alignment</h1>
+    <p class="page-subtitle">Your daily operating system</p>
+  </div>
+
+  <div class="da-layout">
+    <div class="da-stack">
+      {# 1. DESIRED FUTURE (includes compact alignment check-in to avoid duplicate cards) #}
+      <div class="card">
+        <div class="da-card-head">
+          <div>
+            <h2>Desired Future</h2>
+            {% if desired_future %}
+              <p style="margin-bottom: var(--space-1);"><strong>{{ desired_future.direction }}</strong></p>
+              {% if desired_future.future_statement %}
+                <p class="text-muted" style="margin-bottom: var(--space-1);"><em>“{{ desired_future.future_statement }}”</em></p>
+              {% endif %}
+              {% if desired_future.why_it_matters %}
+                <p class="text-sm text-muted">Why it matters: {{ desired_future.why_it_matters }}</p>
+              {% endif %}
+            {% else %}
+              <p class="text-muted">Name the future you are choosing.</p>
+            {% endif %}
+          </div>
+          {% if alignment_info.score is not None %}
+            <span class="badge badge-secondary">{{ alignment_info.score }}% aligned</span>
+          {% endif %}
+        </div>
+
+        {% for line in alignment_info.lines|slice:":2" %}
+          <p class="text-sm text-muted">{{ line }}</p>
+        {% endfor %}
+
+        <div class="da-checkin-row" style="margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--border-color, rgba(255,255,255,0.08));">
+          <span class="text-sm text-muted">
+            {% if latest_alignment %}
+              Check-in: <strong>{{ latest_alignment.alignment_rating }}/10</strong> ({{ latest_alignment.entry_date|date:"M d" }})
+            {% else %}
+              No check-in rating yet today.
+            {% endif %}
+          </span>
+          <a href="{% url 'soul_anticipate:daily_alignment' %}" class="btn btn-secondary btn-sm">
+            {% if latest_alignment %}Update{% else %}Rate Alignment{% endif %}
+          </a>
+        </div>
+
+        <details class="da-muted-summary">
+          <summary class="text-sm text-muted">
+            {% if desired_future %}Edit Desired Future{% else %}Set Desired Future{% endif %}
+          </summary>
+          <form method="post" action="{% url 'daily_alignment:save_desired_future' %}" style="margin-top: var(--space-3);">
+            {% csrf_token %}
+            <div class="form-group">
+              <label for="id_direction">Future Direction</label>
+              <input id="id_direction" name="direction" class="form-control"
+                     value="{{ desired_future.direction|default:'' }}" placeholder="e.g. Confident Builder">
             </div>
-            <a href="{% url 'current_reality:index' %}" class="btn btn-primary">Open Full Reality</a>
+            <div class="form-group">
+              <label for="id_future_statement">Future Statement</label>
+              <input id="id_future_statement" name="future_statement" class="form-control"
+                     value="{{ desired_future.future_statement|default:'' }}" placeholder="I want to become a confident builder.">
+            </div>
+            <div class="form-group">
+              <label for="id_why_it_matters">Why it matters</label>
+              <textarea id="id_why_it_matters" name="why_it_matters" rows="2" class="form-control">{{ desired_future.why_it_matters|default:'' }}</textarea>
+            </div>
+            <button class="btn btn-primary btn-sm" type="submit">Save Desired Future</button>
+          </form>
+        </details>
+      </div>
+
+      {# 2. TODAY'S DIRECTION #}
+      <div class="card">
+        <h2>Today's Direction</h2>
+        <p class="text-muted">How do you want to move through today?</p>
+        <form method="POST" action="{% url 'daily_alignment:save_mantra' %}">
+          {% csrf_token %}
+          <div class="form-group">
+            <label for="id_mantra" class="sr-only">Today's Direction</label>
+            <textarea name="mantra" id="id_mantra" rows="2" class="form-control"
+                      placeholder="e.g. Face tension instead of avoiding it.">{{ plan.mantra }}</textarea>
+          </div>
+          <div class="btn-group">
+            <button type="submit" class="btn btn-primary btn-sm">Save Direction</button>
+            <a href="{% url 'daily_alignment:random_inspiration' %}" class="btn btn-secondary btn-sm">Suggest Direction</a>
+          </div>
+        </form>
+      </div>
+
+      {# 3. TODAY'S BIG 3 #}
+      <div class="card" id="big-3">
+        <div class="da-card-head">
+          <h2>Today's Big 3</h2>
+          <small class="text-muted">{{ completed_priorities }}/3 complete</small>
+        </div>
+        <div class="progress-bar-container">
+          <div class="progress-bar" style="width: {{ progress_percent }}%"></div>
+        </div>
+
+        {% if priorities %}
+          <ul class="task-list">
+            {% for priority in priorities %}
+              <li class="task-item da-task-row">
+                <input type="checkbox" {% if priority.completed %}checked{% endif %}
+                       aria-label="Toggle {{ priority.title }}"
+                       onchange="window.location.href='{% url 'daily_alignment:toggle_priority' priority.id %}'">
+                <span class="da-task-title {% if priority.completed %}completed{% endif %}">{{ priority.title }}</span>
+                <div class="task-actions">
+                  <a href="{% url 'daily_alignment:edit_priority' priority.id %}" class="btn btn-sm btn-secondary">Edit</a>
+                  <a href="{% url 'daily_alignment:delete_priority' priority.id %}" class="btn btn-sm btn-danger">Delete</a>
+                </div>
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+
+        {% if total_priorities < 3 %}
+          <form method="POST" action="{% url 'daily_alignment:add_priority' %}" class="da-inline-form" style="margin-top: var(--space-3);">
+            {% csrf_token %}
+            <input type="text" name="title" placeholder="Add a priority..." class="form-control" style="flex: 1 1 220px;" required>
+            <button type="submit" class="btn btn-primary btn-sm">Add Priority</button>
+          </form>
+        {% endif %}
+      </div>
+
+      {# 4. THOUGHT CAPTURE #}
+      <div class="card" id="thought-capture">
+        <div class="da-card-head">
+          <div>
+            <h2>Thought Capture</h2>
+            <p class="text-muted" style="margin-bottom: 0;">Capture what you notice; every thought feeds Current Reality.</p>
+          </div>
+          <a href="{% url 'daily_alignment:unactioned' %}" class="btn btn-secondary btn-sm">Unactioned</a>
+        </div>
+
+        <form method="POST" action="{% url 'daily_alignment:add_task' %}" style="margin-bottom: var(--space-3);">
+          {% csrf_token %}
+          <div class="da-inline-form">
+            <input id="id_thought_title" type="text" name="title" placeholder="Capture a thought, question, or insight..."
+                   class="form-control" style="flex: 1 1 240px;" required>
+            <button type="submit" class="btn btn-primary btn-sm">Capture</button>
+          </div>
+          <details class="da-muted-summary">
+            <summary class="text-xs text-muted">Type &amp; tags</summary>
+            <div class="da-inline-form" style="margin-top: var(--space-2);">
+              <select name="thought_type" class="form-control" style="flex: 0 0 auto;">
+                <option value="THOUGHT">Thought</option>
+                <option value="INSIGHT">Insight</option>
+                <option value="QUESTION">Question</option>
+                <option value="OBSERVATION">Observation</option>
+                <option value="DISCOVERY">Discovery</option>
+                <option value="REMINDER">Reminder</option>
+                <option value="MEMORY">Memory</option>
+                <option value="ASSUMPTION">Assumption</option>
+                <option value="DECISION">Decision</option>
+                <option value="VISION">Vision</option>
+              </select>
+              <input type="text" name="tags" placeholder="Tags (comma separated)" class="form-control" style="flex: 1 1 180px;">
+            </div>
+          </details>
+        </form>
+
+        <details style="margin-bottom: var(--space-3);" {% if search_q or type_filter %}open{% endif %}>
+          <summary class="text-xs text-muted" style="cursor: pointer;">Filter &amp; search thoughts</summary>
+          <form method="get" class="da-inline-form" style="margin-top: var(--space-2);">
+            <input type="search" name="q" value="{{ search_q }}" placeholder="Search thoughts..." class="form-control" style="flex: 1 1 180px;">
+            <select name="type" class="form-control" style="flex: 0 0 auto;">
+              <option value="" {% if not type_filter %}selected{% endif %}>All Types</option>
+              <option value="THOUGHT" {% if type_filter == "THOUGHT" %}selected{% endif %}>Thought</option>
+              <option value="INSIGHT" {% if type_filter == "INSIGHT" %}selected{% endif %}>Insight</option>
+              <option value="QUESTION" {% if type_filter == "QUESTION" %}selected{% endif %}>Question</option>
+              <option value="OBSERVATION" {% if type_filter == "OBSERVATION" %}selected{% endif %}>Observation</option>
+              <option value="DISCOVERY" {% if type_filter == "DISCOVERY" %}selected{% endif %}>Discovery</option>
+              <option value="REMINDER" {% if type_filter == "REMINDER" %}selected{% endif %}>Reminder</option>
+              <option value="MEMORY" {% if type_filter == "MEMORY" %}selected{% endif %}>Memory</option>
+              <option value="ASSUMPTION" {% if type_filter == "ASSUMPTION" %}selected{% endif %}>Assumption</option>
+              <option value="DECISION" {% if type_filter == "DECISION" %}selected{% endif %}>Decision</option>
+              <option value="VISION" {% if type_filter == "VISION" %}selected{% endif %}>Vision</option>
+            </select>
+            <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+            {% if search_q or type_filter %}
+              <a href="{% url 'daily_alignment:dashboard' %}" class="btn btn-ghost btn-sm">Clear</a>
+            {% endif %}
+          </form>
+        </details>
+
+        {% if tasks %}
+          <ul class="task-list">
+            {% for task in tasks %}
+              <li class="task-item da-task-row">
+                <input type="checkbox" {% if task.completed %}checked{% endif %}
+                       aria-label="Toggle {{ task.title }}"
+                       onchange="window.location.href='{% url 'daily_alignment:toggle_task' task.id %}'">
+                <span class="da-task-title {% if task.completed %}completed{% endif %}">{{ task.title }}</span>
+                <span class="badge badge-secondary">{{ task.get_thought_type_display }}</span>
+                {% if task.tags %}<span class="badge badge-ghost">{{ task.tags }}</span>{% endif %}
+                <details class="action-menu">
+                  <summary aria-label="Actions">⋮</summary>
+                  <div class="action-menu-panel">
+                    <a href="{% url 'daily_alignment:edit_task' task.id %}">View / Edit</a>
+                    <a href="{% url 'daily_alignment:archive_task' task.id %}">{% if task.archived %}Unarchive{% else %}Archive{% endif %}</a>
+                    <div class="divider"></div>
+                    <a href="{% url 'daily_alignment:delete_task' task.id %}" class="danger" onclick="return confirm('Delete this thought?')">Delete</a>
+                  </div>
+                </details>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="empty-state">
+            <p class="empty-state-title">No thoughts yet</p>
+            <p class="empty-state-description">Start your first entry.</p>
+          </div>
+        {% endif %}
+        {% if archived_count %}
+          <p class="text-xs text-muted mt-2">{{ archived_count }} archived thought{{ archived_count|pluralize }} hidden.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <aside class="da-stack">
+      {# CURRENT REALITY SNAPSHOT #}
+      <div class="card snapshot-card">
+        <div class="da-card-head">
+          <div>
+            <h2>Current Reality</h2>
+            <p class="text-xs text-muted" style="margin-bottom: 0;">{{ reality_summary.thought_count }} thoughts today</p>
+          </div>
+          <a href="{% url 'current_reality:index' %}" class="btn btn-secondary btn-sm">Open</a>
         </div>
         <div class="snapshot-grid">
-            <div class="snapshot-item snapshot-growing">
-                <span class="snapshot-label">Growing</span>
-                <span class="snapshot-value">{{ reality_summary.emerging_strengths.0|default:"—" }}</span>
-            </div>
-            <div class="snapshot-item snapshot-watch">
-                <span class="snapshot-label">Watch</span>
-                <span class="snapshot-value">{{ reality_summary.growth_blockers.0|default:"—" }}</span>
-            </div>
-            <div class="snapshot-item">
-                <span class="snapshot-label">Thoughts Today</span>
-                <span class="snapshot-value">{{ reality_summary.thought_count }}</span>
-            </div>
+          <div class="snapshot-item snapshot-growing">
+            <span class="snapshot-label">Growing</span>
+            <span class="snapshot-value">{{ reality_summary.emerging_strengths.0|default:"—" }}</span>
+          </div>
+          <div class="snapshot-item snapshot-watch">
+            <span class="snapshot-label">Watch</span>
+            <span class="snapshot-value">{{ reality_summary.growth_blockers.0|default:"—" }}</span>
+          </div>
         </div>
         {% if reality_summary.summary %}
-        <p class="snapshot-summary">{{ reality_summary.summary }}</p>
+          <p class="snapshot-summary text-sm">{{ reality_summary.summary|truncatechars:160 }}</p>
         {% endif %}
-    </div>
+      </div>
 
-    {# 1b. ALIGNMENT SNAPSHOT (read-only, from Soul Anticipate) #}
-    <div class="card progress-card" style="margin-bottom: var(--space-4);">
-        <div class="progress-head">
-            <span class="progress-title">Alignment with your chosen future</span>
-            {% if latest_alignment %}<span class="progress-value">{{ latest_alignment.alignment_rating }}/10</span>{% endif %}
+      {# ROUTINES & REFLECTION #}
+      <div class="card">
+        <h2>Daily Checkpoints</h2>
+        <div class="btn-group">
+          <a href="{% url 'daily_alignment:rituals' %}" class="btn btn-secondary btn-sm">Rituals</a>
+          <a href="{% url 'daily_alignment:reflection' %}" class="btn btn-secondary btn-sm">Evening Reflection</a>
         </div>
-        {% if latest_alignment %}
-        <p class="text-sm text-secondary">Last rated {{ latest_alignment.entry_date|date:"M d, Y" }} · {{ latest_alignment.future_direction.title|truncatechars:50 }}</p>
-        <a href="{% url 'soul_anticipate:daily_alignment' %}" class="btn btn-secondary btn-sm">Update Alignment</a>
+      </div>
+
+      {# REMINDERS #}
+      <div class="card">
+        <h2>Reminders</h2>
+        {% if reminders %}
+          <ul class="reminder-list">
+            {% for reminder in reminders %}
+              <li class="reminder-item">
+                <span class="reminder-title">{{ reminder.reminder_text }}</span>
+                <span class="badge {% if reminder.is_completed %}badge-success{% else %}badge-warning{% endif %}">
+                  {% if reminder.is_completed %}Done{% else %}Pending{% endif %}
+                </span>
+              </li>
+            {% endfor %}
+          </ul>
         {% else %}
-        <p class="text-sm text-secondary">No alignment rating yet. Rate how aligned you feel with your chosen future.</p>
-        <a href="{% url 'soul_anticipate:daily_alignment' %}" class="btn btn-primary btn-sm">Rate Alignment</a>
+          <p class="text-muted text-sm">No reminders for today.</p>
         {% endif %}
-    </div>
+      </div>
+    </aside>
+  </div>
 
-    <div class="row">
-        <div class="col-md-8">
-            {# 2. TODAY'S MANTRA #}
-            <div class="card">
-                <h2>Today's Direction</h2>
-                <p class="text-muted">How do you want to move through today?</p>
-                <form method="POST" action="{% url 'daily_alignment:save_mantra' %}">
-                    {% csrf_token %}
-                    <div class="form-group">
-                        <label for="id_mantra">Today's Direction</label>
-                        <textarea name="mantra" id="id_mantra" rows="3" class="form-control" placeholder="e.g. Face tension instead of avoiding it.">{{ plan.mantra }}</textarea>
-                    </div>
-                    <div class="btn-group">
-                        <button type="submit" class="btn btn-primary">Save Direction</button>
-                        <a href="{% url 'daily_alignment:random_inspiration' %}" class="btn btn-secondary">Suggest Direction</a>
-                    </div>
-                </form>
-            </div>
-
-            {# 4. TODAY'S BIG 3 #}
-            <div class="card">
-                <h2>Today's Big 3</h2>
-                <div class="progress-bar-container">
-                    <div class="progress-bar" style="width: {{ progress_percent }}%"></div>
-                </div>
-                <p class="text-center">{{ completed_priorities }}/3 Complete</p>
-                {% if priorities %}
-                    <ul class="task-list">
-                        {% for priority in priorities %}
-                            <li class="task-item">
-                                <input type="checkbox" {% if priority.completed %}checked{% endif %} onchange="window.location.href='{% url 'daily_alignment:toggle_priority' priority.id %}'">
-                                <span class="{% if priority.completed %}completed{% endif %}">{{ priority.title }}</span>
-                                <div class="task-actions">
-                                    <a href="{% url 'daily_alignment:edit_priority' priority.id %}" class="btn btn-sm btn-secondary">Edit</a>
-                                    <a href="{% url 'daily_alignment:delete_priority' priority.id %}" class="btn btn-sm btn-danger">Delete</a>
-                                </div>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                {% endif %}
-                {% if total_priorities < 3 %}
-                    <form method="POST" action="{% url 'daily_alignment:add_priority' %}" class="add-task-form">
-                        {% csrf_token %}
-                        <div class="form-group">
-                            <input type="text" name="title" placeholder="Add a priority..." class="form-control" required>
-                        </div>
-                        <button type="submit" class="btn btn-primary">Add Priority</button>
-                    </form>
-                {% endif %}
-            </div>
-
-            {# 5. THOUGHT CAPTURE #}
-            <div class="card">
-                <h2>Thought Capture</h2>
-                <p class="text-muted">Capture thoughts, observations, questions, discoveries and insights.<br>Every captured thought contributes to your Current Reality.</p>
-                <a href="{% url 'daily_alignment:unactioned' %}" class="btn btn-secondary btn-sm" style="margin-bottom: var(--space-2);">Unactioned Thoughts</a>
-
-                <form method="get" class="thought-filters" style="display:flex; gap:var(--space-2); flex-wrap:wrap; margin-bottom:var(--space-3);">
-                    <input type="search" name="q" value="{{ search_q }}" placeholder="Search thoughts..." class="form-control" style="flex:1 1 180px;">
-                    <select name="type" class="form-control" style="flex:0 0 auto;">
-                        <option value="">All Types</option>
-                        <option value="THOUGHT">Thought</option>
-                        <option value="INSIGHT">Insight</option>
-                        <option value="QUESTION">Question</option>
-                        <option value="OBSERVATION">Observation</option>
-                        <option value="DISCOVERY">Discovery</option>
-                        <option value="REMINDER">Reminder</option>
-                        <option value="MEMORY">Memory</option>
-                        <option value="ASSUMPTION">Assumption</option>
-                        <option value="DECISION">Decision</option>
-                        <option value="VISION">Vision</option>
-                    </select>
-                    <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
-                    {% if search_q or type_filter %}<a href="{% url 'daily_alignment:dashboard' %}" class="btn btn-ghost btn-sm">Clear</a>{% endif %}
-                </form>
-
-                {% if tasks %}
-                    <ul class="task-list">
-                        {% for task in tasks %}
-                            <li class="task-item">
-                                <input type="checkbox" {% if task.completed %}checked{% endif %} onchange="window.location.href='{% url 'daily_alignment:toggle_task' task.id %}'">
-                                <span class="{% if task.completed %}completed{% endif %}">{{ task.title }}</span>
-                                <span class="badge badge-secondary">{{ task.get_thought_type_display }}</span>
-                                {% comment %} captured_as_interruption removed {% endcomment %}
-                                {% if task.source_module %}<span class="badge badge-ghost">{{ task.source_module }}</span>{% endif %}
-                                {% if task.tags %}<span class="badge badge-primary">{{ task.tags }}</span>{% endif %}
-                                <details class="action-menu">
-                                    <summary aria-label="Actions">⋮</summary>
-                                    <div class="action-menu-panel">
-                                        <a href="{% url 'daily_alignment:edit_task' task.id %}">View / Edit</a>
-                                        <a href="{% url 'daily_alignment:archive_task' task.id %}">{% if task.archived %}Unarchive{% else %}Archive{% endif %}</a>
-                                        <div class="divider"></div>
-                                        <a href="{% url 'daily_alignment:delete_task' task.id %}" class="danger" onclick="return confirm('Delete this thought?')">Delete</a>
-                                    </div>
-                                </details>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                {% else %}
-                    <div class="empty-state">
-                        <p class="empty-state-title">No thoughts yet</p>
-                        <p class="empty-state-description">Start your first entry.</p>
-                    </div>
-                {% endif %}
-                {% if archived_count %}<p class="text-xs text-muted mt-2">{{ archived_count }} archived thought{{ archived_count|pluralize }} hidden.</p>{% endif %}
-                <form method="POST" action="{% url 'daily_alignment:add_task' %}" class="add-task-form">
-                    {% csrf_token %}
-                    <div class="form-group">
-                        <input type="text" name="title" placeholder="Add a thought..." class="form-control" required>
-                    </div>
-                    <div class="form-group">
-                        <select name="thought_type" class="form-control">
-                            <option value="THOUGHT">Thought</option>
-                            <option value="INSIGHT">Insight</option>
-                            <option value="QUESTION">Question</option>
-                            <option value="OBSERVATION">Observation</option>
-                            <option value="DISCOVERY">Discovery</option>
-                            <option value="REMINDER">Reminder</option>
-                            <option value="MEMORY">Memory</option>
-                            <option value="ASSUMPTION">Assumption</option>
-                            <option value="DECISION">Decision</option>
-                            <option value="VISION">Vision</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <input type="text" name="tags" placeholder="Tags (comma separated)" class="form-control">
-                    </div>
-                    <button type="submit" class="btn btn-primary">Capture Thought</button>
-                </form>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="card recall-card">
-                <h2>Awareness Recall</h2>
-                <p class="text-muted">Attention drifted? Recover in under 30 seconds and return to your original intention.</p>
-                <a href="{% url 'awareness_recall:start' %}?next={{ request.path|urlencode }}" class="btn btn-primary"> Recall Awareness</a>
-                <a href="{% url 'awareness_recall:start' %}?next={{ request.path|urlencode }}&mode=quick" class="btn btn-secondary">Quick Mode</a>
-            </div>
-
-            <div class="card">
-                <h2>Daily Foundations</h2>
-                <a href="{% url 'daily_alignment:rituals' %}" class="btn btn-primary">Open Rituals</a>
-            </div>
-
-            {# 6. REFLECTION #}
-            <div class="card">
-                <h2>Evening Reflection</h2>
-                <a href="{% url 'daily_alignment:reflection' %}" class="btn btn-primary">Open Reflection</a>
-            </div>
-
-            {# 7. REMINDERS #}
-            <div class="card">
-                <h2>Reminder Snapshot</h2>
-                {% if reminders %}
-                    <ul class="reminder-list">
-                        {% for reminder in reminders %}
-                            <li class="reminder-item">
-                                <span class="reminder-title">{{ reminder.reminder_text }}</span>
-                                <span class="badge {% if reminder.is_completed %}badge-success{% else %}badge-warning{% endif %}">
-                                    {% if reminder.is_completed %}Completed{% else %}Pending{% endif %}
-                                </span>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                {% else %}
-                    <p class="text-muted">No reminders for today.</p>
-                {% endif %}
-            </div>
-        </div>
-    </div>
+  {# Mobile thumb-reach bar (keeps retention high on phones) #}
+  <div class="da-mobile-bar" aria-label="Quick actions">
+    <a href="#thought-capture" class="btn btn-primary btn-sm" style="flex:1;text-align:center;"
+       onclick="setTimeout(function(){var el=document.getElementById('id_thought_title');if(el)el.focus();},50);">Capture</a>
+    <a href="#big-3" class="btn btn-secondary btn-sm" style="flex:1;text-align:center;">Big 3</a>
+    <a href="{% url 'soul_anticipate:daily_alignment' %}" class="btn btn-ghost btn-sm">Check-in</a>
+  </div>
 </div>
 {% endblock %}

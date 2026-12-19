@@ -1,3 +1,5 @@
+import random
+
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
@@ -36,6 +38,23 @@ def thought_capture_queryset(user, include_archived=False):
     return qs
 
 
+def _ritual_streak(rituals_qs, today, days=30):
+    total = rituals_qs.count()
+    if total == 0:
+        return 0
+    streak = 0
+    for i in range(days):
+        check_date = today - timezone.timedelta(days=i)
+        done = RitualCompletion.objects.filter(
+            ritual__in=rituals_qs, date=check_date, completed=True
+        ).count()
+        if done == total:
+            streak += 1
+        else:
+            break
+    return streak
+
+
 @login_required
 def dashboard(request):
     today = timezone.now().date()
@@ -44,7 +63,6 @@ def dashboard(request):
     )
     priorities = plan.priorities.all()
     tasks = thought_capture_queryset(request.user)
-    # Search + type filter (does not mutate the shared queryset helper)
     search_q = (request.GET.get("q") or "").strip()
     type_filter = (request.GET.get("type") or "").strip()
     if search_q:
@@ -63,40 +81,25 @@ def dashboard(request):
     progress_percent = (
         int((completed_priorities / 3) * 100) if total_priorities > 0 else 0
     )
+
     morning_rituals = Ritual.objects.filter(user=request.user, category="MORNING")
+    day_rituals = Ritual.objects.filter(user=request.user, category="DAY")
     evening_rituals = Ritual.objects.filter(user=request.user, category="EVENING")
+
     morning_completions = RitualCompletion.objects.filter(
         ritual__in=morning_rituals, date=today, completed=True
+    ).count()
+    day_completions = RitualCompletion.objects.filter(
+        ritual__in=day_rituals, date=today, completed=True
     ).count()
     evening_completions = RitualCompletion.objects.filter(
         ritual__in=evening_rituals, date=today, completed=True
     ).count()
-    morning_streak = 0
-    evening_streak = 0
-    for i in range(30):
-        check_date = today - timezone.timedelta(days=i)
-        if (
-            RitualCompletion.objects.filter(
-                ritual__in=morning_rituals, date=check_date, completed=True
-            ).count()
-            == morning_rituals.count()
-            and morning_rituals.count() > 0
-        ):
-            morning_streak += 1
-        else:
-            break
-    for i in range(30):
-        check_date = today - timezone.timedelta(days=i)
-        if (
-            RitualCompletion.objects.filter(
-                ritual__in=evening_rituals, date=check_date, completed=True
-            ).count()
-            == evening_rituals.count()
-            and evening_rituals.count() > 0
-        ):
-            evening_streak += 1
-        else:
-            break
+
+    morning_streak = _ritual_streak(morning_rituals, today)
+    day_streak = _ritual_streak(day_rituals, today)
+    evening_streak = _ritual_streak(evening_rituals, today)
+
     reminders = []
     try:
         from Core_healing_path.models import DailyReminder
@@ -129,6 +132,7 @@ def dashboard(request):
             return redirect("daily_alignment:dashboard")
     else:
         form = DailyPlanForm(instance=plan)
+
     context = {
         "plan": plan,
         "priorities": priorities,
@@ -139,10 +143,13 @@ def dashboard(request):
         "total_priorities": total_priorities,
         "progress_percent": progress_percent,
         "morning_rituals": morning_rituals,
+        "day_rituals": day_rituals,
         "evening_rituals": evening_rituals,
         "morning_completions": morning_completions,
+        "day_completions": day_completions,
         "evening_completions": evening_completions,
         "morning_streak": morning_streak,
+        "day_streak": day_streak,
         "evening_streak": evening_streak,
         "reminders": reminders,
         "energy_messages": energy_messages,
@@ -151,11 +158,8 @@ def dashboard(request):
         "archived_count": archived_count,
         "search_q": search_q,
         "type_filter": type_filter,
-        "search_q": search_q,
-        "type_filter": type_filter,
     }
 
-    # Read-only alignment snapshot from the single source of truth (Soul Anticipate)
     try:
         from soul_anticipate.models import AlignmentEntry
 
@@ -249,7 +253,6 @@ def archive_task(request, task_id):
 
 
 @login_required
-@login_required
 def toggle_task(request, task_id):
     task = get_object_or_404(DailyTask, id=task_id, daily_plan__user=request.user)
     task.completed = not task.completed
@@ -303,8 +306,6 @@ def random_inspiration(request):
         "Notice before reacting.",
         "Move forward one step at a time.",
     ]
-    import random
-
     today = timezone.now().date()
     plan, created = DailyPlan.objects.get_or_create(user=request.user, date=today)
     plan.mantra = random.choice(inspirations)
@@ -315,34 +316,14 @@ def random_inspiration(request):
 @login_required
 def rituals(request):
     morning_rituals = Ritual.objects.filter(user=request.user, category="MORNING")
+    day_rituals = Ritual.objects.filter(user=request.user, category="DAY")
     evening_rituals = Ritual.objects.filter(user=request.user, category="EVENING")
     today = timezone.now().date()
-    morning_streak = 0
-    evening_streak = 0
-    for i in range(30):
-        check_date = today - timezone.timedelta(days=i)
-        if (
-            RitualCompletion.objects.filter(
-                ritual__in=morning_rituals, date=check_date, completed=True
-            ).count()
-            == morning_rituals.count()
-            and morning_rituals.count() > 0
-        ):
-            morning_streak += 1
-        else:
-            break
-    for i in range(30):
-        check_date = today - timezone.timedelta(days=i)
-        if (
-            RitualCompletion.objects.filter(
-                ritual__in=evening_rituals, date=check_date, completed=True
-            ).count()
-            == evening_rituals.count()
-            and evening_rituals.count() > 0
-        ):
-            evening_streak += 1
-        else:
-            break
+
+    morning_streak = _ritual_streak(morning_rituals, today)
+    day_streak = _ritual_streak(day_rituals, today)
+    evening_streak = _ritual_streak(evening_rituals, today)
+
     if request.method == "POST":
         if "create_ritual" in request.POST:
             form = RitualForm(request.POST)
@@ -364,12 +345,15 @@ def rituals(request):
             ritual = get_object_or_404(Ritual, id=ritual_id, user=request.user)
             ritual.delete()
         return redirect("daily_alignment:rituals")
+
     ritual_form = RitualForm()
     context = {
         "morning_rituals": morning_rituals,
+        "day_rituals": day_rituals,
         "evening_rituals": evening_rituals,
         "ritual_form": ritual_form,
         "morning_streak": morning_streak,
+        "day_streak": day_streak,
         "evening_streak": evening_streak,
         "today": today,
     }
@@ -492,8 +476,10 @@ def save_desired_future(request):
         return redirect("daily_alignment:dashboard")
     DesiredFuture.objects.filter(user=request.user, is_active=True).update(is_active=False)
     DesiredFuture.objects.create(
-        user=request.user, is_active=True,
+        user=request.user,
+        is_active=True,
         direction=(request.POST.get("direction") or "").strip(),
         why_it_matters=(request.POST.get("why_it_matters") or "").strip(),
-        future_statement=(request.POST.get("future_statement") or "").strip())
+        future_statement=(request.POST.get("future_statement") or "").strip(),
+    )
     return redirect("daily_alignment:dashboard")

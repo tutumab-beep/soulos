@@ -11,6 +11,7 @@ ENERGY_LEVEL_CHOICES = [
 
 RITUAL_CATEGORY_CHOICES = [
     ("MORNING", "Morning"),
+    ("DAY", "Day"),
     ("EVENING", "Evening"),
 ]
 

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% load width_pct %}
+{% load static %}
+
+{% block title %}Reflecting Step {{ step }} of {{ total_steps }} - Soul Reflection - SoulOS{% endblock %}
+
+{% block content %}
+<div class="sr-page sr-page--narrow">
+    <header class="sr-page-header">
+        <div class="sr-page-header__copy">
+            <a href="{% url 'soul_reflection:reflection_detail' pk=reflection.id %}" class="btn btn-sm btn-secondary">← Back to reflection</a>
+            <h1 class="sr-page-header__title">Question {{ step }} of {{ total_steps }}</h1>
+        </div>
+        <span class="badge">{{ reflection.get_status_display }}</span>
+    </header>
+
+    <div class="sr-progress">
+        <div class="progress">
+            <div class="progress-bar" style="width: {% if total_steps %}{% widthpct step total_steps %}{% else %}0{% endif %}%"></div>
+        </div>
+        <p class="muted sr-page-header__meta">
+            {{ remaining }} question{{ remaining|pluralize }} remaining after this one. Your answers save automatically as you go.
+        </p>
+    </div>
+
+    <div class="card">
+        <h2>{{ prompt }}</h2>
+        <form method="post" class="sr-form">
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+            <div class="form-errors">{{ form.non_field_errors }}</div>
+            {% endif %}
+            <div class="form-group">
+                <label for="{{ form.answer.id_for_label }}">Your answer</label>
+                {{ form.answer }}
+                {{ form.answer.errors }}
+            </div>
+            <div class="form-group form-check">
+                {{ form.assumption }}
+                <label for="{{ form.assumption.id_for_label }}">{{ form.assumption.label }}</label>
+            </div>
+            <div class="form-group">
+                <label for="{{ form.evidence.id_for_label }}">{{ form.evidence.label }}</label>
+                {{ form.evidence }}
+                {{ form.evidence.errors }}
+            </div>
+            <div class="form-group form-check">
+                {{ form.skipped }}
+                <label for="{{ form.skipped.id_for_label }}">{{ form.skipped.label }}</label>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">{% if step == total_steps %}Finish Reflection{% else %}Next Question{% endif %}</button>
+                <button type="submit" formnovalidate class="btn btn-secondary" name="skipped" value="1">Skip this question</button>
+                <a href="{% url 'soul_reflection:reflection_detail' pk=reflection.id %}" class="btn btn-ghost">Save and exit</a>
+            </div>
+        </form>
+    </div>
+
+    <details class="sr-detail reality-detail">
+        <summary>Answers so far</summary>
+        <ul class="sr-list">
+            {% for a in reflection.answers.all %}
+            <li class="sr-list__item">
+                <strong>Question {{ a.step }}:</strong> {{ a.answer|truncatechars:120|default:"(skipped)" }}
+                {% if a.skipped %}<span class="badge">skipped</span>{% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+    </details>
+</div>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Integrations (stub) - Soul Reflection - SoulOS{% endblock %}
+
+{% block content %}
+<div class="soul-reflection-page" style="max-width: 820px; margin: 0 auto;">
+    <header class="page-header" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: var(--space-4);">
+        <div>
+            <a href="{% url 'soul_reflection:dashboard' %}" class="btn btn-sm btn-outline">← Dashboard</a>
+            <h1 style="margin: 8px 0 0;">Integrations</h1>
+        </div>
+    </header>
+
+    <div class="card">
+        <p>Soul Reflection is standalone. The boundaries below are stubs: no data is read from or written to any other SoulOS module, and no external AI service is called.</p>
+    </div>
+
+    <div class="section-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-3); margin-top: var(--space-3);">
+        {% for key, stub in integration_context.items %}
+        <section class="card">
+            <h2 class="card-title" style="font-size: 18px;">{{ stub.label }}</h2>
+            <span class="badge">{{ stub.status }}</span>
+            <p class="muted">{{ stub.note }}</p>
+        </section>
+        {% endfor %}
+    </div>
+
+    <div class="card" style="margin-top: var(--space-3);">
+        <h2 class="card-title">AI assistance</h2>
+        <p>AI assistance is not configured ({{ integration_context.soullog.status | default:"stub" }} boundary). When enabled, the app can offer prompt hints and interpretation suggestions without altering saved content.</p>
+    </div>
+</div>
+{% endblock %}

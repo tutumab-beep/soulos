@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Dream Journal - Soul Reflection - SoulOS{% endblock %}
+
+{% block content %}
+<div class="sr-page sr-page--wide">
+    <header class="sr-page-header">
+        <div class="sr-page-header__copy">
+            <a href="{% url 'soul_reflection:dashboard' %}" class="btn btn-sm btn-secondary">← Dashboard</a>
+            <h1 class="sr-page-header__title">Dream Journal</h1>
+        </div>
+        <a href="{% url 'soul_reflection:dream_create' %}" class="btn btn-primary">Record a Dream</a>
+    </header>
+
+    {% if dreams %}
+    <div class="sr-grid">
+        {% for d in dreams %}
+        <section class="card" aria-labelledby="dream-title-{{ d.id }}">
+            <div class="sr-grid__body">
+                <h2 id="dream-title-{{ d.id }}" class="sr-section-title">
+                    <a href="{% url 'soul_reflection:dream_detail' pk=d.id %}">{{ d.title }}</a>
+                </h2>
+                <p class="muted">{{ d.dream_date|date:"F d, Y" }}</p>
+                <p>{{ d.narrative|truncatechars:160 }}</p>
+                <p class="muted">{{ d.interpretations.count }} interpretation{{ d.interpretations.count|pluralize }} · {{ d.versions.count }} version{{ d.versions.count|pluralize }}</p>
+            </div>
+            <div class="sr-summary-tile__actions">
+                <a href="{% url 'soul_reflection:dream_detail' pk=d.id %}" class="btn btn-secondary">View Dream</a>
+            </div>
+        </section>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card">
+        <p class="no-data">No dreams recorded yet. Dreams are private to you and are never presented as predictions or diagnoses.</p>
+        <div class="form-actions">
+            <a href="{% url 'soul_reflection:dream_create' %}" class="btn btn-primary">Record your first dream</a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

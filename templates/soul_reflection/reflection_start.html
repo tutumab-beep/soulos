@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}New Reflection - Soul Reflection - SoulOS{% endblock %}
+
+{% block content %}
+<div class="sr-page sr-page--narrow">
+    <header class="sr-page-header">
+        <div class="sr-page-header__copy">
+            <a href="{% url 'soul_reflection:dashboard' %}" class="btn btn-sm btn-secondary">← Back</a>
+            <h1 class="sr-page-header__title">New Reflection</h1>
+        </div>
+    </header>
+
+    <div class="card">
+        <p class="module-description">What's on your mind? You can pick a focus, write freely, or use the guided process.</p>
+        <form method="post" novalidate class="sr-form">
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+            <div class="form-errors">{{ form.non_field_errors }}</div>
+            {% endif %}
+            <div class="form-group">
+                <label for="{{ form.category.id_for_label }}">{{ form.category.label }}</label>
+                {{ form.category }}
+                {{ form.category.errors }}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.prompt.id_for_label }}">{{ form.prompt.label }}</label>
+                {{ form.prompt }}
+                {{ form.prompt.errors }}
+            </div>
+            <div class="form-group">
+                <div class="form-check">
+                    {{ form.is_guided }}
+                    <label for="{{ form.is_guided.id_for_label }}">{{ form.is_guided.label }}</label>
+                </div>
+                {{ form.is_guided.errors }}
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Start</button>
+                <a href="{% url 'soul_reflection:dashboard' %}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

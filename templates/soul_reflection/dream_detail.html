@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ dream.title }} - Soul Reflection - SoulOS{% endblock %}
+
+{% block content %}
+<div class="sr-page sr-page--wide">
+    <header class="sr-page-header">
+        <div class="sr-page-header__copy">
+            <a href="{% url 'soul_reflection:dream_list' %}" class="btn btn-sm btn-secondary">← Dream Journal</a>
+            <h1 class="sr-page-header__title">{{ dream.title }}</h1>
+            <p class="sr-page-header__meta muted">
+                {{ dream.dream_date|date:"F d, Y" }} · recorded {{ dream.created_at|date:"M d, Y" }}
+            </p>
+        </div>
+        <div class="sr-actions sr-actions--top">
+            <a href="{% url 'soul_reflection:dream_edit' pk=dream.id %}" class="btn btn-secondary">Edit Dream</a>
+            <a href="{% url 'soul_reflection:dream_delete' pk=dream.id %}" class="btn btn-ghost sr-danger">Delete</a>
+        </div>
+    </header>
+
+    <section class="sr-section">
+        <h2 class="sr-section-title">Dream narrative</h2>
+        <p>{{ dream.current_narrative }}</p>
+        <p class="muted">Feelings on waking: {{ dream.feelings_on_waking|default:"—" }}</p>
+        <p>Waking experience: {{ dream.waking_experience|default:"—" }}</p>
+    </section>
+
+    <section class="sr-section">
+        <div class="sr-row">
+            <h2 class="sr-section-title" style="margin: 0;">Interpretations</h2>
+            <a href="{% url 'soul_reflection:interpretation_create' pk=dream.id %}" class="btn btn-primary">Add Interpretation</a>
+        </div>
+        {% if interpretations %}
+        <ul class="sr-list">
+            {% for i in interpretations %}
+            <li class="sr-list__item">
+                <div class="sr-badge-group">
+                    <span class="badge">{{ i.get_interpretation_type_display }}</span>
+                    {% if i.is_current %}<span class="badge">current</span>{% else %}<span class="badge">superseded</span>{% endif %}
+                </div>
+                <p>{{ i.content }}</p>
+                <p class="muted">{{ i.created_at|date:"M d, Y H:i" }}</p>
+                <a href="{% url 'soul_reflection:interpretation_revise' pk=dream.id interpretation_pk=i.id %}" class="btn btn-secondary">{% if i.is_current %}Revise (keeps this one){% else %}Add a new perspective{% endif %}</a>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="no-data">No interpretations yet. Add one to explore what the dream might mean to you.</p>
+        <div class="form-actions">
+            <a href="{% url 'soul_reflection:interpretation_create' pk=dream.id %}" class="btn btn-primary">Add your first interpretation</a>
+        </div>
+        {% endif %}
+    </section>
+
+    {% if dream.versions.count > 1 %}
+    <section class="sr-section">
+        <h2 class="sr-section-title">Narrative history</h2>
+        <ul class="sr-list">
+            {% for v in dream.versions.all %}
+            <li class="sr-list__item">
+                <div class="muted" style="font-size: 0.85rem;">{{ v.created_at|date:"M d, Y H:i" }}</div>
+                <div>{{ v.narrative|truncatechars:300 }}</div>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+
+    {% if insights %}
+    <section class="sr-section">
+        <h2 class="sr-section-title">Insights for this dream</h2>
+        <ul class="sr-list">
+            {% for i in insights %}
+            <li class="sr-list__item">
+                <div class="sr-badge-group"><span class="badge">{{ i.get_kind_display }}</span></div>
+                <p>{{ i.content }}</p>
+                <p class="muted">{{ i.created_at|date:"M d, Y" }}</p>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

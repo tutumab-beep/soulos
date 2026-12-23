@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Insights - Soul Reflection - SoulOS{% endblock %}
+
+{% block content %}
+<div class="sr-page sr-page--wide">
+    <header class="sr-page-header">
+        <div class="sr-page-header__copy">
+            <a href="{% url 'soul_reflection:dashboard' %}" class="btn btn-sm btn-secondary">← Dashboard</a>
+            <h1 class="sr-page-header__title">Insights</h1>
+        </div>
+        <a href="{% url 'soul_reflection:insight_create' %}" class="btn btn-primary">Add Insight</a>
+    </header>
+
+    {% if insights %}
+    <div class="sr-grid">
+        {% for i in insights %}
+        <section class="card" aria-labelledby="insight-title-{{ i.id }}">
+            <div class="sr-grid__body">
+                <div class="sr-badge-group">
+                    <span class="badge">{{ i.get_kind_display }}</span>
+                    <span class="badge badge-secondary">{{ i.get_source_type_display }}</span>
+                </div>
+                <h2 id="insight-title-{{ i.id }}" class="sr-section-title">{{ i.content }}</h2>
+                <p class="muted">{{ i.created_at|date:"M d, Y H:i" }}</p>
+            </div>
+        </section>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card">
+        <p class="no-data">No insights yet. Save a discovery, observation, or open question here.</p>
+        <div class="form-actions">
+            <a href="{% url 'soul_reflection:insight_create' %}" class="btn btn-primary">Add your first insight</a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

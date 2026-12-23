@@ -133,6 +133,7 @@
 
 .btn-outline:active:not(:disabled) {
   background-color: var(--color-primary);
+  color: var(--color-text-inverse);
 }
 
 /* Button Sizes */
@@ -284,16 +285,22 @@
 
 .form-checkbox,
 .form-radio {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   cursor: pointer;
+  width: fit-content;
+  max-width: 100%;
 }
 
 .form-checkbox input,
-.form-radio input {
+.form-radio input,
+.form-checkbox input[type="checkbox"],
+.form-radio input[type="radio"] {
+  flex: 0 0 auto;
   width: 1rem;
   height: 1rem;
+  margin: 0;
   accent-color: var(--color-primary);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);

@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% load width_pct %}
+{% load static %}
+
+{% block title %}{{ reflection.prompt|truncatechars:60 }} - Soul Reflection - SoulOS{% endblock %}
+
+{% block content %}
+<div class="sr-page sr-page--narrow">
+    <header class="sr-page-header">
+        <div class="sr-page-header__copy">
+            <a href="{% url 'soul_reflection:dashboard' %}" class="btn btn-sm btn-secondary">← Dashboard</a>
+            <h1 class="sr-page-header__title">
+                {{ reflection.prompt|truncatechars:120|default:"Untitled reflection" }}
+            </h1>
+            <p class="sr-page-header__meta muted">
+                {{ reflection.get_category_display }} · {{ reflection.get_status_display }}
+                {% if reflection.is_guided %} · Guided{% endif %}
+            </p>
+        </div>
+        <div class="sr-actions sr-actions--top">
+            <a href="{% url 'soul_reflection:reflection_edit' pk=reflection.id %}" class="btn btn-secondary">Edit</a>
+            <a href="{% url 'soul_reflection:reflection_delete' pk=reflection.id %}" class="btn btn-ghost sr-danger">Delete</a>
+        </div>
+    </header>
+
+    {% if reflection.is_guided %}
+    <div class="sr-progress">
+        <div class="progress">
+            <div class="progress-bar" style="width: {% widthpct reflection.current_step 8 %}"></div>
+        </div>
+        <p class="muted sr-page-header__meta">
+            {% if reflection.status == 'completed' %}
+            Completed {{ reflection.completed_at|date:"M d, Y" }}.
+            {% else %}
+            Question {{ reflection.current_step|default:1 }} of 8.
+            <a href="{% url 'soul_reflection:reflection_step' pk=reflection.id step=reflection.current_step|default:1 %}">Continue</a>
+            {% endif %}
+        </p>
+    </div>
+    {% endif %}
+
+    <section class="sr-section" aria-labelledby="reflection-answers-heading">
+        <h2 id="reflection-answers-heading" class="sr-section-title">Your reflection</h2>
+        {% if reflection.prompt %}
+        <p style="margin: 0; white-space: pre-line; line-height: 1.6;">{{ reflection.prompt }}</p>
+        {% else %}
+        <p class="no-data" style="margin: 0;">No prompt written yet.</p>
+        {% endif %}
+    </section>
+
+    <section class="sr-section" aria-labelledby="reflection-history-heading">
+        <h2 id="reflection-history-heading" class="sr-section-title">Answers</h2>
+        {% if answers %}
+        <ul class="sr-list">
+            {% for a in answers %}
+            <li class="sr-list__item">
+                <div>
+                    <strong>Question {{ a.step }}.</strong> {{ a.answer|truncatechars:400|default:"(skipped)" }}
+                    {% if a.skipped %}<span class="badge">skipped</span>{% endif %}
+                    {% if a.assumption %}<span class="badge">assumption</span>{% endif %}
+                </div>
+                <div class="muted" style="font-size: 0.85rem;">{{ a.updated_at|date:"M d, Y H:i" }}</div>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="no-data" style="margin: 0;">No answers yet.</p>
+        {% endif %}
+    </section>
+
+    <section class="sr-section" aria-labelledby="reflection-log-heading">
+        <h2 id="reflection-log-heading" class="sr-section-title">History</h2>
+        {% if reflection.history.all %}
+        <ul class="sr-list">
+            {% for h in reflection.history.all %}
+            <li class="sr-list__item">
+                <div class="sr-badge-group">
+                    <span class="badge">{{ h.get_action_display }}</span>
+                    {% if h.detail != "category=uncategorized" %}<span class="badge badge-secondary">Category</span>{% endif %}
+                </div>
+                <div>
+                    {% if h.detail == "category=uncategorized" %}
+                    {{ reflection.get_category_display }}
+                    {% else %}
+                    {{ h.detail|default:"" }}
+                    {% endif %}
+                    <span class="muted" style="font-size: 0.85rem;"> · {{ h.created_at|date:"M d, Y H:i" }}</span>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="no-data" style="margin: 0;">No history recorded yet.</p>
+        {% endif %}
+    </section>
+
+    <details class="sr-detail reality-detail">
+        <summary>Integration &amp; AI status</summary>
+        <ul class="sr-list">
+            <li class="sr-list__item">SoulLog: {{ integration_context.soullog.status }}</li>
+            <li class="sr-list__item">Daily Alignment: {{ integration_context.daily_alignment.status }}</li>
+            <li class="sr-list__item">Soul Anticipate: {{ integration_context.soul_anticipate.status }}</li>
+            <li class="sr-list__item">Core Healing Path: {{ integration_context.core_healing_path.status }}</li>
+            <li class="sr-list__item">AI assistance available: {% if is_ai_available %}yes{% else %}no (stub){% endif %}</li>
+        </ul>
+    </details>
+</div>
+{% endblock %}

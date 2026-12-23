@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{% if dream %}Edit Dream{% else %}Record a Dream{% endif %} - Soul Reflection - SoulOS{% endblock %}
+
+{% block content %}
+<div class="sr-page sr-page--narrow">
+    <header class="sr-page-header">
+        <div class="sr-page-header__copy">
+            {% if dream %}
+            <a href="{% url 'soul_reflection:dream_detail' pk=dream.id %}" class="btn btn-sm btn-secondary">← Back</a>
+            {% else %}
+            <a href="{% url 'soul_reflection:dream_list' %}" class="btn btn-sm btn-secondary">← Dream Journal</a>
+            {% endif %}
+            <h1 class="sr-page-header__title">{% if dream %}Edit Dream{% else %}Record a Dream{% endif %}</h1>
+        </div>
+    </header>
+
+    {% if dream %}
+    <section class="card sr-section">
+        <h2 class="sr-section-title">Narrative versions</h2>
+        <ul class="sr-list">
+            {% for v in dream.versions.all %}
+            <li class="sr-list__item">
+                <div class="muted" style="font-size: 0.85rem;">{{ v.created_at|date:"M d, Y H:i" }}</div>
+                <div>{{ v.narrative|truncatechars:200 }}</div>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+
+    <div class="card">
+        <form method="post" novalidate class="sr-form">
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+            <div class="form-errors">{{ form.non_field_errors }}</div>
+            {% endif %}
+            <div class="form-group">
+                <label for="{{ form.title.id_for_label }}">{{ form.title.label }}</label>
+                {{ form.title }}
+                {{ form.title.errors }}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.narrative.id_for_label }}">{{ form.narrative.label }}</label>
+                <p class="muted" style="margin-top: 0;">{{ form.narrative.help_text }} Saving a new narrative keeps the previous version in history.</p>
+                {{ form.narrative }}
+                {{ form.narrative.errors }}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.dream_date.id_for_label }}">{{ form.dream_date.label }}</label>
+                {{ form.dream_date }}
+                {{ form.dream_date.errors }}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.feelings_on_waking.id_for_label }}">{{ form.feelings_on_waking.label }}</label>
+                {{ form.feelings_on_waking }}
+                {{ form.feelings_on_waking.errors }}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.waking_experience.id_for_label }}">{{ form.waking_experience.label }}</label>
+                {{ form.waking_experience }}
+                {{ form.waking_experience.errors }}
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">{% if dream %}Save changes{% else %}Save Dream{% endif %}</button>
+                {% if dream %}
+                <a href="{% url 'soul_reflection:dream_detail' pk=dream.id %}" class="btn btn-secondary">Cancel</a>
+                {% else %}
+                <a href="{% url 'soul_reflection:dream_list' %}" class="btn btn-secondary">Cancel</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

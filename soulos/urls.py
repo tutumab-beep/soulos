@@ -39,6 +39,7 @@ urlpatterns = [
     path("analysis/", include("analysis_center.urls")),
     path("settings/", include("system_apps.settings_app.urls")),
     path("anticipate/", include("soul_anticipate.urls")),
+    path("reflection/", include("soul_reflection.urls")),
 ]
 
 if settings.DEBUG:

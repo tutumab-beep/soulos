@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Reflection History - Soul Reflection - SoulOS{% endblock %}
+
+{% block content %}
+<div class="sr-page sr-page--wide">
+    <header class="sr-page-header">
+        <div class="sr-page-header__copy">
+            <a href="{% url 'soul_reflection:dashboard' %}" class="btn btn-sm btn-secondary">← Dashboard</a>
+            <h1 class="sr-page-header__title">Reflection History</h1>
+        </div>
+    </header>
+
+    <div class="card">
+        <form method="get" action="{% url 'soul_reflection:reflection_search' %}" class="sr-toolbar" role="search">
+            <input type="search" name="q" value="{{ query }}" placeholder="Search reflections..." aria-label="Search reflections" />
+            <button type="submit" class="btn btn-secondary">Search</button>
+            {% if query %}<a href="{% url 'soul_reflection:reflection_history' %}" class="btn btn-ghost">Clear</a>{% endif %}
+        </form>
+    </div>
+
+    {% if reflections %}
+    <ul class="sr-list">
+        {% for r in reflections %}
+        <li>
+            <a href="{% url 'soul_reflection:reflection_detail' pk=r.id %}" class="sr-row-card">
+                <div class="sr-row-card__title">{{ r.prompt|truncatechars:100|default:"Untitled reflection" }}</div>
+                <div class="sr-row-card__meta">
+                    <span class="badge">{{ r.get_status_display }}</span>
+                    <span class="badge badge-secondary">{{ r.get_category_display }}</span>
+                    <span>{{ r.updated_at|date:"M d, Y H:i" }}</span>
+                    <span>{{ r.answers.count }} answer{{ r.answers.count|pluralize }}</span>
+                </div>
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <div class="card">
+        <p class="no-data">
+            {% if query %}No reflections match "{{ query }}".{% else %}No reflections yet.{% endif %}
+        </p>
+        <div class="form-actions">
+            <a href="{% url 'soul_reflection:reflection_start' %}" class="btn btn-primary">New Reflection</a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

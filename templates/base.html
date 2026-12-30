@@ -219,15 +219,19 @@
 
                 |
 
-                <a href="{% url 'legal:privacy' %}">
-                    Privacy
-                </a>
+            {% endif %}
 
-                |
+            <a href="{% url 'legal:privacy' %}">
+                Privacy
+            </a>
 
-                <a href="{% url 'legal:terms' %}">
-                    Terms
-                </a>
+            |
+
+            <a href="{% url 'legal:terms' %}">
+                Terms
+            </a>
+
+            {% if user.is_authenticated %}
 
                 |
 

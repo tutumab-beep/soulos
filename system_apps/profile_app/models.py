@@ -61,6 +61,8 @@ class RitualLog(models.Model):
     completed = models.BooleanField(default=True)
     notes = models.TextField(blank=True)
     date = models.DateField(default=timezone.now)
+    source_app = models.CharField(max_length=50, blank=True, default="profile_app")
+    external_ref = models.CharField(max_length=120, blank=True, db_index=True)
 
     class Meta:
         ordering = ["-date", "-id"]
@@ -142,6 +144,8 @@ class Goal(models.Model):
     category = models.CharField(max_length=20, choices=CATEGORY_CHOICES)
     target_date = models.DateField(null=True, blank=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="active")
+    source_app = models.CharField(max_length=50, blank=True, default="profile_app")
+    external_ref = models.CharField(max_length=120, blank=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

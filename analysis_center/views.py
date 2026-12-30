@@ -141,6 +141,53 @@ def _build_ritual_stats(user, scope):
     }
 
 
+def _has_source_data(selected_modules, result, overall, visibility):
+    if not selected_modules:
+        return False
+    if (visibility or {}).get("total_items", 0) > 0:
+        return True
+    if (result or {}).get("text_count", 0) > 0:
+        return True
+    overall_dict = (overall or {}).get("overall") or {}
+    if overall_dict.get("has_data") or overall_dict.get("text_count", 0) > 0:
+        return True
+    counts = (result or {}).get("counts") or {}
+    return any((v or 0) > 0 for v in counts.values())
+
+
+def _empty_result(module_slug, scope):
+    return {
+        "module": module_slug,
+        "scope": scope,
+        "has_data": False,
+        "text_count": 0,
+        "counts": {},
+        "recurring_theme": "",
+        "recurring_thought": "",
+        "emerging_strength": "",
+        "most_common_challenge": "",
+        "most_common_win": "",
+        "growth_themes": [],
+        "blocker_themes": [],
+        "top_themes": [],
+        "suggested_focus": "",
+    }
+
+
+def _empty_universal():
+    return {
+        "attention": "",
+        "meaning": "",
+        "friction": "",
+        "direction": "",
+        "patterns": "",
+        "change": "",
+        "recent_insight": "",
+        "suggested_focus": "",
+        "text_count": 0,
+    }
+
+
 def _pdf(lines):
     def esc(s):
         return s.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
@@ -216,23 +263,34 @@ def index(request):
 
     selected_modules = _selected_modules(request)
 
-    result = analyzer.analyze_modules(request.user, selected_modules, scope)
-    overall = analyzer.overall_summary(request.user, scope, selected_modules)
-    think_analysis = (
-        analyzer.think_it_through_analysis(request.user, scope)
-        if "soullog" in selected_modules
-        else None
-    )
-    universal = analyzer.universal_analysis(request.user, scope, selected_modules)
-
     from .services.visibility_engine import build_visibility
-    visibility = build_visibility(request.user, scope, selected_modules)
+    visibility = build_visibility(request.user, scope, selected_modules) if selected_modules else {"total_items": 0}
 
-    from .services.meaning_engine import build_meaning
-    meaning = build_meaning(request.user, scope, selected_modules)
+    result = analyzer.analyze_modules(request.user, selected_modules, scope) if selected_modules else _empty_result("", scope)
+    overall = analyzer.overall_summary(request.user, scope, selected_modules) if selected_modules else {"overall": _empty_result("", scope), "modules": {}}
 
-    from .services.interrupting_thoughts_engine import build_interrupting_thoughts
-    interrupting = build_interrupting_thoughts(request.user, scope, selected_modules)
+    has_analysis_data = _has_source_data(selected_modules, result, overall, visibility)
+
+    if has_analysis_data:
+        think_analysis = (
+            analyzer.think_it_through_analysis(request.user, scope)
+            if "soullog" in selected_modules
+            else None
+        )
+        universal = analyzer.universal_analysis(request.user, scope, selected_modules)
+
+        from .services.meaning_engine import build_meaning
+        meaning = build_meaning(request.user, scope, selected_modules)
+
+        from .services.interrupting_thoughts_engine import build_interrupting_thoughts
+        interrupting = build_interrupting_thoughts(request.user, scope, selected_modules)
+    else:
+        result = _empty_result(",".join(selected_modules), scope)
+        overall = {"overall": _empty_result(",".join(selected_modules), scope), "modules": {}}
+        think_analysis = None
+        universal = _empty_universal()
+        meaning = {}
+        interrupting = {}
 
     from .services.unactioned_thoughts_engine import build_unactioned_analytics
     unactioned = build_unactioned_analytics(request.user)
@@ -244,7 +302,7 @@ def index(request):
     scope_display = {
         "date_range": scope_labels.get(scope, scope),
         "modules": [module_labels.get(m, m) for m in selected_modules],
-        "entries": visibility["total_items"],
+        "entries": visibility.get("total_items", 0) if has_analysis_data else 0,
     }
 
     context = {
@@ -252,6 +310,7 @@ def index(request):
         "modules": analyzer.MODULES,
         "scopes": analyzer.SCOPES,
         "selected_modules": selected_modules,
+        "has_analysis_data": has_analysis_data,
         "result": result,
         "overall": overall,
         "think_analysis": think_analysis,
@@ -263,18 +322,21 @@ def index(request):
         "unactioned": unactioned,
         "ritual_stats": ritual_stats,
     }
-    try:
-        from system_apps.dashboard_app.life import build_timeline
-        tl = build_timeline(request.user)
-        context["life_direction"] = {
-            "past_themes": tl["past"]["themes"],
-            "current_themes": [d["theme"] for d in tl.get("_x", [])] or result.get("top_themes", []),
-            "future_themes": [d.get("direction", "") for d in tl["future"]["directions"] if d.get("direction")],
-            "alignment_trend": tl["future"]["alignment_trend"],
-            "emerging_patterns": tl["past"]["healing_insights"],
-            "growth_trend": tl["alignment"],
-        }
-    except Exception:
+    if has_analysis_data:
+        try:
+            from system_apps.dashboard_app.life import build_timeline
+            tl = build_timeline(request.user)
+            context["life_direction"] = {
+                "past_themes": tl["past"]["themes"],
+                "current_themes": [d["theme"] for d in tl.get("_x", [])] or result.get("top_themes", []),
+                "future_themes": [d.get("direction", "") for d in tl["future"]["directions"] if d.get("direction")],
+                "alignment_trend": tl["future"]["alignment_trend"],
+                "emerging_patterns": tl["past"]["healing_insights"],
+                "growth_trend": tl["alignment"],
+            }
+        except Exception:
+            context["life_direction"] = {}
+    else:
         context["life_direction"] = {}
     return render(request, "analysis_center/index.html", context)
 
@@ -288,14 +350,29 @@ def report(request):
 
     selected_modules = _selected_modules(request)
 
-    result = analyzer.analyze_modules(request.user, selected_modules, scope)
+    result = (
+        analyzer.analyze_modules(request.user, selected_modules, scope)
+        if selected_modules
+        else _empty_result("", scope)
+    )
+    has_data = bool(selected_modules) and (
+        bool(result.get("has_data"))
+        or (result.get("text_count") or 0) > 0
+        or any((v or 0) > 0 for v in (result.get("counts") or {}).values())
+    )
+    if not has_data:
+        return HttpResponse(
+            "No analysis data available for the selected modules and scope.",
+            status=204,
+        )
+
     think = (
         analyzer.think_it_through_analysis(request.user, scope)
         if "soullog" in selected_modules
         else None
     )
     ts = timezone.now().strftime("%Y%m%d_%H%M%S")
-    mod_slug = "-".join(selected_modules)
+    mod_slug = "-".join(selected_modules) if selected_modules else "none"
     base = f"soulos_report_{request.user.username}_{mod_slug}_{scope}_{ts}"
 
     if fmt == "json":

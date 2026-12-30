@@ -16,7 +16,7 @@
         {% endfor %}
     {% endif %}
 
-    {# APPEARANCE & EXPERIENCE (single save flow + live preview) #}
+    {# APPEARANCE, REGION & EXPERIENCE (single save flow + live preview) #}
     <form method="POST" action="{% url 'settings_app:save_preferences' %}" id="preferencesForm">
         {% csrf_token %}
         <input type="hidden" name="section" value="preferences">
@@ -54,6 +54,28 @@
                         <option value="expanded" {% if settings_obj.dashboard_layout == 'expanded' %}selected{% endif %}>Expanded</option>
                     </select>
                     <p class="text-xs text-muted mt-1">Controls card spacing and content density across SoulOS.</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="id_region">Region / Country</label>
+                    <select id="id_region" name="region" class="form-control">
+                        {% for code, label in region_choices %}
+                            <option value="{{ code }}" {% if settings_obj.region == code %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="id_timezone">Time Zone</label>
+                    <select id="id_timezone" name="timezone" class="form-control">
+                        {% for tz_value, label in timezone_choices %}
+                            <option value="{{ tz_value }}" {% if settings_obj.timezone == tz_value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    <div class="mt-2" style="display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap;">
+                        <button type="button" class="btn btn-outline btn-sm" id="detectTimezoneBtn">Use browser time zone</button>
+                        <span class="text-xs text-muted" id="detectedTimezoneStatus"></span>
+                    </div>
                 </div>
 
                 <button type="submit" class="btn btn-primary">Save Settings</button>
@@ -265,6 +287,34 @@
     if (layoutSelect) {
         layoutSelect.addEventListener('change', function () {
             root.setAttribute('data-layout', layoutSelect.value);
+        });
+    }
+
+    // Browser time zone detection helper
+    var detectBtn = document.getElementById('detectTimezoneBtn');
+    var tzSelect = document.getElementById('id_timezone');
+    var tzStatus = document.getElementById('detectedTimezoneStatus');
+    if (detectBtn && tzSelect) {
+        detectBtn.addEventListener('click', function () {
+            try {
+                var detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
+                if (!detected) return;
+                var matched = false;
+                for (var i = 0; i < tzSelect.options.length; i++) {
+                    if (tzSelect.options[i].value === detected) {
+                        tzSelect.selectedIndex = i;
+                        matched = true;
+                        break;
+                    }
+                }
+                if (tzStatus) {
+                    tzStatus.textContent = matched
+                        ? 'Selected ' + detected + ' — click Save Settings to apply.'
+                        : 'Detected ' + detected + ' (not in quick list; keep your selection or add it).';
+                }
+            } catch (err) {
+                if (tzStatus) tzStatus.textContent = 'Could not detect browser time zone.';
+            }
         });
     }
 

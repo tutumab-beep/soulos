@@ -1,5 +1,5 @@
-from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
+from django.shortcuts import render
 from django.utils import timezone
 
 
@@ -8,6 +8,33 @@ def _safe(fn, default):
         return fn()
     except Exception:
         return default
+
+
+def _reflection_signals(user, scope="30d"):
+    def _load():
+        from soul_reflection.integrations import (
+            empty_reflection_signals,
+            get_reflection_signals,
+        )
+
+        if user is None or not getattr(user, "is_authenticated", False):
+            return empty_reflection_signals()
+        return get_reflection_signals(user, scope=scope)
+
+    return _safe(
+        _load,
+        {
+            "draft_count": 0,
+            "completed_count": 0,
+            "insight_count": 0,
+            "dream_count": 0,
+            "open_questions": 0,
+            "latest_reflection_at": None,
+            "latest_dream_date": None,
+            "insight_kinds": {},
+            "items": [],
+        },
+    )
 
 
 def _extract_theme_counts(past_data):
@@ -31,10 +58,14 @@ def _extract_theme_counts(past_data):
 def _summarize_present(reality, present_data, thoughts_today, plan):
     """Build concrete Present card data from reality + timeline + today's plan."""
     present_data = present_data or {}
-    attention = (reality or {}).get("attention") or ""
-    friction = (reality or {}).get("friction") or ""
-    recent_insight = (reality or {}).get("recent_insight") or ""
-    suggested_focus = (reality or {}).get("suggested_focus") or ""
+    attention = str((reality or {}).get("attention") or "").strip()
+    friction = str((reality or {}).get("friction") or "").strip()
+    recent_insight = str((reality or {}).get("recent_insight") or "").strip()
+    suggested_focus = str((reality or {}).get("suggested_focus") or "").strip()
+
+    # Avoid repeating the hero's Suggested Focus verbatim inside Present's Friction line.
+    if friction and suggested_focus and friction.lower() in suggested_focus.lower():
+        friction = ""
 
     healing_step = (
         present_data.get("healing_step")
@@ -50,17 +81,19 @@ def _summarize_present(reality, present_data, thoughts_today, plan):
         open_items = _safe(lambda: plan.tasks.filter(completed=False).count(), None)
 
     return {
-        "attention": str(attention).strip(),
-        "friction": str(friction).strip(),
-        "recent_insight": str(recent_insight).strip(),
-        "suggested_focus": str(suggested_focus).strip(),
+        "attention": attention,
+        "friction": friction,
+        "recent_insight": recent_insight,
+        "suggested_focus": suggested_focus,
         "healing_step": str(healing_step).strip(),
         "thoughts_today": thoughts_today,
         "open_items": open_items,
     }
 
 
-def _summarize_future(future_data, desired_future, alignment_info, next_milestone, user, today):
+def _summarize_future(
+    future_data, desired_future, alignment_info, next_milestone, user, today
+):
     """Build concrete Future card data from rituals, goals, and upcoming items."""
     future_data = future_data or {}
     desired_future = desired_future or {}
@@ -125,6 +158,7 @@ def home(request):
         "thoughts_today": 0,
         "today_plan": None,
         "alignment_progress": 0,
+        "reflection_signals": _reflection_signals(None, scope="30d"),
         "past_summary": {
             "themes": [],
             "theme_counts": [],
@@ -157,15 +191,14 @@ def home(request):
     user = request.user
     today = timezone.now().date()
 
-    # Current Reality (single source of truth: universal_engine)
-    context["reality"] = _safe(
-        lambda: __import__(
-            "current_reality.services.universal_engine", fromlist=["build_reality"]
-        ).build_reality(user, "today"),
-        reality,
-    )
+    def _load_reality():
+        from current_reality.services.universal_engine import build_reality
 
-    # Today's alignment / thoughts captured today
+        return build_reality(user, "today")
+
+    context["reality"] = _safe(_load_reality, reality)
+    context["reflection_signals"] = _reflection_signals(user, scope="30d")
+
     def _alignment():
         from daily_alignment.models import DailyPlan
 
@@ -201,7 +234,6 @@ def home(request):
     context["alignment_info"] = alignment_info
     context["desired_future"] = desired_future
 
-    # Past data
     past_themes = past_data.get("themes", [])
     past_theme_counts = _extract_theme_counts(past_data)
     _insights = past_data.get("insights") or []
@@ -222,7 +254,6 @@ def home(request):
         "latest_diary_date": past_latest_diary_date,
     }
 
-    # Future milestone + summaries
     _milestones = future_data.get("milestones") or []
     next_milestone = next(
         (m for m in _milestones if not m.get("done")), None
@@ -249,5 +280,10 @@ def life_timeline(request):
         {"past": {}, "present": {}, "future": {}, "alignment": {}},
     )
     return render(
-        request, "system_apps/dashboard_app/life_timeline.html", {"timeline": timeline}
+        request,
+        "system_apps/dashboard_app/life_timeline.html",
+        {
+            "timeline": timeline,
+            "reflection_signals": _reflection_signals(request.user, scope="30d"),
+        },
     )

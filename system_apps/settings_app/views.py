@@ -1,3 +1,4 @@
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
@@ -14,10 +15,24 @@ _VALID_THEMES = {k for k, _ in UserSettings.THEME_CHOICES}
 _VALID_FONTS = {k for k, _ in UserSettings.FONT_SIZE_CHOICES}
 _VALID_LAYOUTS = {k for k, _ in UserSettings.DASHBOARD_LAYOUT_CHOICES}
 _VALID_TIMES = {k for k, _ in UserSettings.REMINDER_TIME_CHOICES}
+_VALID_REGIONS = {k for k, _ in UserSettings.REGION_CHOICES}
+_VALID_TIMEZONES = {k for k, _ in UserSettings.TIMEZONE_CHOICES}
 
 
 def _pick_choice(value, valid_set, fallback):
     return value if value in valid_set else fallback
+
+
+def _pick_timezone(value, fallback):
+    if not value:
+        return fallback
+    if value in _VALID_TIMEZONES:
+        return value
+    try:
+        ZoneInfo(value)
+        return value
+    except ZoneInfoNotFoundError:
+        return fallback
 
 
 @login_required
@@ -29,6 +44,8 @@ def settings_dashboard(request):
         "font_size_choices": UserSettings.FONT_SIZE_CHOICES,
         "dashboard_layout_choices": UserSettings.DASHBOARD_LAYOUT_CHOICES,
         "reminder_time_choices": UserSettings.REMINDER_TIME_CHOICES,
+        "region_choices": UserSettings.REGION_CHOICES,
+        "timezone_choices": UserSettings.TIMEZONE_CHOICES,
     }
     return render(request, "system_apps/settings_app/settings_dashboard.html", context)
 
@@ -44,6 +61,12 @@ def save_preferences(request):
     )
     settings_obj.font_size = _pick_choice(
         request.POST.get("font_size"), _VALID_FONTS, settings_obj.font_size
+    )
+    settings_obj.region = _pick_choice(
+        request.POST.get("region"), _VALID_REGIONS, settings_obj.region
+    )
+    settings_obj.timezone = _pick_timezone(
+        request.POST.get("timezone"), settings_obj.timezone
     )
     settings_obj.dashboard_layout = _pick_choice(
         request.POST.get("dashboard_layout"),
@@ -101,7 +124,7 @@ def logout_view(request):
 @login_required
 def backup_data(request):
     settings_obj, _ = UserSettings.objects.get_or_create(user=request.user)
-    now = timezone.now()
+    now = timezone.localtime(timezone.now())
     settings_obj.last_backup_at = now
     settings_obj.save(update_fields=["last_backup_at"])
 
@@ -114,6 +137,8 @@ def backup_data(request):
         "settings": {
             "theme": settings_obj.theme,
             "font_size": settings_obj.font_size,
+            "region": settings_obj.region,
+            "timezone": settings_obj.timezone,
             "dashboard_layout": settings_obj.dashboard_layout,
             "ritual_reminders": settings_obj.ritual_reminders,
             "task_reminders": settings_obj.task_reminders,
@@ -178,10 +203,11 @@ def _build_pdf(lines):
 @login_required
 def export_pdf(request):
     user = request.user
+    local_now = timezone.localtime(timezone.now())
     lines = [
         "SoulOS Summary",
         f"User: {user.username}",
-        f"Generated: {timezone.now().strftime('%Y-%m-%d %H:%M')}",
+        f"Generated: {local_now.strftime('%Y-%m-%d %H:%M')}",
         "",
     ]
 
@@ -225,7 +251,7 @@ def export_pdf(request):
     )
 
     response = HttpResponse(_build_pdf(lines), content_type="application/pdf")
-    ts = timezone.now().strftime("%Y%m%d_%H%M%S")
+    ts = local_now.strftime("%Y%m%d_%H%M%S")
     response["Content-Disposition"] = (
         f"attachment; filename=soulos_summary_{user.username}_{ts}.pdf"
     )
@@ -242,6 +268,12 @@ def restore_backup(request):
             settings_obj.theme = _pick_choice(s.get("theme"), _VALID_THEMES, settings_obj.theme)
             settings_obj.font_size = _pick_choice(
                 s.get("font_size"), _VALID_FONTS, settings_obj.font_size
+            )
+            settings_obj.region = _pick_choice(
+                s.get("region"), _VALID_REGIONS, settings_obj.region
+            )
+            settings_obj.timezone = _pick_timezone(
+                s.get("timezone"), settings_obj.timezone
             )
             settings_obj.dashboard_layout = _pick_choice(
                 s.get("dashboard_layout"), _VALID_LAYOUTS, settings_obj.dashboard_layout
@@ -330,7 +362,8 @@ def delete_account(request):
 
 def generate_csv_export(request):
     user = request.user
-    timestamp = timezone.now().strftime("%Y%m%d_%H%M%S")
+    local_now = timezone.localtime(timezone.now())
+    timestamp = local_now.strftime("%Y%m%d_%H%M%S")
     filename = f"soulos_export_{user.username}_{timestamp}.csv"
 
     response = HttpResponse(content_type="text/csv")
@@ -339,7 +372,7 @@ def generate_csv_export(request):
     writer = csv.writer(response)
     writer.writerow(["SoulOS Data Export"])
     writer.writerow(["User", user.username])
-    writer.writerow(["Export Date", timezone.now().strftime("%Y-%m-%d %H:%M:%S")])
+    writer.writerow(["Export Date", local_now.strftime("%Y-%m-%d %H:%M:%S")])
     writer.writerow([])
 
     settings_obj = getattr(user, "settings", None)
@@ -347,6 +380,8 @@ def generate_csv_export(request):
         writer.writerow(["Category", "Setting", "Value"])
         writer.writerow(["Appearance", "Theme", settings_obj.theme])
         writer.writerow(["Appearance", "Font Size", settings_obj.font_size])
+        writer.writerow(["Region", "Country/Region", settings_obj.region])
+        writer.writerow(["Region", "Time Zone", settings_obj.timezone])
         writer.writerow(["Experience", "Density", settings_obj.dashboard_layout])
         writer.writerow(["Reminders", "Time", settings_obj.reminder_time])
         writer.writerow([])

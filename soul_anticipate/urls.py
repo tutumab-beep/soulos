@@ -17,7 +17,7 @@ urlpatterns = [
         name="create_direction_chosen_future",
     ),
     path(
-        "create/why-it-matters/",
+        "create/why-it_matters/",
         views.create_direction_why_it_matters,
         name="create_direction_why_it_matters",
     ),
@@ -63,15 +63,5 @@ urlpatterns = [
         "anticipate/insights/",
         views.anticipation_insights,
         name="anticipation_insights",
-    ),
-    path(
-        "anticipate/plan/",
-        views.plan_tomorrow,
-        name="plan_tomorrow",
-    ),
-    path(
-        "anticipate/plan/save-reflection/",
-        views.save_reflection,
-        name="save_reflection",
     ),
 ]

@@ -1,8 +1,25 @@
 {% extends "base.html" %}
+
 {% block title %}Terms of Service - SoulOS{% endblock %}
+
 {% block content %}
-<div>
+<div class="card auth-card" style="max-width: 720px; margin: 2rem auto;">
     <h1>Terms of Service</h1>
-    <p>By using SoulOS, you agree to these terms.</p>
+    <p class="auth-subtitle">Last updated: {{ last_updated }}</p>
+
+    <h2>1. Not Medical or Crisis Care</h2>
+    <p>SoulOS is a personal reflection and self-awareness tool. It does not provide medical, psychological, or emergency services. If you are in crisis or need clinical support, contact a licensed professional or local emergency services.</p>
+
+    <h2>2. Accounts &amp; Acceptable Use</h2>
+    <p>You are responsible for keeping your login credentials secure and for activity under your account. Do not misuse the service, attempt unauthorized access, scrape data, or interfere with other users.</p>
+
+    <h2>3. Your Content &amp; Our Platform</h2>
+    <p>You keep ownership of the notes, reflections, and entries you submit. SoulOS retains ownership of the software, design, branding, and underlying platform.</p>
+
+    <h2>4. Availability &amp; Changes</h2>
+    <p>Features may change, pause, or be discontinued as SoulOS evolves. We may suspend accounts that violate these terms and may update these terms periodically.</p>
+
+    <h2>5. Contact</h2>
+    <p>Questions or deletion requests: <strong>{{ contact_email }}</strong></p>
 </div>
 {% endblock %}

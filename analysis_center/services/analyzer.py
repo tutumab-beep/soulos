@@ -18,6 +18,7 @@ MODULES = [
     ("soul_navigation", "Soul Navigation"),
     ("core_healing_path", "Core Healing Path"),
     ("soul_anticipate", "Soul Anticipate"),
+    ("soul_reflection", "Soul Reflection"),
 ]
 
 SCOPES = [
@@ -44,11 +45,9 @@ def _themes():
 def _cutoff(scope):
     if scope == "all":
         return None
-    days = {"today": 0, "7d": 7, "14d": 14, "30d": 30, "60d": 60, "90d": 90}.get(
-        scope, 30
-    )
-    if days == 0:
-        return timezone.now().date()
+    if scope == "today":
+        return timezone.localdate()
+    days = {"7d": 7, "14d": 14, "30d": 30, "60d": 60, "90d": 90}.get(scope, 30)
     return timezone.now() - timedelta(days=days)
 
 
@@ -122,6 +121,13 @@ def scope_debug(user, modules, scope="30d"):
             "soul_anticipate",
             lambda: (Anticipation.objects.filter(user=user), "created_at"),
         )
+    if "soul_reflection" in module_list:
+        from soul_reflection.models import Reflection
+
+        _run(
+            "soul_reflection",
+            lambda: (Reflection.objects.filter(user=user), "updated_at"),
+        )
 
     return {
         "total": total,
@@ -133,6 +139,8 @@ def scope_debug(user, modules, scope="30d"):
 
 def _match(titles):
     """Return (breakdown, evidence) theme counts over an iterable of titles."""
+    from current_reality.services.reality_engine import _keyword_matches
+
     THEMES, _, _ = _themes()
     breakdown = {t: 0 for t in THEMES}
     evidence = {t: [] for t in THEMES}
@@ -142,7 +150,7 @@ def _match(titles):
             continue
         for theme, keywords in THEMES.items():
             for kw in keywords:
-                if kw in text:
+                if _keyword_matches(text, kw):
                     breakdown[theme] += 1
                     if len(evidence[theme]) < 3:
                         evidence[theme].append(title)
@@ -258,6 +266,34 @@ def _collect_texts(user, module, scope):
     except Exception:
         pass
 
+    try:
+        if module in ("all", "soul_reflection"):
+            from soul_reflection.models import Dream, Insight, Reflection
+
+            for r in _in_scope(Reflection.objects.filter(user=user), "updated_at"):
+                if r.prompt:
+                    texts.append(r.prompt)
+                for ans in r.answers.all():
+                    for val in (ans.answer, ans.evidence):
+                        if val:
+                            texts.append(val)
+
+            for i in _in_scope(Insight.objects.filter(user=user), "created_at"):
+                if i.content:
+                    texts.append(i.content)
+
+            for d in _in_scope(Dream.objects.filter(user=user), "created_at"):
+                for val in (
+                    d.title,
+                    d.narrative,
+                    d.feelings_on_waking,
+                    d.waking_experience,
+                ):
+                    if val:
+                        texts.append(val)
+    except Exception:
+        pass
+
     return [t for t in texts if (t or "").strip()]
 
 
@@ -310,6 +346,24 @@ def _counts(user, module, scope):
                 else qs.filter(created_at__gte=cutoff)
             )
         _c("navigation_sessions", lambda: qs.count())
+    if module in ("all", "soul_reflection"):
+        from soul_reflection.models import Dream, Insight, Reflection
+
+        r_qs = Reflection.objects.filter(user=user)
+        i_qs = Insight.objects.filter(user=user)
+        d_qs = Dream.objects.filter(user=user)
+        if cutoff is not None:
+            if not isinstance(cutoff, timezone.datetime):
+                r_qs = r_qs.filter(updated_at__date__gte=cutoff)
+                i_qs = i_qs.filter(created_at__date__gte=cutoff)
+                d_qs = d_qs.filter(created_at__date__gte=cutoff)
+            else:
+                r_qs = r_qs.filter(updated_at__gte=cutoff)
+                i_qs = i_qs.filter(created_at__gte=cutoff)
+                d_qs = d_qs.filter(created_at__gte=cutoff)
+        _c("reflections", lambda: r_qs.count())
+        _c("reflection_insights", lambda: i_qs.count())
+        _c("dreams", lambda: d_qs.count())
     return out
 
 
@@ -431,7 +485,6 @@ def think_it_through_analysis(user, scope="30d"):
     texts = [(e.content or "") for e in entries if (e.content or "").strip()]
     breakdown, evidence = _match(texts)
 
-    # Recurring questions: lines/entries containing question marks or "?" starters
     questions = []
     for t in texts:
         for part in t.replace("\n", " ").split("?"):
@@ -443,7 +496,6 @@ def think_it_through_analysis(user, scope="30d"):
         q_counts[q] = q_counts.get(q, 0) + 1
     recurring_questions = sorted(q_counts.items(), key=lambda i: i[1], reverse=True)[:5]
 
-    # Most common sources (source_module)
     source_counts = {}
     for e in entries:
         src = (e.source_module or "").strip()
@@ -522,14 +574,12 @@ def compare_modules(user, module_a, scope, module_b=None, scope_b=None):
     unique_a.sort(key=lambda x: x["count"], reverse=True)
     unique_b.sort(key=lambda x: x["count"], reverse=True)
 
-    # Repeated = themes appearing 3+ times in either
     repeated = []
     for t in THEMES:
         ca, cb = a.get(t, 0), b.get(t, 0)
         if ca >= 3 or cb >= 3:
             repeated.append({"theme": t, "a": ca, "b": cb})
 
-    # Emerging = present in b but not a (new in second selection)
     emerging = [
         {"theme": t, "count": b[t]}
         for t in THEMES

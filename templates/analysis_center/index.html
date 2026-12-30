@@ -44,8 +44,13 @@
     <div class="card" style="margin-top: var(--space-3);">
         <p class="text-muted">No modules selected. Tick one or more modules above to choose what to analyze.</p>
     </div>
+    {% elif not has_analysis_data %}
+    <div class="card" style="margin-top: var(--space-3);">
+        <p class="text-muted">No entries in the selected source modules for this time range.</p>
+    </div>
     {% endif %}
 
+    {% if has_analysis_data %}
     {# ═══ RITUAL STATS — Morning, Day, Evening consistency & streaks ═══ #}
     {% if ritual_stats and ritual_stats.has_rituals %}
     <div class="card" style="margin-top: var(--space-4);">
@@ -340,10 +345,12 @@
             <p class="insight-text">{{ universal.recent_insight|truncatechars:180 }}</p>
         </div>
         {% endif %}
+        {% if universal.suggested_focus %}
         <div class="insight-card" style="margin-top: var(--space-3); border-left-color: var(--color-soul);">
             <div class="insight-label" style="color: var(--color-soul);">Suggested Focus</div>
             <p class="insight-text">{{ universal.suggested_focus }}</p>
         </div>
+        {% endif %}
     </div>
 
     <div class="card" style="margin-top: var(--space-4);">
@@ -386,7 +393,7 @@
         </details>
     </div>
 
-    {% if overall %}
+    {% if overall.modules %}
     <div class="card" style="margin-top: var(--space-4);">
         <h2>Per-Module Snapshot</h2>
         <div class="summary-grid">
@@ -629,5 +636,6 @@
             <a href="{% url 'analysis_center:report' %}?scope={{ scope }}&modules={{ selected_modules|join:',' }}&format=csv" class="btn btn-secondary">Export CSV</a>
         </div>
     </div>
+    {% endif %}
 </div>
 {% endblock %}

@@ -5,7 +5,6 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.db.models import Avg, Count
 from datetime import timedelta
-import json
 
 from .models import (
     FutureDirection,
@@ -13,8 +12,6 @@ from .models import (
     Milestone,
     Anticipation,
     RealityCheck,
-    AnticipationInsight,
-    DailyPlan,
 )
 
 
@@ -96,7 +93,6 @@ def dashboard(request):
 @login_required
 def create_direction_start(request):
     """Start the direction creation wizard"""
-    # Clear any existing wizard data
     if "wizard_data" in request.session:
         del request.session["wizard_data"]
     return redirect("soul_anticipate:create_direction_current_reality")
@@ -106,7 +102,6 @@ def create_direction_start(request):
 def create_direction_current_reality(request):
     """Step 1: Current Reality"""
     if request.method == "POST":
-        # Store step 1 data
         wizard_data = request.session.get("wizard_data", {})
         wizard_data.update(
             {
@@ -118,7 +113,6 @@ def create_direction_current_reality(request):
         request.session["wizard_data"] = wizard_data
         return redirect("soul_anticipate:create_direction_chosen_future")
 
-    # Pre-fill with existing data if available
     wizard_data = request.session.get("wizard_data", {})
     context = {
         "step": 1,
@@ -135,7 +129,6 @@ def create_direction_current_reality(request):
 def create_direction_chosen_future(request):
     """Step 2: Chosen Future"""
     if request.method == "POST":
-        # Store step 2 data
         wizard_data = request.session.get("wizard_data", {})
         wizard_data.update(
             {
@@ -145,7 +138,6 @@ def create_direction_chosen_future(request):
         request.session["wizard_data"] = wizard_data
         return redirect("soul_anticipate:create_direction_why_it_matters")
 
-    # Pre-fill with existing data if available
     wizard_data = request.session.get("wizard_data", {})
     context = {
         "step": 2,
@@ -162,7 +154,6 @@ def create_direction_chosen_future(request):
 def create_direction_why_it_matters(request):
     """Step 3: Why It Matters"""
     if request.method == "POST":
-        # Store step 3 data
         wizard_data = request.session.get("wizard_data", {})
         wizard_data.update(
             {
@@ -172,7 +163,6 @@ def create_direction_why_it_matters(request):
         request.session["wizard_data"] = wizard_data
         return redirect("soul_anticipate:create_direction_target_date")
 
-    # Pre-fill with existing data if available
     wizard_data = request.session.get("wizard_data", {})
     context = {
         "step": 3,
@@ -189,7 +179,6 @@ def create_direction_why_it_matters(request):
 def create_direction_target_date(request):
     """Step 4: Target Date"""
     if request.method == "POST":
-        # Store step 4 data
         wizard_data = request.session.get("wizard_data", {})
         wizard_data.update(
             {
@@ -199,7 +188,6 @@ def create_direction_target_date(request):
         request.session["wizard_data"] = wizard_data
         return redirect("soul_anticipate:create_direction_declaration")
 
-    # Pre-fill with existing data if available
     wizard_data = request.session.get("wizard_data", {})
     context = {
         "step": 4,
@@ -216,10 +204,7 @@ def create_direction_target_date(request):
 def create_direction_declaration(request):
     """Step 5: Declaration and Create"""
     if request.method == "POST":
-        # Get all stored data
         wizard_data = request.session.get("wizard_data", {})
-
-        # Validate that we have all required data
         required_fields = [
             "title",
             "short_description",
@@ -229,12 +214,10 @@ def create_direction_declaration(request):
             "target_date",
         ]
         if all(wizard_data.get(field) for field in required_fields):
-            # Deactivate any existing active direction
             FutureDirection.objects.filter(user=request.user, is_active=True).update(
                 is_active=False
             )
 
-            # Create new direction
             FutureDirection.objects.create(
                 user=request.user,
                 title=wizard_data["title"],
@@ -246,7 +229,6 @@ def create_direction_declaration(request):
                 is_active=True,
             )
 
-            # Clear wizard data from session
             if "wizard_data" in request.session:
                 del request.session["wizard_data"]
 
@@ -255,12 +237,14 @@ def create_direction_declaration(request):
         else:
             messages.error(request, "Please fill in all fields.")
 
-    # Pre-fill with existing data if available
     wizard_data = request.session.get("wizard_data", {})
-    # Generate the declaration preview
     declaration = ""
     if wizard_data.get("chosen_future"):
-        declaration = f"I am intentionally moving toward:\n{wizard_data['chosen_future']}\n\nMy focus is aligned with this direction.\nI will move forward through consistent action and reflection."
+        declaration = (
+            f"I am intentionally moving toward:\n{wizard_data['chosen_future']}\n\n"
+            "My focus is aligned with this direction.\n"
+            "I will move forward through consistent action and reflection."
+        )
 
     context = {
         "step": 5,
@@ -279,13 +263,9 @@ def create_direction_declaration(request):
 def direction_detail(request, direction_id):
     """View details of a specific future direction"""
     direction = get_object_or_404(FutureDirection, id=direction_id, user=request.user)
-
-    # Get recent alignments
     recent_alignments = AlignmentEntry.objects.filter(
         future_direction=direction
     ).order_by("-entry_date")[:10]
-
-    # Get milestones
     milestones = Milestone.objects.filter(future_direction=direction).order_by(
         "-created_at"
     )
@@ -295,7 +275,6 @@ def direction_detail(request, direction_id):
         "recent_alignments": recent_alignments,
         "milestones": milestones,
     }
-
     return render(request, "soul_anticipate/direction_detail.html", context)
 
 
@@ -321,7 +300,6 @@ def edit_direction(request, direction_id):
             and why_important
             and target_date
         ):
-            # If activating this direction, deactivate others
             if is_active:
                 FutureDirection.objects.filter(
                     user=request.user, is_active=True
@@ -343,11 +321,9 @@ def edit_direction(request, direction_id):
         else:
             messages.error(request, "Please fill in all fields.")
 
-    context = {
-        "direction": direction,
-    }
-
-    return render(request, "soul_anticipate/edit_direction.html", context)
+    return render(
+        request, "soul_anticipate/edit_direction.html", {"direction": direction}
+    )
 
 
 @login_required
@@ -379,13 +355,11 @@ def daily_alignment(request):
         )
         return redirect("soul_anticipate:create_direction")
 
-    # Check if alignment already exists for today
     today = timezone.now().date()
     existing_alignment = AlignmentEntry.objects.filter(
         future_direction=active_direction, entry_date=today
     ).first()
 
-    # Alignment trend + history (single source of truth: AlignmentEntry)
     history = list(
         AlignmentEntry.objects.filter(future_direction=active_direction)
         .order_by("-entry_date")
@@ -395,7 +369,6 @@ def daily_alignment(request):
     avg_alignment = round(sum(ratings) / len(ratings), 1) if ratings else None
     highest = max(history, key=lambda h: h["alignment_rating"]) if history else None
     lowest = min(history, key=lambda h: h["alignment_rating"]) if history else None
-    # Simple trend: compare avg of last 3 vs previous 3
     recent_avg = (
         round(sum(ratings[:3]) / len(ratings[:3]), 1) if len(ratings) >= 1 else None
     )
@@ -412,14 +385,13 @@ def daily_alignment(request):
     context = {
         "active_direction": active_direction,
         "existing_alignment": existing_alignment,
-        "rating_range": list(range(1, 11)),  # ascending 1..10, horizontal
+        "rating_range": list(range(1, 11)),
         "alignment_history": history,
         "avg_alignment": avg_alignment,
         "highest_alignment": highest,
         "lowest_alignment": lowest,
         "alignment_trend": trend,
     }
-
     return render(request, "soul_anticipate/daily_alignment.html", context)
 
 
@@ -435,8 +407,6 @@ def save_daily_alignment(request):
             return JsonResponse({"success": False, "error": "No active direction"})
 
         today = timezone.now().date()
-
-        # Get or create alignment entry for today
         alignment, created = AlignmentEntry.objects.get_or_create(
             future_direction=active_direction,
             entry_date=today,
@@ -451,13 +421,14 @@ def save_daily_alignment(request):
         )
 
         if not created:
-            # Update existing entry
             alignment.alignment_rating = request.POST.get("alignment_rating")
             alignment.question_1 = request.POST.get("question_1")
             alignment.question_2 = request.POST.get("question_2")
             alignment.question_3 = request.POST.get("question_3")
             alignment.question_4 = request.POST.get("question_4")
-            alignment.supporting_future = request.POST.get("supporting_future", alignment.supporting_future)
+            alignment.supporting_future = request.POST.get(
+                "supporting_future", alignment.supporting_future
+            )
             alignment.save()
 
         return JsonResponse({"success": True})
@@ -481,7 +452,6 @@ def milestones(request):
     milestones = Milestone.objects.filter(future_direction=active_direction).order_by(
         "-created_at"
     )
-
     completed_count = milestones.filter(completed=True).count()
     total_count = milestones.count()
 
@@ -491,7 +461,6 @@ def milestones(request):
         "completed_count": completed_count,
         "remaining_count": total_count - completed_count,
     }
-
     return render(request, "soul_anticipate/milestones.html", context)
 
 
@@ -518,8 +487,7 @@ def create_milestone(request):
             )
             messages.success(request, "Milestone created successfully!")
             return redirect("soul_anticipate:milestones")
-        else:
-            messages.error(request, "Please provide a title for the milestone.")
+        messages.error(request, "Please provide a title for the milestone.")
 
     return render(
         request,
@@ -536,12 +504,10 @@ def toggle_milestone(request, milestone_id):
             Milestone, id=milestone_id, future_direction__user=request.user
         )
         milestone.completed = not milestone.completed
-        if milestone.completed:
-            milestone.completed_date = timezone.now().date()
-        else:
-            milestone.completed_date = None
+        milestone.completed_date = (
+            timezone.now().date() if milestone.completed else None
+        )
         milestone.save()
-
         return JsonResponse({"success": True, "completed": milestone.completed})
 
     return JsonResponse({"success": False})
@@ -656,8 +622,11 @@ def anticipation_active(request):
     anticipations = Anticipation.objects.filter(
         user=request.user, status="waiting"
     ).order_by("reminder_date")
-    context = {"anticipations": anticipations}
-    return render(request, "soul_anticipate/active_anticipations.html", context)
+    return render(
+        request,
+        "soul_anticipate/active_anticipations.html",
+        {"anticipations": anticipations},
+    )
 
 
 @login_required
@@ -680,8 +649,9 @@ def reality_check(request, anticipation_id):
         messages.success(request, "Reality check saved.")
         return redirect("soul_anticipate:anticipation_active")
 
-    context = {"anticipation": anticipation}
-    return render(request, "soul_anticipate/reality_check.html", context)
+    return render(
+        request, "soul_anticipate/reality_check.html", {"anticipation": anticipation}
+    )
 
 
 @login_required
@@ -692,8 +662,11 @@ def anticipation_history(request):
         .select_related("anticipation")
         .order_by("-reviewed_at")
     )
-    context = {"reality_checks": reality_checks}
-    return render(request, "soul_anticipate/anticipation_history.html", context)
+    return render(
+        request,
+        "soul_anticipate/anticipation_history.html",
+        {"reality_checks": reality_checks},
+    )
 
 
 @login_required
@@ -706,23 +679,18 @@ def anticipation_insights(request):
     ).count()
     accuracy = round((correct / reviewed * 100) if reviewed > 0 else 0, 1)
 
-    # Most common obstacle
     obstacle_counts = (
         Anticipation.objects.filter(user=request.user)
         .values("predicted_obstacle")
         .annotate(count=Count("predicted_obstacle"))
         .order_by("-count")
     )
-
-    # Most common thought
     thought_counts = (
         Anticipation.objects.filter(user=request.user)
         .values("predicted_thought")
         .annotate(count=Count("predicted_thought"))
         .order_by("-count")
     )
-
-    # Most common emotion
     emotion_counts = (
         Anticipation.objects.filter(user=request.user)
         .values("predicted_emotion")
@@ -738,90 +706,3 @@ def anticipation_insights(request):
         "emotion_counts": emotion_counts,
     }
     return render(request, "soul_anticipate/anticipation_insights.html", context)
-
-
-@login_required
-def plan_tomorrow(request):
-    """Plan Tomorrow - create or view tomorrow's plan"""
-    tomorrow = timezone.now().date() + timezone.timedelta(days=1)
-    plan = DailyPlan.objects.filter(user=request.user, target_date=tomorrow).first()
-
-    if request.method == "POST":
-        if plan:
-            messages.info(request, "A plan for tomorrow already exists.")
-            return redirect("soul_anticipate:plan_tomorrow")
-
-        intention = request.POST.get("intention", "").strip()
-        priority_1 = request.POST.get("priority_1", "").strip()
-        priority_2 = request.POST.get("priority_2", "").strip()
-        priority_3 = request.POST.get("priority_3", "").strip()
-        toughest_challenge = request.POST.get("toughest_challenge", "").strip()
-        drift_risks = list(request.POST.getlist("drift_risks"))
-        custom_drift = request.POST.get("custom_drift_risk", "").strip()
-
-        errors = []
-        if not intention:
-            errors.append("Intention is required.")
-        elif len(intention) > 200:
-            errors.append("Intention must be 200 characters or less.")
-        if not priority_1 or not priority_2 or not priority_3:
-            errors.append("All 3 priorities are required.")
-        if not toughest_challenge:
-            errors.append("The toughest challenge is required.")
-
-        if custom_drift and custom_drift not in drift_risks:
-            drift_risks.append(custom_drift)
-
-        if errors:
-            for error in errors:
-                messages.error(request, error)
-        else:
-            DailyPlan.objects.create(
-                user=request.user,
-                target_date=tomorrow,
-                intention=intention,
-                priority_1=priority_1,
-                priority_2=priority_2,
-                priority_3=priority_3,
-                toughest_challenge=toughest_challenge,
-                drift_risks=drift_risks,
-            )
-            messages.success(request, "Tomorrow's plan created.")
-            return redirect("soul_anticipate:plan_tomorrow")
-
-    context = {
-        "plan": plan,
-        "tomorrow": tomorrow,
-        "drift_risk_options": [
-            "Overthinking",
-            "Distractions",
-            "Avoidance",
-            "Social Media",
-            "Gaming",
-            "Gambling",
-            "Fatigue",
-            "Stress",
-            "Unplanned Tasks",
-            "Other",
-        ],
-    }
-    return render(request, "soul_anticipate/plan_tomorrow.html", context)
-
-
-@login_required
-def save_reflection(request):
-    """Save end of day reflection for a daily plan"""
-    if request.method == "POST":
-        target_date = request.POST.get("target_date")
-        plan = get_object_or_404(DailyPlan, user=request.user, target_date=target_date)
-
-        plan.completed = request.POST.get("completed", "").strip()
-        plan.lessons = request.POST.get("lessons", "").strip()
-        plan.drift_notes = request.POST.get("drift_notes", "").strip()
-        plan.returned = request.POST.get("returned", "")
-        plan.save()
-
-        messages.success(request, "Your reflection has been saved.")
-        return redirect("soul_anticipate:plan_tomorrow")
-
-    return redirect("soul_anticipate:plan_tomorrow")

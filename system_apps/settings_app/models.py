@@ -23,6 +23,33 @@ class UserSettings(models.Model):
         ("expanded", "Expanded"),
     ]
 
+    REGION_CHOICES = [
+        ("ZA", "South Africa"),
+        ("GB", "United Kingdom"),
+        ("US", "United States"),
+        ("DE", "Germany"),
+        ("IN", "India"),
+        ("NG", "Nigeria"),
+        ("KE", "Kenya"),
+        ("AU", "Australia"),
+        ("OTHER", "Other / Global"),
+    ]
+
+    TIMEZONE_CHOICES = [
+        ("Africa/Johannesburg", "SAST — South Africa (UTC+2)"),
+        ("Africa/Lagos", "WAT — West Africa (UTC+1)"),
+        ("Africa/Nairobi", "EAT — East Africa (UTC+3)"),
+        ("Europe/London", "GMT/BST — United Kingdom"),
+        ("Europe/Berlin", "CET/CEST — Central Europe"),
+        ("America/New_York", "ET — US Eastern"),
+        ("America/Chicago", "CT — US Central"),
+        ("America/Denver", "MT — US Mountain"),
+        ("America/Los_Angeles", "PT — US Pacific"),
+        ("Asia/Kolkata", "IST — India (UTC+5:30)"),
+        ("Australia/Sydney", "AET — Australia Eastern"),
+        ("UTC", "UTC — Coordinated Universal Time"),
+    ]
+
     REMINDER_TIME_CHOICES = [
         ("06:00", "6:00 AM"),
         ("07:00", "7:00 AM"),
@@ -47,6 +74,12 @@ class UserSettings(models.Model):
     theme = models.CharField(max_length=20, choices=THEME_CHOICES, default="dark")
     font_size = models.CharField(
         max_length=10, choices=FONT_SIZE_CHOICES, default="medium"
+    )
+    region = models.CharField(
+        max_length=10, choices=REGION_CHOICES, default="ZA"
+    )
+    timezone = models.CharField(
+        max_length=64, choices=TIMEZONE_CHOICES, default="Africa/Johannesburg"
     )
     ritual_reminders = models.BooleanField(default=False)
     task_reminders = models.BooleanField(default=False)

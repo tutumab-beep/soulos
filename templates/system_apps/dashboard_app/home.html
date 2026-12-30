@@ -7,7 +7,7 @@
 {% block content %}
 <style>
     .db-ppf-grid--collapsible {
-        align-items: start;
+        align-items: stretch;
     }
 
     .db-ppf-details {
@@ -52,6 +52,11 @@
         margin-top: 12px;
     }
 
+    .db-eyebrow--past,
+    .db-eyebrow--future {
+        opacity: 0.92;
+    }
+
     .db-stat-row {
         display: flex;
         flex-wrap: wrap;
@@ -69,23 +74,113 @@
         background: rgba(255, 255, 255, 0.06);
     }
 
-    @media (min-width: 768px) {
+    .db-action-link {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-right: 12px;
+    }
+
+    .db-action-link > span:last-child {
+        margin-left: auto;
+        flex-shrink: 0;
+    }
+
+    .db-action-link-desc {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .db-action-grid {
+        gap: 12px;
+    }
+
+    .db-action {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 6px;
+        min-height: 92px;
+        padding: 14px 16px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.03);
+        transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+    }
+
+    .db-action:hover {
+        border-color: rgba(167, 139, 250, 0.45);
+        background: rgba(255, 255, 255, 0.055);
+        transform: translateY(-1px);
+    }
+
+    .db-action-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .db-action-tag {
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        opacity: 0.72;
+    }
+
+    .db-action-name {
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
+    .db-action-desc {
+        font-size: 0.86rem;
+        opacity: 0.82;
+        line-height: 1.35;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .db-action-meta {
+        font-size: 0.78rem;
+        opacity: 0.78;
+    }
+
+    .db-action-arrow {
+        align-self: flex-end;
+        opacity: 0.7;
+    }
+
+    .db-action-top .db-action-arrow {
+        align-self: auto;
+        margin-left: auto;
+        flex-shrink: 0;
+    }
+
+    @media (min-width: 900px) {
+        .db-action-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
+        .db-action--featured {
+            grid-column: span 2;
+            min-height: 112px;
+            border-color: rgba(167, 139, 250, 0.28);
+            background: linear-gradient(135deg, rgba(167, 139, 250, 0.11), rgba(255, 255, 255, 0.03));
+        }
+
         .db-action-grid .db-action--wide {
-            grid-column: 1 / -1;
+            grid-column: span 2;
             display: flex;
-            align-items: center;
+            flex-direction: column;
             justify-content: space-between;
-            gap: 16px;
-        }
-
-        .db-action--wide > span:first-child {
-            flex: 1;
-            min-width: 0;
-        }
-
-        .db-action--wide .db-action-arrow {
-            margin-left: auto;
-            flex-shrink: 0;
+            align-items: stretch;
+            gap: 6px;
         }
     }
 </style>
@@ -119,7 +214,7 @@
                 <span class="reality-value">{{ reality.direction|default:"—" }}</span>
             </div>
         </div>
-        {% if reality.recent_insight %}
+        {% if reality.recent_insight and "time zone" not in reality.recent_insight|lower and "debug" not in reality.recent_insight|lower %}
         <div class="insight-card db-insight">
             <div class="insight-label">Recent Insight</div>
             <p class="insight-text">{{ reality.recent_insight|truncatechars:160 }}</p>
@@ -286,36 +381,45 @@
       <a href="{% url 'dashboard_app:life_timeline' %}" class="btn btn-primary db-timeline-cta">Open Timeline <span aria-hidden="true">→</span></a>
     </section>
 
-    {# QUICK ACTIONS — modules, not buttons #}
+    {# QUICK ACTIONS — concept cards #}
     <section class="soul-card db-actions" id="quick-actions" aria-label="Quick Actions">
         <h3 class="db-card-title">Quick Actions</h3>
         <div class="quick-actions db-action-grid">
             <a href="{% url 'soullog:journal' %}" class="db-action">
-                <span class="db-action-name">SoulLog</span>
-                <span class="db-action-desc">Preserve experiences and insights.</span><span class="db-action-arrow" aria-hidden="true">→</span>
+                <span class="db-action-top"><span class="db-action-name">SoulLog</span><span class="db-action-tag">Memory</span></span>
+                <span class="db-action-desc">Record lived moments and raw thoughts.</span>
+                <span class="db-action-arrow" aria-hidden="true">→</span>
             </a>
             <a href="{% url 'daily_alignment:dashboard' %}" class="db-action">
-                <span class="db-action-name">Daily Alignment</span>
-                <span class="db-action-desc">Stay aligned with your chosen future.</span><span class="db-action-arrow" aria-hidden="true">→</span>
+                <span class="db-action-top"><span class="db-action-name">Daily Alignment</span><span class="db-action-tag">Cadence</span></span>
+                <span class="db-action-desc">Anchor today in your chosen direction.</span>
+                <span class="db-action-arrow" aria-hidden="true">→</span>
             </a>
             <a href="{% url 'core_healing_path:dashboard' %}" class="db-action">
-                <span class="db-action-name">Core Healing</span>
-                <span class="db-action-desc">Work through what needs healing.</span><span class="db-action-arrow" aria-hidden="true">→</span>
+                <span class="db-action-top"><span class="db-action-name">Core Healing</span><span class="db-action-tag">Repair</span></span>
+                <span class="db-action-desc">Untangle recurring emotional friction.</span>
+                <span class="db-action-arrow" aria-hidden="true">→</span>
             </a>
             <a href="{% url 'soul_anticipate:dashboard' %}" class="db-action">
-                <span class="db-action-name">Soul Anticipate</span>
-                <span class="db-action-desc">Look ahead and choose your direction.</span><span class="db-action-arrow" aria-hidden="true">→</span>
-            </a>
-            <a href="{% url 'soul_reflection:dashboard' %}" class="db-action">
-                <span class="db-action-name">Soul Reflection</span>
-                <span class="db-action-desc">Examine your thoughts and explore dreams.</span><span class="db-action-arrow" aria-hidden="true">→</span>
-            </a>
-            <a href="{% url 'analysis_center:index' %}" class="db-action db-action--wide">
-                <span>
-                    <span class="db-action-name">Analysis</span>
-                    <span class="db-action-desc">Review patterns, friction, and insights.</span>
-                </span>
+                <span class="db-action-top"><span class="db-action-name">Soul Anticipate</span><span class="db-action-tag">Horizon</span></span>
+                <span class="db-action-desc">Rehearse futures before they arrive.</span>
                 <span class="db-action-arrow" aria-hidden="true">→</span>
+            </a>
+            <a href="{% url 'soul_reflection:dashboard' %}" class="db-action db-action--featured">
+                <span class="db-action-top"><span class="db-action-name">Soul Reflection</span><span class="db-action-tag">Mirror</span></span>
+                <span class="db-action-desc">Surface meaning, recurring questions, and dream motifs.</span>
+                <span class="db-action-top">
+                    <span class="db-action-meta">{{ reflection_signals.insight_count|default:0 }} insights · {{ reflection_signals.dream_count|default:0 }} dreams</span>
+                    <span class="db-action-arrow" aria-hidden="true">→</span>
+                </span>
+            </a>
+            <a href="{% url 'analysis_center:index' %}" class="db-action db-action--featured db-action--wide">
+                <span class="db-action-top"><span class="db-action-name">Analysis</span><span class="db-action-tag">Lens</span></span>
+                <span class="db-action-desc">Cross-module patterns, drift, and signals across your timeline.</span>
+                <span class="db-action-top">
+                    <span class="db-action-meta">{% if reality.friction %}Friction: {{ reality.friction|truncatechars:42 }}{% else %}Review patterns &amp; friction{% endif %}</span>
+                    <span class="db-action-arrow" aria-hidden="true">→</span>
+                </span>
             </a>
         </div>
     </section>
@@ -324,7 +428,13 @@
     <footer class="db-footer" aria-label="Next step">
       <div class="db-footer-text">
         <p class="db-card-eyebrow">What should I do next?</p>
-        <p class="db-footer-focus">{{ reality.suggested_focus|default:"Capture a thought to see what needs attention." }}</p>
+        <p class="db-footer-focus">
+          {% if reality.suggested_focus %}
+            Turn your current focus into one small check-in or open Full Reality to break it down.
+          {% else %}
+            Capture a thought to see what needs attention.
+          {% endif %}
+        </p>
       </div>
       {% if reality.suggested_focus %}
       <a href="{% url 'current_reality:index' %}" class="btn btn-primary db-footer-cta">Act on this focus <span aria-hidden="true">→</span></a>

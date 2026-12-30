@@ -1333,3 +1333,4 @@ footer a:hover { color: var(--color-primary); }
 @media (max-width: 640px) {
   .visibility-grid { grid-template-columns: 1fr; }
 }
+  

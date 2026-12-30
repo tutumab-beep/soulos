@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Day Plan - Daily Alignment - SoulOS{% endblock %}
+{% block soulos_module %}daily_alignment{% endblock %}
+
+{% block content %}
+<div class="day-plan-page">
+    <header class="page-header">
+        <h1>Day Plan</h1>
+        <p class="page-description">
+            What will I do today, tomorrow, or on any date?
+        </p>
+        <div class="form-actions" style="display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center;">
+            <a href="{% url 'daily_alignment:day_plan' %}?horizon=today&date={{ today|date:'Y-m-d' }}"
+               class="btn btn-sm {% if target_date == today %}btn-primary{% else %}btn-outline{% endif %}">
+                Today ({{ today|date:"M j" }})
+            </a>
+            <a href="{% url 'daily_alignment:day_plan' %}?horizon=tomorrow&date={{ tomorrow|date:'Y-m-d' }}"
+               class="btn btn-sm {% if target_date == tomorrow %}btn-primary{% else %}btn-outline{% endif %}">
+                Tomorrow ({{ tomorrow|date:"M j" }})
+            </a>
+            <form method="GET" action="{% url 'daily_alignment:day_plan' %}" style="display: inline-flex; gap: var(--space-2); align-items: center;">
+                <input type="hidden" name="horizon" value="custom">
+                <input type="date" name="date" value="{{ target_date|date:'Y-m-d' }}" class="form-input" style="padding: 4px 8px;">
+                <button type="submit" class="btn btn-sm btn-outline">Go</button>
+            </form>
+            <a href="{% url 'daily_alignment:dashboard' %}" class="btn btn-sm btn-outline">Dashboard</a>
+        </div>
+    </header>
+
+    {% if messages %}
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+    {% endif %}
+
+    {% if plan %}
+    <div class="card">
+        <h2>Day Plan — {{ plan.date|date:"D, M j, Y" }}</h2>
+        <p class="text-muted">
+            Date: {{ plan.date }}
+            {% if horizon %} · Horizon: {{ horizon|title }}{% endif %}
+        </p>
+
+        <div class="form-group mt-4">
+            <h3>Intention</h3>
+            <p>{{ plan.intention|default:"—" }}</p>
+        </div>
+
+        <div class="form-group">
+            <h3>Energy</h3>
+            <p>{{ plan.get_energy_level_display }}</p>
+        </div>
+
+        <div class="form-group">
+            <h3>Mantra</h3>
+            <p>{{ plan.mantra|default:"—" }}</p>
+        </div>
+
+        <p class="text-muted text-sm mt-4">
+            Updated {{ plan.updated_at|date:"M j, Y, H:i" }}
+        </p>
+    </div>
+
+    <div class="card mt-6">
+        <h2>Update Day Plan</h2>
+        <form method="POST" class="plan-form" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="target_date" value="{{ target_date|date:'Y-m-d' }}">
+            <input type="hidden" name="horizon" value="{{ horizon }}">
+
+            <div class="form-group">
+                <label for="intention"><strong>Intention</strong></label>
+                <p class="form-help" style="font-size: var(--text-sm);">"What matters most for this plan?"</p>
+                <textarea id="intention" name="intention" rows="3" maxlength="200"
+                          placeholder="Write a single sentence about what matters most...">{{ plan.intention }}</textarea>
+                <small class="form-help">Single sentence. Max 200 characters.</small>
+            </div>
+
+            <div class="form-group">
+                <label for="energy_level"><strong>Energy Level</strong></label>
+                <select id="energy_level" name="energy_level" class="form-input">
+                    <option value="LOW" {% if plan.energy_level == "LOW" %}selected{% endif %}>Low</option>
+                    <option value="MEDIUM" {% if plan.energy_level == "MEDIUM" %}selected{% endif %}>Medium</option>
+                    <option value="HIGH" {% if plan.energy_level == "HIGH" %}selected{% endif %}>High</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="mantra"><strong>Mantra</strong></label>
+                <textarea id="mantra" name="mantra" rows="2" maxlength="255"
+                          placeholder="A short phrase to guide you...">{{ plan.mantra }}</textarea>
+            </div>
+
+            <div class="form-actions" style="margin-top: var(--space-6);">
+                <button type="submit" class="btn btn-primary">Save Day Plan</button>
+                <a href="{% url 'daily_alignment:dashboard' %}" class="btn btn-outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+    {% else %}
+    <div class="card">
+        <h2>Create Day Plan — {{ target_date|date:"D, M j, Y" }}</h2>
+        <form method="POST" class="plan-form" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="target_date" value="{{ target_date|date:'Y-m-d' }}">
+            <input type="hidden" name="horizon" value="{{ horizon }}">
+
+            <div class="form-group">
+                <label for="intention"><strong>Intention</strong></label>
+                <p class="form-help" style="font-size: var(--text-sm);">"What matters most for this plan?"</p>
+                <textarea id="intention" name="intention" rows="3" maxlength="200" required
+                          placeholder="Write a single sentence about what matters most...">{{ request.POST.intention }}</textarea>
+                <small class="form-help">Single sentence. Max 200 characters.</small>
+            </div>
+
+            <div class="form-group">
+                <label for="energy_level"><strong>Energy Level</strong></label>
+                <select id="energy_level" name="energy_level" class="form-input">
+                    <option value="LOW">Low</option>
+                    <option value="MEDIUM" selected>Medium</option>
+                    <option value="HIGH">High</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="mantra"><strong>Mantra</strong></label>
+                <textarea id="mantra" name="mantra" rows="2" maxlength="255"
+                          placeholder="A short phrase to guide you...">{{ request.POST.mantra|default:'' }}</textarea>
+            </div>
+
+            <div class="form-actions" style="margin-top: var(--space-6);">
+                <button type="submit" class="btn btn-primary">Save Day Plan</button>
+                <a href="{% url 'daily_alignment:dashboard' %}" class="btn btn-outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+    {% endif %}
+
+    {% if recent_plans %}
+    <div class="card mt-6">
+        <h3>Recent Day Plans</h3>
+        <ul class="list">
+            {% for p in recent_plans %}
+            <li class="list-item">
+                <a href="{% url 'daily_alignment:day_plan' %}?date={{ p.date|date:'Y-m-d' }}">
+                    <strong>{{ p.date|date:"D, M j, Y" }}</strong> — {{ p.intention|default:"(no intention)" }}
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -29,5 +29,9 @@ urlpatterns = [
     path("save-desired-future/", views.save_desired_future, name="save_desired_future"),
     path("random-inspiration/", views.random_inspiration, name="random_inspiration"),
     path("unactioned/", views.unactioned, name="unactioned"),
-    path("restore-thought/<int:task_id>/", views.restore_thought, name="restore_thought"),
+    path(
+        "restore-thought/<int:task_id>/", views.restore_thought, name="restore_thought"
+    ),
+    path("day-plan/", views.day_plan, name="day_plan"),
+    path("save-reflection/", views.save_reflection, name="save_reflection"),
 ]

@@ -59,10 +59,11 @@ INSTALLED_APPS = [
     "daily_alignment",
     "system_apps.settings_app",
     "soul_anticipate",
-    "soul_reflection",
     "current_reality",
     "awareness_recall",
     "analysis_center",
+    "soul_reflection",
+    
 ]
 
 MIDDLEWARE = [
@@ -131,7 +132,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = "en-us"
 
-TIME_ZONE = "UTC"
+TIME_ZONE = "Africa/Johannesburg"
 
 USE_I18N = True
 

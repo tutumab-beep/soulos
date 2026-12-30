@@ -19,7 +19,7 @@ from .forms import (
     ReflectionEditForm,
     ReflectionStartForm,
 )
-from .integrations import prepare_integration_context
+from .integrations import get_reflection_signals, prepare_integration_context
 from .models import (
     Dream,
     Interpretation,
@@ -34,6 +34,27 @@ def _history(reflection, action, detail=""):
     ReflectionHistory.objects.create(
         reflection=reflection, action=action, detail=detail
     )
+
+
+def _build_context_hints(request):
+    """Non-destructive prompt hints passed via query params (no DB writes)."""
+    source_app = (request.GET.get("from") or request.GET.get("context") or "").strip()
+    ref_title = (request.GET.get("title") or "").strip()
+    allowed_sources = {
+        "daily_alignment": "Daily Alignment",
+        "soul_anticipate": "Soul Anticipate",
+        "core_healing_path": "Core Healing Path",
+        "soullog": "SoulLog",
+        "current_reality": "Current Reality",
+    }
+    label = allowed_sources.get(source_app)
+    if not label and not ref_title:
+        return None
+    return {
+        "source_key": source_app,
+        "source_label": label or "SoulOS",
+        "reference_title": ref_title[:160],
+    }
 
 
 @login_required
@@ -52,32 +73,37 @@ def dashboard(request):
             "drafts": drafts,
             "dreams": dreams,
             "insights": insights,
+            "reflection_signals": get_reflection_signals(request.user, scope="30d"),
         },
     )
 
 
 @login_required
 def reflection_start(request):
+    context_hint = _build_context_hints(request)
     if request.method == "POST":
         form = ReflectionStartForm(request.POST)
         if form.is_valid():
             with transaction.atomic():
-                is_guided = form.cleaned_data["is_guided"]
-                prompt = form.cleaned_data["prompt"].strip()
                 reflection = Reflection.objects.create(
                     user=request.user,
                     category=form.cleaned_data["category"] or "uncategorized",
-                    is_guided=is_guided,
-                    prompt=prompt,
-                    status="in_progress" if (prompt or is_guided) else "draft",
-                    current_step=1 if is_guided else 0,
+                    is_guided=form.cleaned_data["is_guided"],
+                    prompt=form.cleaned_data["prompt"],
+                    status="in_progress"
+                    if form.cleaned_data["prompt"] or form.cleaned_data["is_guided"]
+                    else "draft",
+                    current_step=1 if form.cleaned_data["is_guided"] else 0,
                 )
-                _history(reflection, "created", f"category={reflection.category}")
-                if is_guided:
+                detail = f"category={reflection.category}"
+                if context_hint and context_hint["source_key"]:
+                    detail = f"{detail} from={context_hint['source_key']}"
+                _history(reflection, "created", detail)
+                if reflection.is_guided:
                     return redirect(
                         "soul_reflection:reflection_step", pk=reflection.pk, step=1
                     )
-                if prompt:
+                if reflection.prompt:
                     return redirect(
                         "soul_reflection:reflection_detail", pk=reflection.pk
                     )
@@ -87,10 +113,14 @@ def reflection_start(request):
                 return redirect("soul_reflection:dashboard")
     else:
         initial = {}
-        if request.GET.get("mode") == "guided":
-            initial["is_guided"] = True
+        if context_hint and context_hint["reference_title"]:
+            initial["prompt"] = f"Reflecting on: {context_hint['reference_title']}"
         form = ReflectionStartForm(initial=initial)
-    return render(request, "soul_reflection/reflection_start.html", {"form": form})
+    return render(
+        request,
+        "soul_reflection/reflection_start.html",
+        {"form": form, "context_hint": context_hint},
+    )
 
 
 @login_required
@@ -275,6 +305,7 @@ def dream_list(request):
 
 @login_required
 def dream_create(request):
+    context_hint = _build_context_hints(request)
     if request.method == "POST":
         form = DreamForm(request.POST)
         if form.is_valid():
@@ -289,9 +320,14 @@ def dream_create(request):
             messages.success(request, "Dream saved.")
             return redirect("soul_reflection:dream_detail", pk=dream.pk)
     else:
-        form = DreamForm()
+        initial = {}
+        if context_hint and context_hint["reference_title"]:
+            initial["waking_experience"] = context_hint["reference_title"]
+        form = DreamForm(initial=initial)
     return render(
-        request, "soul_reflection/dream_form.html", {"form": form, "dream": None}
+        request,
+        "soul_reflection/dream_form.html",
+        {"form": form, "dream": None, "context_hint": context_hint},
     )
 
 
@@ -450,5 +486,8 @@ def integrations_preview(request):
     return render(
         request,
         "soul_reflection/integrations_stub.html",
-        {"integration_context": context},
+        {
+            "integration_context": context,
+            "reflection_signals": get_reflection_signals(request.user, scope="30d"),
+        },
     )

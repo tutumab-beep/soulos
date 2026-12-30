@@ -2,9 +2,12 @@ import random
 
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
+from django.contrib import messages
 from django.http import JsonResponse
+from django.urls import reverse
 from django.utils import timezone
 from django.db.models import Count
+from datetime import date as dt_date, timedelta
 from .models import (
     DesiredFuture,
     DailyPlan,
@@ -174,9 +177,15 @@ def dashboard(request):
 
     try:
         from system_apps.dashboard_app.life import alignment_gap, get_desired_future
-        context["desired_future"] = DesiredFuture.objects.filter(
-            user=request.user, is_active=True).order_by("-updated_at").first() \
-            or DesiredFuture.objects.filter(user=request.user).order_by("-updated_at").first()
+
+        context["desired_future"] = (
+            DesiredFuture.objects.filter(user=request.user, is_active=True)
+            .order_by("-updated_at")
+            .first()
+            or DesiredFuture.objects.filter(user=request.user)
+            .order_by("-updated_at")
+            .first()
+        )
         context["alignment_info"] = alignment_gap(request.user)
         context["life_future"] = get_desired_future(request.user)
     except Exception:
@@ -474,7 +483,9 @@ def quick_capture(request):
 def save_desired_future(request):
     if request.method != "POST":
         return redirect("daily_alignment:dashboard")
-    DesiredFuture.objects.filter(user=request.user, is_active=True).update(is_active=False)
+    DesiredFuture.objects.filter(user=request.user, is_active=True).update(
+        is_active=False
+    )
     DesiredFuture.objects.create(
         user=request.user,
         is_active=True,
@@ -483,3 +494,132 @@ def save_desired_future(request):
         future_statement=(request.POST.get("future_statement") or "").strip(),
     )
     return redirect("daily_alignment:dashboard")
+
+
+def _resolve_plan_date(request):
+    """Resolve target_date (defaulting to local today) and horizon label."""
+    today = timezone.localdate()
+    tomorrow = today + timedelta(days=1)
+
+    raw_date = (
+        request.POST.get("target_date")
+        if request.method == "POST"
+        else request.GET.get("date")
+    ) or ""
+    raw_horizon = (
+        request.POST.get("horizon")
+        if request.method == "POST"
+        else request.GET.get("horizon")
+    ) or ""
+
+    parsed_date = None
+    if raw_date:
+        try:
+            parsed_date = dt_date.fromisoformat(raw_date.strip())
+        except ValueError:
+            parsed_date = None
+
+    if parsed_date is None:
+        if raw_horizon == "tomorrow":
+            parsed_date = tomorrow
+        else:
+            parsed_date = today
+
+    if raw_horizon in {"now", "today", "tomorrow", "custom"}:
+        horizon = raw_horizon
+    elif parsed_date == today:
+        horizon = "today"
+    elif parsed_date == tomorrow:
+        horizon = "tomorrow"
+    else:
+        horizon = "custom"
+
+    return parsed_date, horizon, today, tomorrow
+
+
+@login_required
+def day_plan(request):
+    """Day Plan - create, view, or update a plan for today, tomorrow, or any date."""
+    target_date, horizon, today, tomorrow = _resolve_plan_date(request)
+    plan = DailyPlan.objects.filter(user=request.user, date=target_date).first()
+
+    if request.method == "POST":
+        intention = request.POST.get("intention", "").strip()
+        energy_level = request.POST.get("energy_level", "MEDIUM")
+        if energy_level not in {"LOW", "MEDIUM", "HIGH"}:
+            energy_level = "MEDIUM"
+        mantra = (request.POST.get("mantra") or "").strip()
+
+        errors = []
+        if not intention:
+            errors.append("Intention is required.")
+        elif len(intention) > 200:
+            errors.append("Intention must be 200 characters or less.")
+
+        if errors:
+            for error in errors:
+                messages.error(request, error)
+        else:
+            if plan:
+                plan.intention = intention
+                plan.energy_level = energy_level
+                plan.mantra = mantra
+                plan.save()
+                messages.success(request, f"Day Plan for {target_date} updated.")
+            else:
+                plan, _ = DailyPlan.objects.get_or_create(
+                    user=request.user, date=target_date
+                )
+                plan.intention = intention
+                plan.energy_level = energy_level
+                plan.mantra = mantra
+                plan.save()
+                messages.success(request, f"Day Plan for {target_date} created.")
+
+            return redirect(
+                f"{reverse('daily_alignment:day_plan')}?date={target_date.isoformat()}"
+            )
+
+    recent_plans = DailyPlan.objects.filter(user=request.user).order_by("-date", "-id")[
+        :10
+    ]
+
+    context = {
+        "plan": plan,
+        "target_date": target_date,
+        "horizon": horizon,
+        "today": today,
+        "tomorrow": tomorrow,
+        "recent_plans": recent_plans,
+    }
+    return render(request, "daily_alignment/day_plan.html", context)
+
+
+plan_tomorrow = day_plan
+
+
+@login_required
+def save_reflection(request):
+    """Save the user's reflection for a given date without mutating DailyPlan."""
+    if request.method == "POST":
+        raw_date = request.POST.get("target_date") or timezone.localdate().isoformat()
+        try:
+            target_date = dt_date.fromisoformat(raw_date)
+        except ValueError:
+            target_date = timezone.localdate()
+
+        reflection_obj, _ = DailyReflection.objects.get_or_create(
+            user=request.user, date=target_date
+        )
+        form = DailyReflectionForm(request.POST, instance=reflection_obj)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Your reflection has been saved.")
+        else:
+            messages.error(request, "Please check your reflection and try again.")
+
+        return redirect(
+            f"{reverse('daily_alignment:day_plan')}?date={target_date.isoformat()}"
+        )
+
+    return redirect("daily_alignment:day_plan")

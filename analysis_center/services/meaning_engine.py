@@ -11,7 +11,7 @@ Four cards:
     SURPRISING OBSERVATIONS — connections the user may have missed
 """
 
-from datetime import timedelta
+from datetime import date as dt_date, datetime, timedelta
 from collections import Counter, defaultdict
 
 from django.utils import timezone
@@ -128,8 +128,8 @@ def _cutoff(scope):
     if scope == "all":
         return None
     if scope == "today":
-        return timezone.now().date()
-    days = {"7d": 7, "30d": 30, "90d": 90}.get(scope, 30)
+        return timezone.localdate()
+    days = {"7d": 7, "14d": 14, "30d": 30, "60d": 60, "90d": 90}.get(scope, 30)
     return timezone.now() - timedelta(days=days)
 
 
@@ -140,12 +140,15 @@ def _collect(user, scope, modules=None):
     items = []
     want = set(modules) if modules else None
 
-    def _in(qs, date_field="created_at"):
+    def _in(qs, field_name="created_at", is_date_field=False):
         if cutoff is None:
             return qs
-        if isinstance(cutoff, timezone.datetime):
-            return qs.filter(**{f"{date_field}__gte": cutoff})
-        return qs.filter(**{f"{date_field}__date__gte": cutoff})
+        if is_date_field:
+            cutoff_date = cutoff.date() if isinstance(cutoff, datetime) else cutoff
+            return qs.filter(**{f"{field_name}__gte": cutoff_date})
+        if isinstance(cutoff, dt_date) and not isinstance(cutoff, datetime):
+            return qs.filter(**{f"{field_name}__date__gte": cutoff})
+        return qs.filter(**{f"{field_name}__gte": cutoff})
 
     if want is None or "soullog" in want:
         try:
@@ -171,11 +174,11 @@ def _collect(user, scope, modules=None):
         try:
             from daily_alignment.models import DailyReflection
 
-            for r in _in(DailyReflection.objects.filter(user=user)):
+            for r in _in(DailyReflection.objects.filter(user=user), field_name="date", is_date_field=True):
                 for f in ("wins", "lessons", "gratitude"):
                     v = getattr(r, f, "")
                     if v:
-                        items.append((v, r.created_at))
+                        items.append((v, r.date))
         except Exception:
             pass
 
@@ -241,7 +244,7 @@ def _tension_counts(items):
 
 def build_meaning(user, scope="30d", modules=None):
     """Build the four meaning cards with evidence.
-    `scope` is a scope key (today/7d/30d/90d/all).
+    `scope` is a scope key (today/7d/14d/30d/60d/90d/all).
     `modules` is a list of module keys to include; None = all."""
     items = _collect(user, scope, modules)
     half = len(items) // 2 if items else 0

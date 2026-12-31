@@ -2,59 +2,94 @@
 {% load static %}
 
 {% block title %}Evening Reflection - SoulOS{% endblock %}
+{% block soulos_module %}daily_alignment{% endblock %}
 
 {% block content %}
+<style>
+  .er-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+    gap: var(--space-4);
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .er-grid { grid-template-columns: 1fr; }
+  }
+  .er-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+    margin-bottom: var(--space-4);
+  }
+  .er-history-item {
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--border-color, rgba(255,255,255,0.08));
+  }
+  .er-history-item:last-child { border-bottom: 0; }
+</style>
+
 <div class="reflection-page">
-    <h1>Evening Reflection</h1>
-    <p class="text-muted">Take a moment to reflect on your day</p>
-
-    <div class="card">
-        <h2>Today's Reflection</h2>
-        <form method="POST" action="{% url 'daily_alignment:reflection' %}">
-            {% csrf_token %}
-            <div class="form-group">
-                <label for="id_wins">Wins</label>
-                <textarea name="wins" id="id_wins" rows="4" class="form-control" placeholder="What went well today?">{{ reflection.wins }}</textarea>
-            </div>
-            <div class="form-group">
-                <label for="id_lessons">Lessons</label>
-                <textarea name="lessons" id="id_lessons" rows="4" class="form-control" placeholder="What did you learn today?">{{ reflection.lessons }}</textarea>
-            </div>
-            <div class="form-group">
-                <label for="id_gratitude">Gratitude</label>
-                <textarea name="gratitude" id="id_gratitude" rows="4" class="form-control" placeholder="What are you grateful for?">{{ reflection.gratitude }}</textarea>
-            </div>
-            <button type="submit" class="btn btn-primary">Save Reflection</button>
-        </form>
+  <header class="er-header">
+    <div>
+      <h1 class="page-title" style="margin:0;">Evening Reflection</h1>
+      <p class="page-subtitle" style="margin:2px 0 0;">Close out the day with brief, honest notes</p>
     </div>
+    <div style="display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;">
+      <a href="{% url 'daily_alignment:day_plan' %}" class="btn btn-sm btn-outline">Day Plan</a>
+      <a href="{% url 'daily_alignment:rituals' %}" class="btn btn-sm btn-outline">Rituals</a>
+      <a href="{% url 'daily_alignment:dashboard' %}" class="btn btn-sm btn-outline">Dashboard</a>
+    </div>
+  </header>
 
-    {% if previous_reflections %}
-        <div class="card">
-            <h2>Previous Reflections</h2>
-            {% for ref in previous_reflections %}
-                <div class="reflection-item">
-                    <h3>{{ ref.date }}</h3>
-                    {% if ref.wins %}
-                        <div class="reflection-section">
-                            <strong>Wins:</strong>
-                            <p>{{ ref.wins }}</p>
-                        </div>
-                    {% endif %}
-                    {% if ref.lessons %}
-                        <div class="reflection-section">
-                            <strong>Lessons:</strong>
-                            <p>{{ ref.lessons }}</p>
-                        </div>
-                    {% endif %}
-                    {% if ref.gratitude %}
-                        <div class="reflection-section">
-                            <strong>Gratitude:</strong>
-                            <p>{{ ref.gratitude }}</p>
-                        </div>
-                    {% endif %}
-                </div>
-            {% endfor %}
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="er-grid">
+    <section class="card">
+      <h2 style="margin:0 0 var(--space-3);">Today's Reflection</h2>
+      <form method="POST" action="{% url 'daily_alignment:reflection' %}">
+        {% csrf_token %}
+        <div class="form-group">
+          <label for="id_wins">Wins</label>
+          <textarea name="wins" id="id_wins" rows="3" class="form-control"
+                    placeholder="What moved forward today?">{{ reflection.wins }}</textarea>
         </div>
-    {% endif %}
+        <div class="form-group">
+          <label for="id_lessons">Lessons</label>
+          <textarea name="lessons" id="id_lessons" rows="3" class="form-control"
+                    placeholder="What did you notice about your energy or focus?">{{ reflection.lessons }}</textarea>
+        </div>
+        <div class="form-group">
+          <label for="id_gratitude">Gratitude</label>
+          <textarea name="gratitude" id="id_gratitude" rows="3" class="form-control"
+                    placeholder="One thing you appreciate right now">{{ reflection.gratitude }}</textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">Save Reflection</button>
+      </form>
+    </section>
+
+    <aside class="card">
+      <h3 style="margin:0 0 var(--space-2);">Previous Reflections</h3>
+      {% if previous_reflections %}
+        {% for ref in previous_reflections %}
+          <details class="er-history-item">
+            <summary style="cursor:pointer;font-weight:600;">{{ ref.date }}</summary>
+            <div style="margin-top:var(--space-2);" class="text-sm">
+              {% if ref.wins %}<p style="margin:0 0 var(--space-1);"><strong>Wins:</strong> {{ ref.wins }}</p>{% endif %}
+              {% if ref.lessons %}<p style="margin:0 0 var(--space-1);"><strong>Lessons:</strong> {{ ref.lessons }}</p>{% endif %}
+              {% if ref.gratitude %}<p style="margin:0;"><strong>Gratitude:</strong> {{ ref.gratitude }}</p>{% endif %}
+            </div>
+          </details>
+        {% endfor %}
+      {% else %}
+        <p class="text-xs text-muted">No past reflections yet.</p>
+      {% endif %}
+    </aside>
+  </div>
 </div>
 {% endblock %}

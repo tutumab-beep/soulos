@@ -3,27 +3,24 @@ import random
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.http import JsonResponse
 from django.urls import reverse
 from django.utils import timezone
-from django.db.models import Count
 from datetime import date as dt_date, timedelta
 from .models import (
     DesiredFuture,
     DailyPlan,
+    DayPlanItem,
     Priority,
     DailyTask,
     Ritual,
     RitualCompletion,
     DailyReflection,
-    THOUGHT_TYPE_CHOICES,
 )
 from .forms import (
     DailyPlanForm,
     PriorityForm,
     DailyTaskForm,
     RitualForm,
-    RitualCompletionForm,
     DailyReflectionForm,
 )
 
@@ -34,7 +31,7 @@ def thought_capture_queryset(user, include_archived=False):
     Matches exactly what the Thought Capture UI displays: the current day's
     DailyPlan tasks for the user. Archived tasks are excluded unless requested.
     """
-    today = timezone.now().date()
+    today = timezone.localdate()
     qs = DailyTask.objects.filter(daily_plan__user=user, daily_plan__date=today)
     if not include_archived:
         qs = qs.filter(archived=False)
@@ -60,7 +57,7 @@ def _ritual_streak(rituals_qs, today, days=30):
 
 @login_required
 def dashboard(request):
-    today = timezone.now().date()
+    today = timezone.localdate()
     plan, created = DailyPlan.objects.get_or_create(
         user=request.user, date=today, defaults={"energy_level": "MEDIUM"}
     )
@@ -103,15 +100,6 @@ def dashboard(request):
     day_streak = _ritual_streak(day_rituals, today)
     evening_streak = _ritual_streak(evening_rituals, today)
 
-    reminders = []
-    try:
-        from Core_healing_path.models import DailyReminder
-
-        reminders = DailyReminder.objects.filter(user=request.user, date=today).values(
-            "reminder_text", "is_completed"
-        )[:5]
-    except Exception:
-        pass
     energy_messages = {
         "LOW": "Focus on completing one meaningful task today.",
         "MEDIUM": "Maintain steady momentum.",
@@ -154,7 +142,6 @@ def dashboard(request):
         "morning_streak": morning_streak,
         "day_streak": day_streak,
         "evening_streak": evening_streak,
-        "reminders": reminders,
         "energy_messages": energy_messages,
         "reality_summary": reality_summary,
         "form": form,
@@ -196,7 +183,7 @@ def dashboard(request):
 
 @login_required
 def add_priority(request):
-    today = timezone.now().date()
+    today = timezone.localdate()
     plan, created = DailyPlan.objects.get_or_create(user=request.user, date=today)
     if plan.priorities.count() >= 3:
         return redirect("daily_alignment:dashboard")
@@ -242,7 +229,7 @@ def edit_priority(request, priority_id):
 
 @login_required
 def add_task(request):
-    today = timezone.now().date()
+    today = timezone.localdate()
     plan, created = DailyPlan.objects.get_or_create(user=request.user, date=today)
     if request.method == "POST":
         form = DailyTaskForm(request.POST)
@@ -293,7 +280,7 @@ def edit_task(request, task_id):
 
 @login_required
 def save_mantra(request):
-    today = timezone.now().date()
+    today = timezone.localdate()
     plan, created = DailyPlan.objects.get_or_create(user=request.user, date=today)
     if request.method == "POST":
         plan.mantra = request.POST.get("mantra", plan.mantra)
@@ -315,7 +302,7 @@ def random_inspiration(request):
         "Notice before reacting.",
         "Move forward one step at a time.",
     ]
-    today = timezone.now().date()
+    today = timezone.localdate()
     plan, created = DailyPlan.objects.get_or_create(user=request.user, date=today)
     plan.mantra = random.choice(inspirations)
     plan.save()
@@ -327,7 +314,7 @@ def rituals(request):
     morning_rituals = Ritual.objects.filter(user=request.user, category="MORNING")
     day_rituals = Ritual.objects.filter(user=request.user, category="DAY")
     evening_rituals = Ritual.objects.filter(user=request.user, category="EVENING")
-    today = timezone.now().date()
+    today = timezone.localdate()
 
     morning_streak = _ritual_streak(morning_rituals, today)
     day_streak = _ritual_streak(day_rituals, today)
@@ -371,7 +358,7 @@ def rituals(request):
 
 @login_required
 def reflection(request):
-    today = timezone.now().date()
+    today = timezone.localdate()
     reflection_obj, created = DailyReflection.objects.get_or_create(
         user=request.user, date=today
     )
@@ -445,7 +432,7 @@ def restore_thought(request, task_id):
         "core_healing_path": "Core Healing Path",
         "awareness_recall": "Awareness Recall",
     }
-    today = timezone.now().date()
+    today = timezone.localdate()
     plan, _ = DailyPlan.objects.get_or_create(
         user=request.user, date=today, defaults={"energy_level": "MEDIUM"}
     )
@@ -465,9 +452,8 @@ def restore_thought(request, task_id):
 def quick_capture(request):
     if request.method == "POST":
         title = (request.POST.get("title") or "").strip()
-        mode = (request.POST.get("mode") or "capture").strip()
         if title:
-            today = timezone.now().date()
+            today = timezone.localdate()
             plan, _ = DailyPlan.objects.get_or_create(
                 user=request.user, date=today, defaults={"energy_level": "MEDIUM"}
             )
@@ -537,55 +523,113 @@ def _resolve_plan_date(request):
     return parsed_date, horizon, today, tomorrow
 
 
+def _day_plan_redirect(target_date, horizon=""):
+    url = f"{reverse('daily_alignment:day_plan')}?date={target_date.isoformat()}"
+    if horizon:
+        url += f"&horizon={horizon}"
+    return redirect(url)
+
+
+def _clean_section(raw):
+    value = " ".join((raw or "").split()).strip()[:64]
+    return value or "General"
+
+
 @login_required
 def day_plan(request):
-    """Day Plan - create, view, or update a plan for today, tomorrow, or any date."""
+    """Day Plan - universal Big-3-style task list with custom sections (no mantra)."""
     target_date, horizon, today, tomorrow = _resolve_plan_date(request)
-    plan = DailyPlan.objects.filter(user=request.user, date=target_date).first()
+    plan, _ = DailyPlan.objects.get_or_create(
+        user=request.user,
+        date=target_date,
+        defaults={"energy_level": "MEDIUM"},
+    )
 
     if request.method == "POST":
-        intention = request.POST.get("intention", "").strip()
+        intention = (request.POST.get("intention") or "").strip()
         energy_level = request.POST.get("energy_level", "MEDIUM")
         if energy_level not in {"LOW", "MEDIUM", "HIGH"}:
             energy_level = "MEDIUM"
-        mantra = (request.POST.get("mantra") or "").strip()
 
-        errors = []
-        if not intention:
-            errors.append("Intention is required.")
-        elif len(intention) > 200:
-            errors.append("Intention must be 200 characters or less.")
-
-        if errors:
-            for error in errors:
-                messages.error(request, error)
+        if len(intention) > 200:
+            messages.error(request, "Intention must be 200 characters or less.")
         else:
-            if plan:
-                plan.intention = intention
-                plan.energy_level = energy_level
-                plan.mantra = mantra
-                plan.save()
-                messages.success(request, f"Day Plan for {target_date} updated.")
-            else:
-                plan, _ = DailyPlan.objects.get_or_create(
-                    user=request.user, date=target_date
-                )
-                plan.intention = intention
-                plan.energy_level = energy_level
-                plan.mantra = mantra
-                plan.save()
-                messages.success(request, f"Day Plan for {target_date} created.")
+            plan.intention = intention
+            plan.energy_level = energy_level
+            plan.save()
+            messages.success(request, f"Framing saved for {target_date}.")
+            return _day_plan_redirect(target_date, horizon)
 
-            return redirect(
-                f"{reverse('daily_alignment:day_plan')}?date={target_date.isoformat()}"
-            )
+    section_filter = " ".join((request.GET.get("section") or "").split()).strip()
+    all_items = list(plan.items.all())
 
-    recent_plans = DailyPlan.objects.filter(user=request.user).order_by("-date", "-id")[
-        :10
+    recent_sections = list(
+        DayPlanItem.objects.filter(daily_plan__user=request.user)
+        .exclude(section="")
+        .values_list("section", flat=True)
+        .distinct()
+    )
+    suggested_sections = []
+    for name in ["General", "Focus", "Errands", "Study", "Home"] + recent_sections:
+        cleaned = _clean_section(name)
+        if cleaned not in suggested_sections:
+            suggested_sections.append(cleaned)
+
+    filtered_items = (
+        [
+            i
+            for i in all_items
+            if _clean_section(i.section).lower() == section_filter.lower()
+        ]
+        if section_filter
+        else all_items
+    )
+
+    grouped_map = {}
+    for item in filtered_items:
+        sec = _clean_section(item.section)
+        grouped_map.setdefault(sec, []).append(item)
+
+    sections_grouped = [
+        {"name": name, "items": sec_items} for name, sec_items in grouped_map.items()
     ]
+
+    prev_plan = (
+        DailyPlan.objects.filter(user=request.user, date__lt=target_date)
+        .prefetch_related("items")
+        .order_by("-date")
+        .first()
+    )
+    rollover_items = (
+        list(prev_plan.items.filter(completed=False)) if prev_plan else []
+    )
+
+    today_plan = DailyPlan.objects.filter(user=request.user, date=today).first()
+    big_3 = list(today_plan.priorities.all()) if today_plan else []
+
+    recent_plans = list(
+        DailyPlan.objects.filter(user=request.user)
+        .prefetch_related("items")
+        .order_by("-date", "-id")[:10]
+    )
+    for p in recent_plans:
+        p_items = list(p.items.all())
+        p.item_count = len(p_items)
+        p.done_count = sum(1 for item in p_items if item.completed)
+
+    done_count = sum(1 for item in all_items if item.completed)
 
     context = {
         "plan": plan,
+        "items": filtered_items,
+        "sections_grouped": sections_grouped,
+        "section_filter": section_filter,
+        "suggested_sections": suggested_sections,
+        "total_items": len(all_items),
+        "done_count": done_count,
+        "rollover_items": rollover_items,
+        "rollover_from_date": prev_plan.date if (prev_plan and rollover_items) else None,
+        "big_3": big_3,
         "target_date": target_date,
         "horizon": horizon,
         "today": today,
@@ -596,6 +640,128 @@ def day_plan(request):
 
 
 plan_tomorrow = day_plan
+
+
+@login_required
+def add_day_plan_item(request):
+    if request.method != "POST":
+        return redirect("daily_alignment:day_plan")
+    target_date, horizon, _, _ = _resolve_plan_date(request)
+    plan, _ = DailyPlan.objects.get_or_create(
+        user=request.user, date=target_date, defaults={"energy_level": "MEDIUM"}
+    )
+    title = (request.POST.get("title") or "").strip()
+    section = _clean_section(request.POST.get("section"))
+    time_hint = (request.POST.get("time_hint") or "").strip()[:32]
+    if title:
+        DayPlanItem.objects.create(
+            daily_plan=plan,
+            section=section,
+            title=title[:200],
+            time_hint=time_hint,
+            sort_order=plan.items.count(),
+        )
+    return _day_plan_redirect(target_date, horizon)
+
+
+@login_required
+def toggle_day_plan_item(request, item_id):
+    item = get_object_or_404(DayPlanItem, id=item_id, daily_plan__user=request.user)
+    item.completed = not item.completed
+    item.save()
+    return _day_plan_redirect(item.daily_plan.date)
+
+
+@login_required
+def delete_day_plan_item(request, item_id):
+    item = get_object_or_404(DayPlanItem, id=item_id, daily_plan__user=request.user)
+    plan_date = item.daily_plan.date
+    if request.method == "POST":
+        item.delete()
+    return _day_plan_redirect(plan_date)
+
+
+@login_required
+def import_big_3_to_day_plan(request):
+    if request.method != "POST":
+        return redirect("daily_alignment:day_plan")
+    target_date, horizon, today, _ = _resolve_plan_date(request)
+    plan, _ = DailyPlan.objects.get_or_create(
+        user=request.user, date=target_date, defaults={"energy_level": "MEDIUM"}
+    )
+    section = _clean_section(request.POST.get("section") or "Focus")
+    today_plan = DailyPlan.objects.filter(user=request.user, date=today).first()
+    existing_titles = {
+        t.strip().lower() for t in plan.items.values_list("title", flat=True)
+    }
+    added = 0
+    if today_plan:
+        for p in today_plan.priorities.all():
+            if p.title.strip().lower() not in existing_titles:
+                DayPlanItem.objects.create(
+                    daily_plan=plan,
+                    section=section,
+                    title=p.title[:200],
+                    completed=p.completed,
+                    sort_order=plan.items.count(),
+                )
+                existing_titles.add(p.title.strip().lower())
+                added += 1
+    if added:
+        messages.success(
+            request,
+            f"Pulled {added} Big 3 item{'s' if added != 1 else ''} into {section}.",
+        )
+    return _day_plan_redirect(target_date, horizon)
+
+
+@login_required
+def rollover_day_plan_items(request):
+    """Copy unfinished items from the previous day into target_date without deleting history."""
+    if request.method != "POST":
+        return redirect("daily_alignment:day_plan")
+    target_date, horizon, _, _ = _resolve_plan_date(request)
+    plan, _ = DailyPlan.objects.get_or_create(
+        user=request.user, date=target_date, defaults={"energy_level": "MEDIUM"}
+    )
+    prev_plan = (
+        DailyPlan.objects.filter(user=request.user, date__lt=target_date)
+        .prefetch_related("items")
+        .order_by("-date")
+        .first()
+    )
+    existing_keys = {
+        (
+            _clean_section(i.section).lower(),
+            i.title.strip().lower(),
+            i.time_hint.strip().lower(),
+        )
+        for i in plan.items.all()
+    }
+    copied = 0
+    if prev_plan:
+        for item in prev_plan.items.filter(completed=False):
+            sec = _clean_section(item.section)
+            key = (sec.lower(), item.title.strip().lower(), item.time_hint.strip().lower())
+            if key not in existing_keys:
+                DayPlanItem.objects.create(
+                    daily_plan=plan,
+                    section=sec,
+                    title=item.title,
+                    time_hint=item.time_hint,
+                    completed=False,
+                    sort_order=plan.items.count(),
+                )
+                existing_keys.add(key)
+                copied += 1
+    if copied:
+        messages.success(
+            request,
+            f"Copied {copied} unfinished item{'s' if copied != 1 else ''} from {prev_plan.date} (history preserved).",
+        )
+    else:
+        messages.info(request, "No new unfinished items to copy.")
+    return _day_plan_redirect(target_date, horizon)
 
 
 @login_required

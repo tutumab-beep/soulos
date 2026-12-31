@@ -48,6 +48,25 @@ class DailyPlan(models.Model):
         return f"{self.user.username} - {self.date}"
 
 
+class DayPlanItem(models.Model):
+    daily_plan = models.ForeignKey(
+        DailyPlan, on_delete=models.CASCADE, related_name="items"
+    )
+    section = models.CharField(max_length=64, blank=True, default="General")
+    title = models.CharField(max_length=200)
+    time_hint = models.CharField(max_length=32, blank=True, default="")
+    completed = models.BooleanField(default=False)
+    sort_order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+
+    def __str__(self):
+        label = (self.section or "General").strip()
+        return f"[{label}] {self.title}"
+
+
 class Priority(models.Model):
     daily_plan = models.ForeignKey(
         DailyPlan, on_delete=models.CASCADE, related_name="priorities"
@@ -131,7 +150,10 @@ class DailyReflection(models.Model):
 
 class DesiredFuture(models.Model):
     """The future the user is choosing — used for alignment scoring/timeline."""
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="desired_futures")
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="desired_futures"
+    )
     direction = models.CharField(max_length=200, blank=True, default="")
     why_it_matters = models.TextField(blank=True, default="")
     future_statement = models.CharField(max_length=255, blank=True, default="")

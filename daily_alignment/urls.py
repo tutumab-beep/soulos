@@ -33,5 +33,26 @@ urlpatterns = [
         "restore-thought/<int:task_id>/", views.restore_thought, name="restore_thought"
     ),
     path("day-plan/", views.day_plan, name="day_plan"),
+    path("day-plan/items/add/", views.add_day_plan_item, name="add_day_plan_item"),
+    path(
+        "day-plan/items/<int:item_id>/toggle/",
+        views.toggle_day_plan_item,
+        name="toggle_day_plan_item",
+    ),
+    path(
+        "day-plan/items/<int:item_id>/delete/",
+        views.delete_day_plan_item,
+        name="delete_day_plan_item",
+    ),
+    path(
+        "day-plan/import-big-3/",
+        views.import_big_3_to_day_plan,
+        name="import_big_3_to_day_plan",
+    ),
+    path(
+        "day-plan/rollover/",
+        views.rollover_day_plan_items,
+        name="rollover_day_plan_items",
+    ),
     path("save-reflection/", views.save_reflection, name="save_reflection"),
 ]

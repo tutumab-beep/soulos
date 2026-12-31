@@ -2,180 +2,229 @@
 {% load static %}
 
 {% block title %}Daily Foundations - SoulOS{% endblock %}
+{% block soulos_module %}daily_alignment{% endblock %}
 
 {% block content %}
 <style>
-  .rituals-grid {
+  .da-sub-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
     gap: var(--space-4);
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .da-sub-grid { grid-template-columns: 1fr; }
+  }
+  .da-sub-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--space-3);
+    flex-wrap: wrap;
     margin-bottom: var(--space-4);
   }
-  @media (max-width: 960px) {
-    .rituals-grid {
-      grid-template-columns: 1fr;
-    }
+  .da-sub-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
   }
-  .ritual-item {
+  .da-inline-create {
+    display: flex;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .da-bucket-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+    margin-bottom: var(--space-1);
+    padding-bottom: var(--space-1);
+    border-bottom: 1px solid var(--border-color, rgba(255,255,255,0.12));
+  }
+  .da-bucket-head:first-child { margin-top: 0; }
+  .da-row {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    flex-wrap: wrap;
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--border-color, rgba(255,255,255,0.08));
   }
-  .ritual-title {
-    flex: 1 1 160px;
-    min-width: 0;
-  }
-  .ritual-form-inline {
-    display: inline-flex;
-    margin: 0;
-  }
+  .da-row:last-child { border-bottom: 0; }
+  .da-row-title { flex: 1 1 auto; min-width: 0; }
+  .da-row-title.done { text-decoration: line-through; opacity: 0.65; }
+  .da-row-actions { display: inline-flex; gap: var(--space-1); align-items: center; }
 </style>
 
 <div class="rituals-page">
-  <div class="page-header">
-    <h1 class="page-title">Daily Foundations</h1>
-    <p class="page-subtitle">Build your daily rituals for morning, day, and evening</p>
-  </div>
+  <header class="da-sub-header">
+    <div>
+      <h1 class="page-title" style="margin:0;">Daily Foundations</h1>
+      <p class="page-subtitle" style="margin:2px 0 0;">Build your daily rituals for morning, day, and evening</p>
+    </div>
+    <div class="da-sub-actions">
+      <a href="{% url 'daily_alignment:day_plan' %}" class="btn btn-sm btn-outline">Day Plan</a>
+      <a href="{% url 'daily_alignment:reflection' %}" class="btn btn-sm btn-outline">Evening Reflection</a>
+      <a href="{% url 'daily_alignment:dashboard' %}" class="btn btn-sm btn-outline">Dashboard</a>
+    </div>
+  </header>
 
-  <div class="rituals-grid">
-    {# MORNING RITUALS #}
-    <div class="card">
-      <h2>Morning Rituals <span class="streak-badge">{{ morning_streak }} day streak</span></h2>
-      {% if morning_rituals %}
-        <ul class="ritual-list">
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="da-sub-grid">
+    <div style="display:flex;flex-direction:column;gap:var(--space-4);">
+      <section class="card" id="create-ritual">
+        <h2 style="margin:0 0 var(--space-2);">Create New Ritual</h2>
+        <form method="POST" action="{% url 'daily_alignment:rituals' %}" class="da-inline-create">
+          {% csrf_token %}
+          <input type="hidden" name="create_ritual" value="1">
+          <label for="id_title" class="sr-only">Ritual Title</label>
+          <input type="text" name="title" id="id_title" class="form-input"
+                 placeholder="e.g. Hydrate & review Day Plan" style="flex:2 1 220px;min-height:42px;" required>
+          <label for="id_category" class="sr-only">Category</label>
+          <select name="category" id="id_category" class="form-input" style="flex:0 1 150px;min-height:42px;" required>
+            <option value="MORNING">Morning</option>
+            <option value="DAY">Day</option>
+            <option value="EVENING">Evening</option>
+          </select>
+          <button type="submit" class="btn btn-sm btn-primary" style="min-height:42px;">Add Ritual</button>
+        </form>
+      </section>
+
+      <section class="card">
+        {# MORNING #}
+        <div class="da-bucket-head">
+          <h2 style="margin:0;font-size:1.05rem;">Morning</h2>
+          <span class="badge badge-secondary">{{ morning_streak|default:0 }}d streak</span>
+        </div>
+        {% if morning_rituals %}
           {% for ritual in morning_rituals %}
             {% with completion=ritual.completions.all|first %}
-              <li class="ritual-item">
-                <input type="checkbox" class="ritual-checkbox" data-ritual-id="{{ ritual.id }}"
-                       {% if completion and completion.completed %}checked{% endif %}>
-                <span class="ritual-title">{{ ritual.title }}</span>
-                <form method="POST" action="{% url 'daily_alignment:rituals' %}" class="ritual-form-inline">
+              <div class="da-row">
+                <form method="POST" action="{% url 'daily_alignment:rituals' %}" style="margin:0;">
                   {% csrf_token %}
                   <input type="hidden" name="ritual_id" value="{{ ritual.id }}">
                   <input type="hidden" name="toggle_ritual" value="1">
-                  <button type="submit" class="btn btn-sm btn-secondary">Toggle</button>
+                  <input type="checkbox" aria-label="Toggle {{ ritual.title }}"
+                         {% if completion and completion.completed %}checked{% endif %}
+                         onchange="this.form.submit()">
                 </form>
-                <form method="POST" action="{% url 'daily_alignment:rituals' %}" class="ritual-form-inline"
-                      onsubmit="return confirm('Delete this ritual?');">
-                  {% csrf_token %}
-                  <input type="hidden" name="ritual_id" value="{{ ritual.id }}">
-                  <input type="hidden" name="delete_ritual" value="1">
-                  <button type="submit" class="btn btn-sm btn-danger">Delete</button>
-                </form>
-              </li>
+                <span class="da-row-title {% if completion and completion.completed %}done{% endif %}">{{ ritual.title }}</span>
+                <div class="da-row-actions">
+                  <form method="POST" action="{% url 'daily_alignment:rituals' %}"
+                        onsubmit="return confirm('Delete this ritual?');" style="margin:0;">
+                    {% csrf_token %}
+                    <input type="hidden" name="ritual_id" value="{{ ritual.id }}">
+                    <input type="hidden" name="delete_ritual" value="1">
+                    <button type="submit" class="btn btn-ghost btn-sm" aria-label="Delete {{ ritual.title }}">×</button>
+                  </form>
+                </div>
+              </div>
             {% endwith %}
           {% endfor %}
-        </ul>
-      {% else %}
-        <div class="empty-state">
-          <p class="empty-state-title">No morning rituals yet</p>
-          <p class="empty-state-description">Start with one 30-second anchor.</p>
-          <div class="empty-state-action">
-            <a href="#create-ritual" class="btn btn-primary btn-sm" onclick="selectRitualCategory('MORNING')">Create Entry</a>
-          </div>
-        </div>
-      {% endif %}
-    </div>
+        {% else %}
+          <p class="text-xs text-muted" style="padding:var(--space-2) 0;">
+            No morning rituals yet.
+            <a href="#create-ritual" onclick="selectRitualCategory('MORNING')">Add one</a>.
+          </p>
+        {% endif %}
 
-    {# DAY RITUALS #}
-    <div class="card">
-      <h2>Day Rituals <span class="streak-badge">{{ day_streak|default:0 }} day streak</span></h2>
-      {% if day_rituals %}
-        <ul class="ritual-list">
+        {# DAY #}
+        <div class="da-bucket-head">
+          <h2 style="margin:0;font-size:1.05rem;">Day</h2>
+          <span class="badge badge-secondary">{{ day_streak|default:0 }}d streak</span>
+        </div>
+        {% if day_rituals %}
           {% for ritual in day_rituals %}
             {% with completion=ritual.completions.all|first %}
-              <li class="ritual-item">
-                <input type="checkbox" class="ritual-checkbox" data-ritual-id="{{ ritual.id }}"
-                       {% if completion and completion.completed %}checked{% endif %}>
-                <span class="ritual-title">{{ ritual.title }}</span>
-                <form method="POST" action="{% url 'daily_alignment:rituals' %}" class="ritual-form-inline">
+              <div class="da-row">
+                <form method="POST" action="{% url 'daily_alignment:rituals' %}" style="margin:0;">
                   {% csrf_token %}
                   <input type="hidden" name="ritual_id" value="{{ ritual.id }}">
                   <input type="hidden" name="toggle_ritual" value="1">
-                  <button type="submit" class="btn btn-sm btn-secondary">Toggle</button>
+                  <input type="checkbox" aria-label="Toggle {{ ritual.title }}"
+                         {% if completion and completion.completed %}checked{% endif %}
+                         onchange="this.form.submit()">
                 </form>
-                <form method="POST" action="{% url 'daily_alignment:rituals' %}" class="ritual-form-inline"
-                      onsubmit="return confirm('Delete this ritual?');">
-                  {% csrf_token %}
-                  <input type="hidden" name="ritual_id" value="{{ ritual.id }}">
-                  <input type="hidden" name="delete_ritual" value="1">
-                  <button type="submit" class="btn btn-sm btn-danger">Delete</button>
-                </form>
-              </li>
+                <span class="da-row-title {% if completion and completion.completed %}done{% endif %}">{{ ritual.title }}</span>
+                <div class="da-row-actions">
+                  <form method="POST" action="{% url 'daily_alignment:rituals' %}"
+                        onsubmit="return confirm('Delete this ritual?');" style="margin:0;">
+                    {% csrf_token %}
+                    <input type="hidden" name="ritual_id" value="{{ ritual.id }}">
+                    <input type="hidden" name="delete_ritual" value="1">
+                    <button type="submit" class="btn btn-ghost btn-sm" aria-label="Delete {{ ritual.title }}">×</button>
+                  </form>
+                </div>
+              </div>
             {% endwith %}
           {% endfor %}
-        </ul>
-      {% else %}
-        <div class="empty-state">
-          <p class="empty-state-title">No day rituals yet</p>
-          <p class="empty-state-description">Add a midday reset or posture check.</p>
-          <div class="empty-state-action">
-            <a href="#create-ritual" class="btn btn-primary btn-sm" onclick="selectRitualCategory('DAY')">Create Entry</a>
-          </div>
-        </div>
-      {% endif %}
-    </div>
+        {% else %}
+          <p class="text-xs text-muted" style="padding:var(--space-2) 0;">
+            No day rituals yet.
+            <a href="#create-ritual" onclick="selectRitualCategory('DAY')">Add one</a>.
+          </p>
+        {% endif %}
 
-    {# EVENING RITUALS #}
-    <div class="card">
-      <h2>Evening Rituals <span class="streak-badge">{{ evening_streak }} day streak</span></h2>
-      {% if evening_rituals %}
-        <ul class="ritual-list">
+        {# EVENING #}
+        <div class="da-bucket-head">
+          <h2 style="margin:0;font-size:1.05rem;">Evening</h2>
+          <span class="badge badge-secondary">{{ evening_streak|default:0 }}d streak</span>
+        </div>
+        {% if evening_rituals %}
           {% for ritual in evening_rituals %}
             {% with completion=ritual.completions.all|first %}
-              <li class="ritual-item">
-                <input type="checkbox" class="ritual-checkbox" data-ritual-id="{{ ritual.id }}"
-                       {% if completion and completion.completed %}checked{% endif %}>
-                <span class="ritual-title">{{ ritual.title }}</span>
-                <form method="POST" action="{% url 'daily_alignment:rituals' %}" class="ritual-form-inline">
+              <div class="da-row">
+                <form method="POST" action="{% url 'daily_alignment:rituals' %}" style="margin:0;">
                   {% csrf_token %}
                   <input type="hidden" name="ritual_id" value="{{ ritual.id }}">
                   <input type="hidden" name="toggle_ritual" value="1">
-                  <button type="submit" class="btn btn-sm btn-secondary">Toggle</button>
+                  <input type="checkbox" aria-label="Toggle {{ ritual.title }}"
+                         {% if completion and completion.completed %}checked{% endif %}
+                         onchange="this.form.submit()">
                 </form>
-                <form method="POST" action="{% url 'daily_alignment:rituals' %}" class="ritual-form-inline"
-                      onsubmit="return confirm('Delete this ritual?');">
-                  {% csrf_token %}
-                  <input type="hidden" name="ritual_id" value="{{ ritual.id }}">
-                  <input type="hidden" name="delete_ritual" value="1">
-                  <button type="submit" class="btn btn-sm btn-danger">Delete</button>
-                </form>
-              </li>
+                <span class="da-row-title {% if completion and completion.completed %}done{% endif %}">{{ ritual.title }}</span>
+                <div class="da-row-actions">
+                  <form method="POST" action="{% url 'daily_alignment:rituals' %}"
+                        onsubmit="return confirm('Delete this ritual?');" style="margin:0;">
+                    {% csrf_token %}
+                    <input type="hidden" name="ritual_id" value="{{ ritual.id }}">
+                    <input type="hidden" name="delete_ritual" value="1">
+                    <button type="submit" class="btn btn-ghost btn-sm" aria-label="Delete {{ ritual.title }}">×</button>
+                  </form>
+                </div>
+              </div>
             {% endwith %}
           {% endfor %}
-        </ul>
-      {% else %}
-        <div class="empty-state">
-          <p class="empty-state-title">No evening rituals yet</p>
-          <p class="empty-state-description">Close out with a quick shutdown.</p>
-          <div class="empty-state-action">
-            <a href="#create-ritual" class="btn btn-primary btn-sm" onclick="selectRitualCategory('EVENING')">Create Entry</a>
-          </div>
-        </div>
-      {% endif %}
+        {% else %}
+          <p class="text-xs text-muted" style="padding:var(--space-2) 0;">
+            No evening rituals yet.
+            <a href="#create-ritual" onclick="selectRitualCategory('EVENING')">Add one</a>.
+          </p>
+        {% endif %}
+      </section>
     </div>
-  </div>
 
-  <div class="card" id="create-ritual">
-    <h2>Create New Ritual</h2>
-    <form method="POST" action="{% url 'daily_alignment:rituals' %}">
-      {% csrf_token %}
-      <input type="hidden" name="create_ritual" value="1">
-      <div class="form-group">
-        <label for="id_title">Ritual Title</label>
-        <input type="text" name="title" id="id_title" class="form-control" required>
+    <aside style="display:flex;flex-direction:column;gap:var(--space-4);">
+      <div class="card">
+        <h3 style="margin:0 0 var(--space-2);">Streak Summary</h3>
+        <ul class="list">
+          <li class="list-item">Morning: <strong>{{ morning_streak|default:0 }}d</strong></li>
+          <li class="list-item">Day: <strong>{{ day_streak|default:0 }}d</strong></li>
+          <li class="list-item">Evening: <strong>{{ evening_streak|default:0 }}d</strong></li>
+        </ul>
+        <p class="text-xs text-muted" style="margin-top:var(--space-2);">
+          Keep each bucket to 1–3 small anchors so mobile check-offs stay effortless.
+        </p>
       </div>
-      <div class="form-group">
-        <label for="id_category">Category</label>
-        <select name="category" id="id_category" class="form-control" required>
-          <option value="MORNING">Morning</option>
-          <option value="DAY">Day</option>
-          <option value="EVENING">Evening</option>
-        </select>
-      </div>
-      <button type="submit" class="btn btn-primary btn-sm">Create Ritual</button>
-    </form>
+    </aside>
   </div>
 </div>
 
@@ -186,7 +235,6 @@
     const titleInput = document.getElementById("id_title");
     if (titleInput) setTimeout(() => titleInput.focus(), 50);
   }
-
   (function () {
     const params = new URLSearchParams(window.location.search);
     const win = (params.get("window") || "").toUpperCase();

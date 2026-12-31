@@ -1,9 +1,11 @@
+from datetime import timedelta
 import random
 import re
 
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .services.reality_engine import (
@@ -134,16 +136,20 @@ def _pick_distinct_insights(user, scope, exclude_texts=None):
     return random_thought, moment_insight
 
 
-def _recent_discovery(user, mode, avoid_texts=None):
+def _recent_discovery(user, scope, avoid_texts=None):
     """Most recent meaningful discovery/insight/observation, else recent thought."""
     from daily_alignment.models import DailyTask
 
     avoid = {t.strip().lower() for t in (avoid_texts or []) if t}
     qs = DailyTask.objects.filter(daily_plan__user=user).exclude(title="")
-    if mode != "all":
+    if scope == "today":
         from daily_alignment.views import thought_capture_queryset
 
         qs = thought_capture_queryset(user).exclude(title="")
+    elif scope != "all":
+        days = {"7d": 7, "14d": 14, "30d": 30, "60d": 60, "90d": 90}.get(scope, 30)
+        cutoff = timezone.now() - timedelta(days=days)
+        qs = qs.filter(created_at__gte=cutoff)
 
     preferred = list(
         qs.filter(thought_type__in=["DISCOVERY", "INSIGHT", "OBSERVATION"])

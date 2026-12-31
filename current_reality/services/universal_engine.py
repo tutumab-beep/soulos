@@ -37,7 +37,6 @@ SCOPE_DAYS = {
     "90d": 90,
 }
 
-# ── Universal dimension keyword signals ─────────────────────────────
 DIMENSION_SIGNALS = {
     "ATTENTION": [
         "keep", "keeps", "again", "repeat", "repeating", "always", "often",
@@ -76,9 +75,7 @@ DIMENSION_SIGNALS = {
     ],
 }
 
-# ── Universal domain & inner-state triggers (shared across modules) ─
 UNIVERSAL_TRIGGERS = {
-    # Life domains
     "Finance": [
         "money", "finance", "financial", "budget", "debt", "income", "bank",
         "bill", "bills", "cost", "pay", "invest", "save", "savings", "policy",
@@ -114,7 +111,6 @@ UNIVERSAL_TRIGGERS = {
     "Truth / Voice": [
         "truth", "honest", "speak", "speaking", "voice", "lie", "lied", "secret",
     ],
-    # Inner states & triggers
     "Dreams / Subconscious": [
         "dream", "dreams", "nightmare", "symbol", "subconscious",
     ],
@@ -245,7 +241,7 @@ def _filter_scope(qs, scope, date_field="created_at"):
 
 
 def _collect_records(user, scope="today", modules=None):
-    """Gather structured records with module provenance across SoulOS."""
+    """Gather structured records across the 5-module pool (soul_navigation excluded)."""
     want = set(modules) if modules else None
     records = []
 
@@ -416,7 +412,120 @@ def _collect_records(user, scope="today", modules=None):
         except Exception:
             pass
 
+    if want is None or "core_healing_path" in want:
+        try:
+            from Core_healing_path.models import HealingLog
+
+            qs = _filter_scope(
+                HealingLog.objects.filter(user=user).order_by("-created_at"),
+                scope,
+                "created_at",
+            )[:40]
+            base_url = _safe_reverse("core_healing_path:dashboard", "/core-healing-path/")
+            for h in qs:
+                parts = [
+                    (getattr(h, f, "") or "").strip()
+                    for f in ("entry", "trigger", "limiting_belief", "understanding", "clarity_statement")
+                ]
+                text = " ".join(p for p in parts if p)
+                if text:
+                    dt = getattr(h, "created_at", None)
+                    date_str = timezone.localtime(dt).strftime("%d %b %Y") if dt else "Healing"
+                    records.append({
+                        "text": text,
+                        "source_module": "core_healing_path",
+                        "source_label": f"Core Healing · {date_str}",
+                        "entry_url": f"{base_url}#log-{h.id}",
+                        "full_entry_id": f"healing-{h.id}",
+                    })
+        except Exception:
+            pass
+
+    if want is None or "soul_anticipate" in want:
+        try:
+            from soul_anticipate.models import Anticipation
+
+            qs = _filter_scope(
+                Anticipation.objects.filter(user=user).order_by("-created_at"),
+                scope,
+                "created_at",
+            )[:25]
+            base_url = _safe_reverse("soul_anticipate:dashboard", "/soul-anticipate/")
+            for a in qs:
+                parts = [
+                    (getattr(a, f, "") or "").strip()
+                    for f in ("title", "predicted_obstacle", "predicted_thought", "planned_response")
+                ]
+                text = " ".join(p for p in parts if p)
+                if text:
+                    dt = getattr(a, "created_at", None)
+                    date_str = timezone.localtime(dt).strftime("%d %b %Y") if dt else "Anticipate"
+                    records.append({
+                        "text": text,
+                        "source_module": "soul_anticipate",
+                        "source_label": f"Soul Anticipate · {date_str}",
+                        "entry_url": f"{base_url}#ant-{a.id}",
+                        "full_entry_id": f"anticipate-{a.id}",
+                    })
+        except Exception:
+            pass
+
     return records
+
+
+def _select_window_mix(records, per_module_cap=30, max_total=180):
+    """Balance across active modules and mix recent + spread dates inside the scope."""
+    if not records:
+        return []
+
+    by_module = {}
+    order = []
+    for r in records:
+        mod = r.get("source_module") or "unknown"
+        if mod not in by_module:
+            by_module[mod] = []
+            order.append(mod)
+        by_module[mod].append(r)
+
+    module_slices = {}
+    for mod in order:
+        items = by_module[mod]
+        if len(items) <= per_module_cap:
+            module_slices[mod] = items
+            continue
+
+        recent_n = max(1, int(per_module_cap * 0.6))
+        spread_n = per_module_cap - recent_n
+        recent = items[:recent_n]
+        older_pool = items[recent_n:]
+
+        picked_older = []
+        if spread_n > 0 and older_pool:
+            step = max(1, len(older_pool) / spread_n)
+            used = set()
+            for i in range(spread_n):
+                idx = min(int(i * step), len(older_pool) - 1)
+                if idx not in used:
+                    used.add(idx)
+                    picked_older.append(older_pool[idx])
+
+        module_slices[mod] = recent + picked_older
+
+    mixed = []
+    idx = 0
+    while len(mixed) < max_total:
+        added = False
+        for mod in order:
+            bucket = module_slices[mod]
+            if idx < len(bucket):
+                mixed.append(bucket[idx])
+                added = True
+                if len(mixed) >= max_total:
+                    break
+        if not added:
+            break
+        idx += 1
+    return mixed
 
 
 def _collect_texts(user, scope="today", modules=None):
@@ -528,7 +637,8 @@ def build_reality(user, scope="today", modules=None):
         and (r.get("text") or "").strip().lower() not in {"test", "asdf", "blah", "x", "xx", "n/a", "na"}
     ]
 
-    triggered_sentences = _build_triggered_sentences(records)
+    records = _select_window_mix(records, per_module_cap=30, max_total=180)
+    triggered_sentences = _build_triggered_sentences(records, limit=120)
 
     dimension_buckets = {dim: [] for dim in DIMENSION_SIGNALS}
     for item in triggered_sentences:
@@ -536,7 +646,6 @@ def build_reality(user, scope="today", modules=None):
             if dim in dimension_buckets and len(dimension_buckets[dim]) < 12:
                 dimension_buckets[dim].append(item)
 
-    # Pick one distinct strongest triggering sentence per dimension when alternatives exist.
     used_dim_sentences = set()
     dims = {}
     for dim, keywords in DIMENSION_SIGNALS.items():
@@ -591,7 +700,6 @@ def build_reality(user, scope="today", modules=None):
             "is_fallback": is_fallback,
         }
 
-    # Dashboard preview: strictly capped at 3 sentences across Current Reality.
     dashboard_preview = []
     used_lanes = set()
     for lane in ("ATTENTION", "FRICTION", "DIRECTION"):

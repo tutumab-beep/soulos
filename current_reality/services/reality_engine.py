@@ -2,7 +2,7 @@ import re
 
 """Current Reality detection engine (V2 + Universal Trigger Bridge).
 
-Universal, lightweight keyword/phrase matching over Thought Capture entries.
+Universal, lightweight keyword/phrase matching over SoulOS entries.
 No AI, no APIs, no machine learning.
 """
 
@@ -151,7 +151,6 @@ BLOCKER_THEMES = {
     ],
 }
 
-# Bridge V2 themes -> universal domain & inner-state triggers
 THEME_TO_UNIVERSAL_TRIGGERS = {
     "Awareness": ["Meaning / Insight", "Identity / Self"],
     "Assumptions": ["Meaning / Insight", "Decision / Choice"],
@@ -242,7 +241,11 @@ def extract_triggered_sentences(titles, limit=120):
     seen = set()
     for raw in _clean(titles):
         cleaned_full = _strip_metadata(raw)
-        sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", cleaned_full) if len(s.strip()) >= 3]
+        sentences = [
+            s.strip()
+            for s in re.split(r"(?<=[.!?])\s+", cleaned_full)
+            if len(s.strip()) >= 3
+        ]
         for sent in sentences:
             key = sent.lower()
             if key in seen:
@@ -346,37 +349,124 @@ def analyze_thoughts(titles):
     }
 
 
-def thoughts_for_mode(user, mode="today", scope=None):
-    """Return active Thought Capture titles for the requested scope.
-
-    scope: "today" | "7d" | "30d" | "90d" | "all" (defaults derived from mode).
-    today -> same queryset as the Thought Capture UI (today's plan tasks).
-    all   -> every Thought Capture entry ever captured by the user.
-    """
+def _scope_qs(qs, scope, date_field="created_at"):
     from datetime import timedelta
-
     from django.utils import timezone
-    from daily_alignment.models import DailyTask
+
+    if scope == "all":
+        return qs
+    if scope == "today":
+        return qs.filter(**{f"{date_field}__date": timezone.localdate()})
+    days = {"7d": 7, "14d": 14, "30d": 30, "60d": 60, "90d": 90}.get(scope, 30)
+    cutoff = timezone.now() - timedelta(days=days)
+    return qs.filter(**{f"{date_field}__gte": cutoff})
+
+
+def thoughts_for_mode(user, mode="today", scope=None, modules=None):
+    """Return text entries for the requested scope and optional module filter."""
+    from django.utils import timezone
+    from daily_alignment.models import DailyPlan, DailyReflection, DailyTask
 
     if scope is None:
         scope = "all" if mode == "all" else "today"
 
-    if scope == "all":
-        qs = DailyTask.objects.filter(daily_plan__user=user)
-    elif scope == "today":
-        from daily_alignment.views import thought_capture_queryset
+    want = set(modules) if modules else None
+    texts = []
 
-        qs = thought_capture_queryset(user)
-    else:
-        days = {"7d": 7, "30d": 30, "90d": 90}.get(scope, 30)
-        cutoff = timezone.now() - timedelta(days=days)
-        qs = DailyTask.objects.filter(daily_plan__user=user, created_at__gte=cutoff)
+    if want is None or "thought_capture" in want:
+        if scope == "all":
+            qs = DailyTask.objects.filter(daily_plan__user=user)
+        elif scope == "today":
+            from daily_alignment.views import thought_capture_queryset
+            qs = thought_capture_queryset(user)
+        else:
+            qs = _scope_qs(DailyTask.objects.filter(daily_plan__user=user), scope, "created_at")
+        texts += list(qs.values_list("title", flat=True))
 
-    return _clean([t for t in qs.values_list("title", flat=True) if (t or "").strip()])
+    if want is None or "daily_alignment" in want:
+        plans = DailyPlan.objects.filter(user=user)
+        if scope == "today":
+            plans = plans.filter(date=timezone.localdate())
+        elif scope != "all":
+            from datetime import timedelta
+            days = {"7d": 7, "14d": 14, "30d": 30, "60d": 60, "90d": 90}.get(scope, 30)
+            plans = plans.filter(date__gte=(timezone.now() - timedelta(days=days)).date())
+        for p in plans:
+            for field_name in ("intention", "mantra"):
+                val = (getattr(p, field_name, "") or "").strip()
+                if val:
+                    texts.append(val)
+
+        reflections = DailyReflection.objects.filter(user=user)
+        if scope == "today":
+            reflections = reflections.filter(date=timezone.localdate())
+        elif scope != "all":
+            from datetime import timedelta
+            days = {"7d": 7, "14d": 14, "30d": 30, "60d": 60, "90d": 90}.get(scope, 30)
+            reflections = reflections.filter(date__gte=(timezone.now() - timedelta(days=days)).date())
+        for r in reflections:
+            for field_name in ("wins", "lessons", "gratitude"):
+                val = (getattr(r, field_name, "") or "").strip()
+                if val:
+                    texts.append(val)
+
+    if want is None or "soullog" in want:
+        try:
+            from soullog.models import SoulLog
+            qs = _scope_qs(SoulLog.objects.filter(user=user), scope, "created_at")
+            texts += list(qs.values_list("content", flat=True))
+        except Exception:
+            pass
+
+    if want is None or "soul_reflection" in want:
+        try:
+            from soul_reflection.models import Dream, Insight, Reflection
+            for r in _scope_qs(Reflection.objects.for_user(user).prefetch_related("answers"), scope, "updated_at"):
+                if r.prompt:
+                    texts.append(r.prompt)
+                for ans in r.answers.all():
+                    for val in (ans.answer, ans.evidence):
+                        if val:
+                            texts.append(val)
+            for i in _scope_qs(Insight.objects.for_user(user), scope, "created_at"):
+                if i.content:
+                    texts.append(i.content)
+            for d in _scope_qs(Dream.objects.for_user(user), scope, "created_at"):
+                for val in (d.title, d.narrative, d.feelings_on_waking, d.waking_experience):
+                    if val:
+                        texts.append(val)
+        except Exception:
+            pass
+
+    if want is None or "core_healing_path" in want:
+        try:
+            from Core_healing_path.models import HealingLog
+            qs = _scope_qs(HealingLog.objects.filter(user=user), scope, "created_at")
+            for h in qs:
+                for field_name in ("entry", "trigger", "limiting_belief", "understanding", "clarity_statement"):
+                    val = (getattr(h, field_name, "") or "").strip()
+                    if val:
+                        texts.append(val)
+        except Exception:
+            pass
+
+    if want is None or "soul_anticipate" in want:
+        try:
+            from soul_anticipate.models import Anticipation
+            qs = _scope_qs(Anticipation.objects.filter(user=user), scope, "created_at")
+            for a in qs:
+                for field_name in ("title", "predicted_obstacle", "predicted_thought", "planned_response"):
+                    val = (getattr(a, field_name, "") or "").strip()
+                    if val:
+                        texts.append(val)
+        except Exception:
+            pass
+
+    return _clean([t for t in texts if (t or "").strip()])
 
 
-def analyze_for_user(user, mode="today", scope=None):
-    return analyze_thoughts(thoughts_for_mode(user, mode, scope))
+def analyze_for_user(user, mode="today", scope=None, modules=None):
+    return analyze_thoughts(thoughts_for_mode(user, mode, scope, modules=modules))
 
 
 def build_rich_summary(analysis, titles):

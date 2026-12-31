@@ -31,8 +31,18 @@
     }
 
     .cr-trigger-chip--active {
-        background: rgba(167, 139, 250, 0.35);
-        border-color: #c4b5fd;
+        background: rgba(124, 58, 237, 0.75);
+        border-color: #ddd6fe;
+        color: #ffffff;
+        font-weight: 600;
+        box-shadow: 0 0 0 1px rgba(221, 214, 254, 0.35);
+    }
+
+    .cr-limit-btn--active {
+        background: rgba(124, 58, 237, 0.85) !important;
+        border-color: #ddd6fe !important;
+        color: #ffffff !important;
+        font-weight: 600;
     }
 
     .cr-dim-details {
@@ -57,8 +67,29 @@
 
     .cr-source-hover {
         font-size: 0.82rem;
-        opacity: 0.85;
-        margin-bottom: 10px;
+        opacity: 0.88;
+        margin: 2px 0 8px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .cr-limit-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 10px;
+        margin-bottom: 6px;
+    }
+
+    .cr-limit-group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
     }
 
     .cr-sentence-list {
@@ -84,6 +115,28 @@
         margin-top: 8px;
         font-size: 0.8rem;
         opacity: 0.85;
+    }
+
+    .cr-section-card {
+        margin-top: var(--space-4);
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .cr-section-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .cr-ritual-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
     }
 
     .cr-modal-backdrop {
@@ -128,7 +181,7 @@
     <div class="card mode-switch">
         <div class="btn-group" style="flex-wrap: wrap;">
             {% for s in scopes %}
-            <a href="?scope={{ s }}&source={{ source }}" class="btn btn-sm {% if scope == s %}btn-primary{% else %}btn-outline{% endif %}">
+            <a href="?scope={{ s }}&source={{ source }}{% if triggered_limit %}&limit={{ triggered_limit }}{% endif %}" class="btn btn-sm {% if scope == s %}btn-primary{% else %}btn-outline{% endif %}">
                 {% if s == 'today' %}Today{% elif s == '7d' %}7 Days{% elif s == '14d' %}14 Days{% elif s == '30d' %}30 Days{% elif s == '60d' %}60 Days{% elif s == '90d' %}90 Days{% else %}All Time{% endif %}
             </a>
             {% endfor %}
@@ -202,10 +255,36 @@
         </div>
     </div>
 
-    {# TRIGGERED SENTENCES: filter by dimension/trigger + sort + hover source #}
-    <div class="card" style="margin-top: var(--space-4);">
-        <h2>Triggered Sentences ({{ reality.triggered_sentences|length }})</h2>
+    {# TRIGGERED SENTENCES: filter by dimension/trigger + limit + hover source #}
+    {% with total_count=reality.triggered_total|default:triggered_total|default:reality.triggered_sentences|length %}
+    <div class="card cr-section-card">
+        <h2>Triggered Sentences ({{ triggered_sentences|length }}{% if total_count %} / {{ total_count }}{% endif %})</h2>
         <p class="text-muted">Hover a trigger to see its module source and date; click to open the source entry.</p>
+
+        <div class="cr-limit-bar">
+            <span class="text-muted" style="font-size: 0.82rem;">
+                Showing {{ triggered_sentences|length }} of {{ total_count }}
+                {% if triggered_limit == "all" %}(max {{ max_triggered_limit|default:100 }}){% endif %}
+            </span>
+            <div class="cr-limit-group" id="cr-limit-group" role="group" aria-label="Triggered thoughts display limit">
+                {% for n in triggered_limit_choices %}
+                    {% if n == "all" %}
+                    <a href="?scope={{ scope }}&source={{ source }}&limit=all"
+                       data-limit-value="all"
+                       class="btn btn-sm cr-limit-btn {% if triggered_limit|stringformat:'s' == 'all' %}btn-primary cr-limit-btn--active{% else %}btn-outline{% endif %}">
+                        All
+                    </a>
+                    {% else %}
+                    <a href="?scope={{ scope }}&source={{ source }}&limit={{ n }}"
+                       data-limit-value="{{ n }}"
+                       class="btn btn-sm cr-limit-btn {% if triggered_limit|stringformat:'s' == n|stringformat:'s' %}btn-primary cr-limit-btn--active{% else %}btn-outline{% endif %}">
+                        {{ n }}
+                    </a>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+
         <div class="cr-source-hover" id="cr-hover-source">Source preview: hover any trigger badge</div>
 
         <div class="cr-trigger-row" id="cr-filter-bar" role="group" aria-label="Filter by dimension or trigger">
@@ -219,27 +298,18 @@
             {% for tag in analysis.universal_triggers %}
             <button type="button" class="cr-trigger-chip" data-filter="{{ tag }}">{{ tag }}</button>
             {% endfor %}
-
-            <select id="cr-sort-select" class="btn btn-outline btn-sm" aria-label="Sort triggered sentences" style="margin-left:auto;">
-                <option value="order">Sort: Default</option>
-                <option value="triggers-desc">Sort: Most triggers</option>
-                <option value="source-asc">Sort: Source A–Z</option>
-            </select>
         </div>
 
-        {% if reality.triggered_sentences %}
+        {% if triggered_sentences %}
         <div class="cr-sentence-list" id="cr-sentence-list">
-            {% for item in reality.triggered_sentences %}
+            {% for item in triggered_sentences %}
             <article class="cr-sentence-item"
-                     data-order="{{ forloop.counter0 }}"
-                     data-trigger-count="{{ item.triggers|length }}"
-                     data-source-key="{{ item.source_label|lower }}"
                      data-dimensions="{{ item.dimensions|join:'||' }}"
                      data-triggers="{{ item.triggers|join:'||' }}">
                 <div>{{ item.text }}</div>
                 <div class="cr-trigger-row">
                     {% for dim in item.dimensions %}
-                    <span class="cr-trigger-chip" title="Dimension lane">{{ dim }}</span>
+                    <span class="cr-trigger-chip" title="{{ item.source_label }}">{{ dim }}</span>
                     {% endfor %}
                     {% for tag in item.triggers %}
                     <a href="{{ item.entry_url }}"
@@ -252,7 +322,7 @@
                     {% endfor %}
                 </div>
                 <div class="cr-sentence-meta">
-                    <span>Why: {{ item.why }}</span>
+                    <span>Why: {{ item.why }} · {{ item.source_label }}</span>
                     <button type="button"
                             class="btn btn-outline btn-sm cr-view-full-btn"
                             data-title="{{ item.source_label }}"
@@ -267,6 +337,63 @@
         <p class="text-muted" style="margin-top: 10px;">No triggered sentences in this scope yet.</p>
         {% endif %}
     </div>
+    {% endwith %}
+
+    {# PAST INFLUENCE: full-width card below Triggered Sentences #}
+    {% if past_influence.diaries or past_influence.themes or past_influence.healing_insights %}
+    <div class="card cr-section-card">
+        <h2>Past Influence</h2>
+        <p class="text-muted">What from your past is influencing today?</p>
+
+        {% if past_influence.themes %}
+        <div class="cr-trigger-row" style="margin-bottom: 12px;">
+            {% for t in past_influence.themes %}
+            <span class="cr-trigger-chip">{{ t }}</span>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if past_influence.diaries %}
+        <div class="cr-sentence-list">
+            {% for d in past_influence.diaries %}
+            <div class="cr-sentence-item">{{ d }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if past_influence.healing_insights %}
+        <div class="cr-sentence-list" style="margin-top: 12px;">
+            {% for h in past_influence.healing_insights %}
+            <div class="cr-sentence-item">Healing: {{ h }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {# TODAY'S RITUALS: full-width card at the bottom #}
+    {% if todays_rituals %}
+    <div class="card cr-section-card">
+        <div class="cr-section-header">
+            <div>
+                <h2 style="margin:0;">Today's Rituals</h2>
+                <p class="text-muted" style="margin:4px 0 0;">Daily anchors for today's execution.</p>
+            </div>
+            <a href="/daily-alignment/" class="btn btn-outline btn-sm">View Daily Alignment</a>
+        </div>
+
+        <div class="cr-sentence-list" style="margin-top: 12px;">
+            {% for r in todays_rituals %}
+            <div class="cr-sentence-item cr-ritual-row">
+                <span>{{ r.title|default:r }}</span>
+                {% if r.completed is not None %}
+                <span class="cr-trigger-chip">{% if r.completed %}Done{% else %}Incomplete{% endif %}</span>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
 </div>
 
 <div class="cr-modal-backdrop" id="cr-full-modal" role="dialog" aria-modal="true" aria-labelledby="cr-modal-title">
@@ -282,6 +409,9 @@
 <script>
 (function () {
     'use strict';
+    var FILTER_STORAGE_KEY = 'soulos_cr_filter';
+    var LIMIT_STORAGE_KEY = 'soulos_cr_limit';
+
     var heroHoverBar = document.getElementById('cr-hero-hover-source');
     document.querySelectorAll('.cr-hero-trigger').forEach(function (el) {
         var show = function () {
@@ -306,12 +436,62 @@
         el.addEventListener('focus', show);
     });
 
-    var filterBar = document.getElementById('cr-filter-bar');
-    var sentenceList = document.getElementById('cr-sentence-list');
-    var sentenceItems = Array.prototype.slice.call(document.querySelectorAll('.cr-sentence-item'));
-    var activeFilter = 'ALL';
+    function safeGetStorage(key) {
+        try { return window.sessionStorage.getItem(key); } catch (e) { return null; }
+    }
+    function safeSetStorage(key, val) {
+        try { window.sessionStorage.setItem(key, val); } catch (e) {}
+    }
 
-    function applyFilterAndSort() {
+    var filterBar = document.getElementById('cr-filter-bar');
+    var sentenceItems = Array.prototype.slice.call(document.querySelectorAll('.cr-sentence-item'));
+
+    var urlParams = new URLSearchParams(window.location.search);
+    var urlLimit = urlParams.get('limit');
+    var savedLimit = urlLimit || safeGetStorage(LIMIT_STORAGE_KEY);
+    if (urlLimit) safeSetStorage(LIMIT_STORAGE_KEY, urlLimit);
+
+    var limitButtons = Array.prototype.slice.call(document.querySelectorAll('.cr-limit-btn'));
+    function syncLimitHighlight(limitVal) {
+        if (!limitVal) return;
+        limitButtons.forEach(function (btn) {
+            var active = btn.getAttribute('data-limit-value') === String(limitVal);
+            btn.classList.toggle('cr-limit-btn--active', active);
+            btn.classList.toggle('btn-primary', active);
+            btn.classList.toggle('btn-outline', !active);
+        });
+    }
+    if (savedLimit) {
+        syncLimitHighlight(savedLimit);
+    }
+    limitButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var val = btn.getAttribute('data-limit-value') || '';
+            safeSetStorage(LIMIT_STORAGE_KEY, val);
+            syncLimitHighlight(val);
+        });
+    });
+
+    var activeFilter = safeGetStorage(FILTER_STORAGE_KEY) || 'ALL';
+
+    function syncFilterHighlight(filterVal) {
+        if (!filterBar) return;
+        var matched = false;
+        filterBar.querySelectorAll('[data-filter]').forEach(function (b) {
+            var isMatch = b.getAttribute('data-filter') === filterVal;
+            if (isMatch) matched = true;
+            b.classList.toggle('cr-trigger-chip--active', isMatch);
+        });
+        if (!matched) {
+            activeFilter = 'ALL';
+            var allBtn = filterBar.querySelector('[data-filter="ALL"]');
+            if (allBtn) allBtn.classList.add('cr-trigger-chip--active');
+        }
+    }
+
+    function applyFilter() {
+        syncFilterHighlight(activeFilter);
+
         sentenceItems.forEach(function (card) {
             var show = true;
             if (activeFilter !== 'ALL') {
@@ -326,20 +506,6 @@
             }
             card.style.display = show ? '' : 'none';
         });
-
-        var sortSelect = document.getElementById('cr-sort-select');
-        if (!sentenceList || !sortSelect) return;
-        var mode = sortSelect.value;
-        var sorted = sentenceItems.slice().sort(function (a, b) {
-            if (mode === 'triggers-desc') {
-                return (Number(b.getAttribute('data-trigger-count')) || 0) - (Number(a.getAttribute('data-trigger-count')) || 0);
-            }
-            if (mode === 'source-asc') {
-                return (a.getAttribute('data-source-key') || '').localeCompare(b.getAttribute('data-source-key') || '');
-            }
-            return (Number(a.getAttribute('data-order')) || 0) - (Number(b.getAttribute('data-order')) || 0);
-        });
-        sorted.forEach(function (el) { sentenceList.appendChild(el); });
     }
 
     if (filterBar) {
@@ -347,17 +513,12 @@
             var target = ev.target.closest('[data-filter]');
             if (!target) return;
             activeFilter = target.getAttribute('data-filter') || 'ALL';
-            filterBar.querySelectorAll('[data-filter]').forEach(function (b) {
-                b.classList.toggle('cr-trigger-chip--active', b === target);
-            });
-            applyFilterAndSort();
+            safeSetStorage(FILTER_STORAGE_KEY, activeFilter);
+            applyFilter();
         });
     }
 
-    var sortSelect = document.getElementById('cr-sort-select');
-    if (sortSelect) {
-        sortSelect.addEventListener('change', applyFilterAndSort);
-    }
+    applyFilter();
 
     var modal = document.getElementById('cr-full-modal');
     var modalTitle = document.getElementById('cr-modal-title');

@@ -15,7 +15,6 @@ MODULES = [
     ("soullog", "SoulLog"),
     ("thought_capture", "Thought Capture"),
     ("daily_alignment", "Daily Alignment"),
-    ("soul_navigation", "Soul Navigation"),
     ("core_healing_path", "Core Healing Path"),
     ("soul_anticipate", "Soul Anticipate"),
     ("soul_reflection", "Soul Reflection"),
@@ -212,24 +211,6 @@ def _collect_texts(user, module, scope):
         pass
 
     try:
-        if module in ("all", "soul_navigation"):
-            from soul_navigation.models import NavigationSession
-
-            qs = NavigationSession.objects.filter(user=user)
-            for s in _in_scope(qs):
-                for f in (
-                    "current_state",
-                    "dominant_thoughts",
-                    "helpful_thoughts",
-                    "reframe",
-                ):
-                    val = getattr(s, f, "")
-                    if val:
-                        texts.append(val)
-    except Exception:
-        pass
-
-    try:
         if module in ("all", "core_healing_path"):
             from Core_healing_path.models import HealingLog
 
@@ -252,8 +233,8 @@ def _collect_texts(user, module, scope):
         if module in ("all", "soul_anticipate"):
             from soul_anticipate.models import Anticipation
 
-            qs = Anticipation.objects.filter(user=user)
-            for a in _in_scope(qs):
+            qs = _in_scope(Anticipation.objects.filter(user=user))
+            for a in qs:
                 for f in (
                     "title",
                     "predicted_obstacle",
@@ -335,17 +316,6 @@ def _counts(user, module, scope):
 
         qs = Anticipation.objects.filter(user=user)
         _c("active_anticipations", lambda: qs.filter(status="waiting").count())
-    if module in ("all", "soul_navigation"):
-        from soul_navigation.models import NavigationSession
-
-        qs = NavigationSession.objects.filter(user=user)
-        if cutoff is not None:
-            qs = (
-                qs.filter(created_at__date__gte=cutoff)
-                if not isinstance(cutoff, timezone.datetime)
-                else qs.filter(created_at__gte=cutoff)
-            )
-        _c("navigation_sessions", lambda: qs.count())
     if module in ("all", "soul_reflection"):
         from soul_reflection.models import Dream, Insight, Reflection
 
@@ -407,12 +377,7 @@ def analyze(user, module="all", scope="30d"):
 
 
 def analyze_modules(user, modules, scope="30d"):
-    """Analyze exactly the selected modules combined.
-
-    `modules` is an iterable of module keys (e.g. ['soullog', 'core_healing_path']).
-    Only data from those modules is collected and analyzed. The returned dict
-    mirrors `analyze` so templates need no special-casing.
-    """
+    """Analyze exactly the selected modules combined."""
     THEMES, GROWTH_NAMES, BLOCKER_NAMES = _themes()
     module_list = [m for m in (modules or []) if m and m != "all"]
 
@@ -459,11 +424,7 @@ def analyze_modules(user, modules, scope="30d"):
 
 
 def overall_summary(user, scope="30d", modules=None):
-    """Aggregate the overall analysis + per-module snapshots.
-
-    Only the module keys in `modules` are summarized. An empty list yields an
-    empty summary (no hidden default to all modules).
-    """
+    """Aggregate the overall analysis + per-module snapshots."""
     keys = [m for m in (modules or []) if m and m != "all"]
     overall = analyze_modules(user, keys, scope)
     per_module = {m: analyze(user, m, scope) for m in keys}
@@ -523,12 +484,7 @@ def think_it_through_analysis(user, scope="30d"):
 
 
 def universal_analysis(user, scope="30d", modules=None):
-    """Six universal dimensions across the selected modules — the Reports view.
-
-    Reuses current_reality.services.universal_engine so Current Reality and
-    Reports share one source of truth. No duplicated insights.
-    `modules` optionally restricts the analysis to the given module keys.
-    """
+    """Six universal dimensions across the selected modules — the Reports view."""
     from current_reality.services.universal_engine import build_reality
 
     reality = build_reality(user, scope, modules)
@@ -546,8 +502,7 @@ def universal_analysis(user, scope="30d", modules=None):
 
 
 def compare_modules(user, module_a, scope, module_b=None, scope_b=None):
-    """Compare two module+scope selections. Returns shared/unique/repeated/emerging themes.
-    module_a/module_b are module keys; scope_a/scope_b are scope keys (default to scope)."""
+    """Compare two module+scope selections. Returns shared/unique/repeated/emerging themes."""
     scope_a = scope
     scope_b = scope_b or scope
 

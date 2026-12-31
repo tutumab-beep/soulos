@@ -17,6 +17,10 @@ from .services.universal_engine import build_reality
 
 MIN_INSIGHT_LENGTH = 15
 
+TRIGGERED_LIMIT_CHOICES = [5, 10, 20, 40, 80, "all"]
+DEFAULT_TRIGGERED_LIMIT = 20
+MAX_TRIGGERED_LIMIT = 100
+
 SCOPES = ["today", "7d", "14d", "30d", "60d", "90d", "all"]
 SCOPE_LABELS = {
     "today": "Today",
@@ -30,12 +34,11 @@ SCOPE_LABELS = {
 SOURCES = [
     "all",
     "thought_capture",
-    "soullog",
     "daily_alignment",
+    "soullog",
     "soul_reflection",
-    "soul_navigation",
-    "soul_anticipate",
     "core_healing_path",
+    "soul_anticipate",
 ]
 
 DIMENSION_CARDS_META = [
@@ -115,10 +118,10 @@ def _insight_pool(titles):
     return reflective if reflective else cleaned
 
 
-def _pick_distinct_insights(user, scope, exclude_texts=None):
+def _pick_distinct_insights(user, scope, modules=None, exclude_texts=None):
     """Pick random_thought and moment_insight without repeating when alternatives exist."""
     excluded = {t.strip().lower() for t in (exclude_texts or []) if t}
-    pool = _insight_pool(thoughts_for_mode(user, scope=scope))
+    pool = _insight_pool(thoughts_for_mode(user, scope=scope, modules=modules))
     if not pool:
         return "", ""
 
@@ -184,14 +187,32 @@ def _source(request):
     return source if source in SOURCES else "all"
 
 
+def _triggered_limit(request):
+    """Parse selectable limit: 5, 10, 20, 40, 80, or 'all' (capped at MAX_TRIGGERED_LIMIT)."""
+    raw = (request.GET.get("limit") or "").strip().lower()
+    if raw == "all":
+        return "all"
+    try:
+        val = int(raw)
+    except (TypeError, ValueError):
+        return DEFAULT_TRIGGERED_LIMIT
+    if val <= 0:
+        return DEFAULT_TRIGGERED_LIMIT
+    return min(val, MAX_TRIGGERED_LIMIT)
+
+
 @login_required
 def index(request):
     scope = _scope(request)
     source = _source(request)
+    triggered_limit = _triggered_limit(request)
     modules = None if source == "all" else [source]
 
-    analysis = analyze_for_user(request.user, scope=scope)
-    rich = build_rich_summary(analysis, thoughts_for_mode(request.user, scope=scope))
+    analysis = analyze_for_user(request.user, scope=scope, modules=modules)
+    rich = build_rich_summary(
+        analysis,
+        thoughts_for_mode(request.user, scope=scope, modules=modules),
+    )
     reality = build_reality(request.user, scope=scope, modules=modules)
 
     reality_preview = {}
@@ -204,7 +225,12 @@ def index(request):
         }
 
     reality_dimension_cards = _build_reality_dimension_cards(reality)
-    triggered_sentences = reality.get("triggered_sentences") if isinstance(reality, dict) else []
+    all_triggered = reality.get("triggered_sentences") if isinstance(reality, dict) else []
+    triggered_total = len(all_triggered)
+    if triggered_limit == "all":
+        triggered_sentences = all_triggered[:MAX_TRIGGERED_LIMIT]
+    else:
+        triggered_sentences = all_triggered[:triggered_limit]
 
     breakdown = [
         {"theme": theme, "count": count}
@@ -233,6 +259,7 @@ def index(request):
     random_thought, moment_insight = _pick_distinct_insights(
         request.user,
         scope,
+        modules=modules,
         exclude_texts=avoid_headlines + [recent_insight],
     )
 
@@ -250,6 +277,10 @@ def index(request):
         "reality_preview": reality_preview,
         "reality_dimension_cards": reality_dimension_cards,
         "triggered_sentences": triggered_sentences,
+        "triggered_total": triggered_total,
+        "triggered_limit": triggered_limit,
+        "triggered_limit_choices": TRIGGERED_LIMIT_CHOICES,
+        "max_triggered_limit": MAX_TRIGGERED_LIMIT,
         "breakdown": breakdown,
         "strengths": strengths,
         "blockers": blockers,
@@ -266,7 +297,9 @@ def index(request):
 @require_POST
 def next_insight(request):
     mode = "all" if request.POST.get("mode") == "all" else "today"
-    pool = _insight_pool(thoughts_for_mode(request.user, scope=mode))
+    source = _source(request)
+    modules = None if source == "all" else [source]
+    pool = _insight_pool(thoughts_for_mode(request.user, scope=mode, modules=modules))
     current = (request.POST.get("current") or "").strip().lower()
     candidates = [t for t in pool if t.lower() != current] or pool
     return JsonResponse({"text": random.choice(candidates) if candidates else ""})

@@ -1,3 +1,5 @@
+import re
+
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 from django.utils import timezone
@@ -8,6 +10,106 @@ def _safe(fn, default):
         return fn()
     except Exception:
         return default
+
+
+def _clean_preview_text(text, max_sentences=3, max_chars=240):
+    """Strip leading metadata lines and return up to 3 calm sentences."""
+    if not text:
+        return ""
+    cleaned = re.sub(
+        r"^\s*(time|date)\s*:\s*[^\n]+(\n|$)",
+        "",
+        str(text).strip(),
+        flags=re.IGNORECASE,
+    )
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    if not cleaned:
+        return ""
+
+    sentences = re.split(r"(?<=[.!?])\s+", cleaned)
+    preview = " ".join(sentences[:max_sentences]).strip()
+    if len(preview) > max_chars:
+        preview = preview[:max_chars].rsplit(" ", 1)[0].rstrip(".,;:") + "…"
+    return preview
+
+
+def _cap_preview_sentences(items, max_total_sentences=3):
+    """Ensure Dashboard Current Reality preview never exceeds 3 sentences total."""
+    capped = []
+    used_sentences = 0
+    for item in items or []:
+        if used_sentences >= max_total_sentences:
+            break
+        raw_text = _clean_preview_text(item.get("text") or "", max_sentences=3, max_chars=260)
+        if not raw_text:
+            continue
+        sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", raw_text) if s.strip()]
+        remaining = max_total_sentences - used_sentences
+        take = sents[:remaining]
+        if not take:
+            continue
+        used_sentences += len(take)
+        entry = dict(item)
+        entry["text"] = " ".join(take).strip()
+        capped.append(entry)
+    return capped
+
+
+def _build_reality_preview(reality):
+    reality = reality or {}
+    dims = reality.get("dimensions") or {}
+
+    raw_preview = reality.get("dashboard_preview") or []
+    preview_items = _cap_preview_sentences(raw_preview, max_total_sentences=3)
+
+    # Fallback if an older/stubbed reality dict is passed without dashboard_preview.
+    if not preview_items:
+        fallback_lanes = [
+            ("ATTENTION", "attention", "Awareness"),
+            ("FRICTION", "friction", "Resistance"),
+            ("DIRECTION", "direction", "Agency"),
+        ]
+        built = []
+        for dim_key, field_key, fallback_tag in fallback_lanes:
+            text = _clean_preview_text(reality.get(field_key), max_sentences=1, max_chars=180)
+            if not text:
+                continue
+            dim_meta = dims.get(dim_key) or {}
+            built.append({
+                "lane": dim_key,
+                "text": text,
+                "triggers": dim_meta.get("triggers") or [fallback_tag],
+                "why": dim_meta.get("why") or f"{fallback_tag} signal",
+                "source_module": "current_reality",
+                "source_label": f"Current Reality · {fallback_tag}",
+                "entry_url": "/current-reality/",
+                "is_fallback": bool(dim_meta.get("is_fallback")),
+            })
+        preview_items = _cap_preview_sentences(built, max_total_sentences=3)
+
+    attention_dim = dims.get("ATTENTION") or {}
+    friction_dim = dims.get("FRICTION") or {}
+    direction_dim = dims.get("DIRECTION") or {}
+
+    return {
+        "items": preview_items,
+        "sentence_count": sum(
+            len([s for s in re.split(r"(?<=[.!?])\s+", (it.get("text") or "").strip()) if s.strip()])
+            for it in preview_items
+        ),
+        "attention": _clean_preview_text(reality.get("attention"), max_sentences=3, max_chars=220),
+        "attention_triggers": attention_dim.get("triggers") or [],
+        "attention_why": attention_dim.get("why") or "",
+        "friction": _clean_preview_text(reality.get("friction"), max_sentences=3, max_chars=180),
+        "friction_triggers": friction_dim.get("triggers") or [],
+        "friction_why": friction_dim.get("why") or "",
+        "direction": _clean_preview_text(reality.get("direction"), max_sentences=3, max_chars=180),
+        "direction_triggers": direction_dim.get("triggers") or [],
+        "direction_why": direction_dim.get("why") or "",
+        "suggested_focus": _clean_preview_text(
+            reality.get("suggested_focus"), max_sentences=1, max_chars=160
+        ),
+    }
 
 
 def _reflection_signals(user, scope="30d"):
@@ -58,12 +160,13 @@ def _extract_theme_counts(past_data):
 def _summarize_present(reality, present_data, thoughts_today, plan):
     """Build concrete Present card data from reality + timeline + today's plan."""
     present_data = present_data or {}
-    attention = str((reality or {}).get("attention") or "").strip()
-    friction = str((reality or {}).get("friction") or "").strip()
-    recent_insight = str((reality or {}).get("recent_insight") or "").strip()
-    suggested_focus = str((reality or {}).get("suggested_focus") or "").strip()
+    attention = _clean_preview_text((reality or {}).get("attention"), max_sentences=3, max_chars=220)
+    friction = _clean_preview_text((reality or {}).get("friction"), max_sentences=3, max_chars=180)
+    recent_insight = _clean_preview_text((reality or {}).get("recent_insight"), max_sentences=2, max_chars=180)
+    suggested_focus = _clean_preview_text(
+        (reality or {}).get("suggested_focus"), max_sentences=1, max_chars=160
+    )
 
-    # Avoid repeating the hero's Suggested Focus verbatim inside Present's Friction line.
     if friction and suggested_focus and friction.lower() in suggested_focus.lower():
         friction = ""
 
@@ -151,10 +254,13 @@ def home(request):
         "change": "",
         "recent_insight": "",
         "suggested_focus": "",
+        "dimensions": {},
+        "dashboard_preview": [],
     }
 
     context = {
         "reality": reality,
+        "reality_preview": _build_reality_preview(reality),
         "thoughts_today": 0,
         "today_plan": None,
         "alignment_progress": 0,
@@ -197,6 +303,7 @@ def home(request):
         return build_reality(user, "today")
 
     context["reality"] = _safe(_load_reality, reality)
+    context["reality_preview"] = _build_reality_preview(context["reality"])
     context["reflection_signals"] = _reflection_signals(user, scope="30d")
 
     def _alignment():

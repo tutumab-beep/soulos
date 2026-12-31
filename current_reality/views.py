@@ -1,4 +1,5 @@
 import random
+import re
 
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
@@ -29,10 +30,80 @@ SOURCES = [
     "thought_capture",
     "soullog",
     "daily_alignment",
+    "soul_reflection",
     "soul_navigation",
     "soul_anticipate",
     "core_healing_path",
 ]
+
+DIMENSION_CARDS_META = [
+    ("ATTENTION", "Attention", "What keeps appearing?"),
+    ("MEANING", "Meaning", "What feels significant?"),
+    ("FRICTION", "Friction", "What creates resistance?"),
+    ("DIRECTION", "Direction", "Where am I moving?"),
+    ("PATTERNS", "Patterns", "What repeats?"),
+    ("CHANGE", "Change", "What is different?"),
+]
+
+
+def _clean_preview_text(text, max_sentences=3, max_chars=260):
+    """Strip leading Time/Date metadata and return up to 3 calm sentences."""
+    if not text:
+        return ""
+    cleaned = re.sub(
+        r"^\s*(time|date)\s*:\s*[^\n]+(\n|$)",
+        "",
+        str(text).strip(),
+        flags=re.IGNORECASE,
+    )
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    if not cleaned:
+        return ""
+
+    sentences = re.split(r"(?<=[.!?])\s+", cleaned)
+    preview = " ".join(sentences[:max_sentences]).strip()
+    if len(preview) > max_chars:
+        preview = preview[:max_chars].rsplit(" ", 1)[0].rstrip(".,;:") + "…"
+    return preview
+
+
+def _build_reality_dimension_cards(reality):
+    """Build template-ready dimension cards with triggers, per-trigger sources, and bucket items."""
+    reality = reality if isinstance(reality, dict) else {}
+    dims = reality.get("dimensions") or {}
+    buckets = reality.get("dimension_buckets") or {}
+    cards = []
+
+    for key, label, question in DIMENSION_CARDS_META:
+        dim_info = dims.get(key) or {}
+        raw_value = reality.get(key.lower()) or dim_info.get("value") or ""
+        triggers = dim_info.get("triggers") or []
+        trigger_sources = dim_info.get("trigger_sources") or {}
+        trigger_sources_list = [
+            trigger_sources[tag]
+            for tag in triggers
+            if tag in trigger_sources
+        ]
+        bucket_items = buckets.get(key) or []
+
+        cards.append({
+            "key": key,
+            "label": label,
+            "question": question,
+            "value": _clean_preview_text(raw_value, max_sentences=1, max_chars=240),
+            "triggers": triggers,
+            "trigger_sources": trigger_sources,
+            "trigger_sources_list": trigger_sources_list,
+            "bucket_items": bucket_items,
+            "bucket_count": len(bucket_items),
+            "source_label": dim_info.get("source_label") or "",
+            "source_module": dim_info.get("source_module") or "",
+            "entry_url": dim_info.get("entry_url") or "/current-reality/",
+            "why": dim_info.get("why") or "",
+            "is_fallback": bool(dim_info.get("is_fallback")),
+        })
+
+    return cards
 
 
 def _insight_pool(titles):
@@ -111,9 +182,23 @@ def _source(request):
 def index(request):
     scope = _scope(request)
     source = _source(request)
+    modules = None if source == "all" else [source]
+
     analysis = analyze_for_user(request.user, scope=scope)
     rich = build_rich_summary(analysis, thoughts_for_mode(request.user, scope=scope))
-    reality = build_reality(request.user, scope=scope)
+    reality = build_reality(request.user, scope=scope, modules=modules)
+
+    reality_preview = {}
+    if isinstance(reality, dict):
+        reality_preview = {
+            "attention": _clean_preview_text(reality.get("attention"), max_sentences=3, max_chars=240),
+            "friction": _clean_preview_text(reality.get("friction"), max_sentences=3, max_chars=220),
+            "direction": _clean_preview_text(reality.get("direction"), max_sentences=3, max_chars=200),
+            "dashboard_preview": reality.get("dashboard_preview") or [],
+        }
+
+    reality_dimension_cards = _build_reality_dimension_cards(reality)
+    triggered_sentences = reality.get("triggered_sentences") if isinstance(reality, dict) else []
 
     breakdown = [
         {"theme": theme, "count": count}
@@ -145,15 +230,20 @@ def index(request):
         exclude_texts=avoid_headlines + [recent_insight],
     )
 
+    unique_scopes = list(dict.fromkeys(SCOPES))
+
     context = {
         "scope": scope,
         "source": source,
-        "scopes": SCOPES,
+        "scopes": unique_scopes,
         "scope_labels": SCOPE_LABELS,
         "sources": SOURCES,
         "analysis": analysis,
         "rich": rich,
         "reality": reality,
+        "reality_preview": reality_preview,
+        "reality_dimension_cards": reality_dimension_cards,
+        "triggered_sentences": triggered_sentences,
         "breakdown": breakdown,
         "strengths": strengths,
         "blockers": blockers,

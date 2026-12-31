@@ -2,6 +2,53 @@
 {% block title %}Life Timeline - SoulOS{% endblock %}
 {% block soulos_module %}dashboard{% endblock %}
 {% block content %}
+<style>
+  .lt-trigger-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0 10px;
+  }
+
+  .lt-trigger-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.74rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(167, 139, 250, 0.35);
+    background: rgba(167, 139, 250, 0.12);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .lt-trigger-chip:hover {
+    border-color: rgba(167, 139, 250, 0.8);
+    background: rgba(167, 139, 250, 0.22);
+  }
+
+  .lt-preview-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 10px 0 12px;
+  }
+
+  .lt-preview-item {
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .lt-preview-why {
+    font-size: 0.78rem;
+    opacity: 0.78;
+    margin-top: 4px;
+  }
+</style>
+
 <div style="max-width:720px;margin:0 auto;">
   <div class="page-header">
     <h1 class="page-title">Life Timeline</h1>
@@ -11,6 +58,13 @@
   <div class="card">
     <h2>Past — What shaped me?</h2>
     {% if timeline.past.themes %}<p>{% for t in timeline.past.themes %}<span class="badge badge-secondary">{{ t }}</span> {% endfor %}</p>{% endif %}
+    {% if timeline.past.theme_triggers %}
+    <div class="lt-trigger-row" aria-label="Universal past triggers">
+      {% for tag in timeline.past.theme_triggers %}
+      <span class="lt-trigger-chip" title="Mapped from past themes">{{ tag }}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
     {% for e in timeline.past.insights %}<p><strong>Major insight:</strong> {{ e.content|truncatechars:200 }}</p>{% endfor %}
     {% for h in timeline.past.healing_insights %}<p><strong>Healing insight:</strong> {{ h|truncatechars:200 }}</p>{% endfor %}
     {% for d in timeline.past.diaries %}<p><a href="{% url 'soullog:diary_detail' d.id %}">{{ d.date|date:"d M Y" }}</a> — {{ d.summary|truncatechars:140 }}</p>{% endfor %}
@@ -20,10 +74,31 @@
 
   <div class="card">
     <h2>Present — What needs attention?</h2>
-    <p><strong>Attention:</strong> {{ timeline.present.reality.attention|default:"—" }}</p>
-    <p><strong>Friction:</strong> {{ timeline.present.reality.friction|default:"—" }}</p>
-    <p><strong>Direction:</strong> {{ timeline.present.reality.direction|default:"—" }}</p>
-    {% if timeline.present.reality.recent_insight %}<p><strong>Recent insight:</strong> {{ timeline.present.reality.recent_insight }}</p>{% endif %}
+    <p><strong>Attention:</strong> {{ timeline.present.reality.attention|truncatechars:200|default:"—" }}</p>
+    <p><strong>Friction:</strong> {{ timeline.present.reality.friction|truncatechars:200|default:"—" }}</p>
+    <p><strong>Direction:</strong> {{ timeline.present.reality.direction|truncatechars:200|default:"—" }}</p>
+    {% if timeline.present.reality.recent_insight %}<p><strong>Recent insight:</strong> {{ timeline.present.reality.recent_insight|truncatechars:200 }}</p>{% endif %}
+
+    {% if timeline.present.reality_preview %}
+    <div class="lt-preview-list" aria-label="Triggered present preview">
+      {% for item in timeline.present.reality_preview %}
+      <div class="lt-preview-item">
+        <div>{{ item.text }}</div>
+        <div class="lt-trigger-row">
+          {% for tag in item.triggers %}
+          <a href="{{ item.entry_url|default:'/current-reality/' }}"
+             class="lt-trigger-chip"
+             title="Module: {{ item.source_label }} · Why: {{ item.why }}">
+            {{ tag }} ↗
+          </a>
+          {% endfor %}
+        </div>
+        {% if item.why %}<div class="lt-preview-why">Why: {{ item.why }}</div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
     <p><a href="{% url 'current_reality:index' %}">Open Current Reality</a> · <a href="{% url 'core_healing_path:dashboard' %}">Core Healing Path</a></p>
   </div>
   <p style="text-align:center;" class="text-muted">↓</p>

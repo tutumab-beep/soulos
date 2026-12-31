@@ -44,6 +44,10 @@
         transform: rotate(90deg);
     }
 
+    .db-ppf-details:not([open]) .db-ppf-summary {
+        opacity: 0.92;
+    }
+
     .db-ppf-summary:hover .db-card-title {
         opacity: 0.9;
     }
@@ -74,23 +78,49 @@
         background: rgba(255, 255, 255, 0.06);
     }
 
-    .db-action-link {
+    .db-trigger-row {
         display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 6px;
+    }
+
+    .db-trigger-chip {
+        display: inline-flex;
         align-items: center;
-        gap: 10px;
-        padding-right: 12px;
+        gap: 4px;
+        font-size: 0.72rem;
+        padding: 2px 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(167, 139, 250, 0.35);
+        background: rgba(167, 139, 250, 0.12);
+        color: inherit;
+        text-decoration: none;
     }
 
-    .db-action-link > span:last-child {
-        margin-left: auto;
-        flex-shrink: 0;
+    .db-trigger-chip:hover {
+        border-color: rgba(167, 139, 250, 0.8);
+        background: rgba(167, 139, 250, 0.22);
     }
 
-    .db-action-link-desc {
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
+    .db-card-actions--flat {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 16px;
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .db-flat-link {
+        font-size: 0.85rem;
+        text-decoration: none;
+        opacity: 0.9;
+    }
+
+    .db-flat-link:hover {
+        opacity: 1;
+        text-decoration: underline;
     }
 
     .db-action-grid {
@@ -190,45 +220,68 @@
         <h1 class="page-title">What matters right now.</h1>
     </div>
 
-    {# HERO / PRIORITY 1: CURRENT REALITY — the universal awareness engine #}
+    {# HERO / PRIORITY 1: CURRENT REALITY — max 3 lane cards + trigger tags #}
     <section class="soul-card snapshot-card reality-hero reality-hero--compact db-hero" aria-label="Current Reality">
         <div class="snapshot-header db-card-header">
             <div>
                 <h2 class="db-hero-title">Current Reality</h2>
-                <p class="db-card-eyebrow">What is happening now</p>
+                <p class="db-card-eyebrow">What is happening now · {{ reality_preview.sentence_count|default:0 }}/3 preview sentences</p>
             </div>
             <a href="{% url 'current_reality:index' %}" class="btn btn-primary db-hero-cta">Open Full Reality <span aria-hidden="true">→</span></a>
         </div>
+
         <div class="reality-dimensions reality-dimensions--compact db-dimensions">
             <div class="reality-dimension">
                 <span class="snapshot-label">Attention</span>
-                <span class="reality-value">{{ reality.attention|default:"—" }}</span>
+                <span class="reality-value">{{ reality_preview.attention|default:reality.attention|default:"—" }}</span>
+                {% if reality_preview.attention_triggers %}
+                <div class="db-trigger-row">
+                    {% for tag in reality_preview.attention_triggers %}
+                    <span class="db-trigger-chip" title="{{ reality_preview.attention_why }}">{{ tag }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
             </div>
             <div class="reality-dimension">
                 <span class="snapshot-label">Friction</span>
-                <span class="reality-value">{{ reality.friction|default:"—" }}</span>
+                <span class="reality-value">{{ reality_preview.friction|default:reality.friction|default:"—" }}</span>
+                {% if reality_preview.friction_triggers %}
+                <div class="db-trigger-row">
+                    {% for tag in reality_preview.friction_triggers %}
+                    <span class="db-trigger-chip" title="{{ reality_preview.friction_why }}">{{ tag }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
             </div>
             <div class="reality-dimension">
                 <span class="snapshot-label">Direction</span>
-                <span class="reality-value">{{ reality.direction|default:"—" }}</span>
+                <span class="reality-value">{{ reality_preview.direction|default:reality.direction|default:"—" }}</span>
+                {% if reality_preview.direction_triggers %}
+                <div class="db-trigger-row">
+                    {% for tag in reality_preview.direction_triggers %}
+                    <span class="db-trigger-chip" title="{{ reality_preview.direction_why }}">{{ tag }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
             </div>
         </div>
+
         {% if reality.recent_insight and "time zone" not in reality.recent_insight|lower and "debug" not in reality.recent_insight|lower %}
         <div class="insight-card db-insight">
             <div class="insight-label">Recent Insight</div>
-            <p class="insight-text">{{ reality.recent_insight|truncatechars:160 }}</p>
+            <p class="insight-text">{{ reality.recent_insight|truncatewords:26 }}</p>
         </div>
         {% endif %}
         <div class="insight-card db-insight db-insight--focus">
             <div class="insight-label">Suggested Focus</div>
-            <p class="insight-text">{{ reality.suggested_focus|default:"Capture a thought or two to see what is on your mind." }}</p>
+            <p class="insight-text">{{ reality_preview.suggested_focus|default:reality.suggested_focus|default:"Capture a thought or two to see what is on your mind."|truncatewords:24 }}</p>
         </div>
     </section>
 
     {# PRIORITY 2: PAST · PRESENT · FUTURE #}
     <div class="db-ppf-grid db-ppf-grid--collapsible">
       <section class="soul-card db-card db-card--past" aria-label="Past">
-        <details class="db-ppf-details" data-ppf-key="past" open>
+        <details class="db-ppf-details" data-ppf-key="past">
           <summary class="db-ppf-summary">
             <p class="db-card-eyebrow db-eyebrow--past">Past</p>
             <div class="db-ppf-summary-row">
@@ -250,11 +303,9 @@
             {% endif %}
 
             {% if past_summary.insight %}
-            <p class="db-card-body">{{ past_summary.insight|truncatechars:160 }}</p>
+            <p class="db-card-body">{{ past_summary.insight|truncatewords:22 }}</p>
             {% elif past_insight %}
-            <p class="db-card-body">{{ past_insight|truncatechars:160 }}</p>
-            {% else %}
-            <p class="db-card-body">No recent insights recorded yet.</p>
+            <p class="db-card-body">{{ past_insight|truncatewords:22 }}</p>
             {% endif %}
 
             <p class="db-meta">
@@ -266,16 +317,16 @@
               {% endif %}
             </p>
 
-            <div class="db-card-actions">
-              <a href="{% url 'soullog:diary_list' %}" class="db-action-link"><span class="db-action-link-name">Daily Diary</span><span class="db-action-link-desc">Review experiences you recorded.</span><span aria-hidden="true">→</span></a>
-              <a href="{% url 'awareness_recall:start' %}?next={{ request.path|urlencode }}" class="db-action-link"><span class="db-action-link-name">Awareness Recall</span><span class="db-action-link-desc">Revisit what shaped you.</span><span aria-hidden="true">→</span></a>
+            <div class="db-card-actions--flat">
+              <a href="{% url 'soullog:diary_list' %}" class="db-flat-link">Daily Diary →</a>
+              <a href="{% url 'awareness_recall:start' %}?next={{ request.path|urlencode }}" class="db-flat-link">Awareness Recall →</a>
             </div>
           </div>
         </details>
       </section>
 
       <section class="soul-card db-card db-card--present" aria-label="Present">
-        <details class="db-ppf-details" data-ppf-key="present" open>
+        <details class="db-ppf-details" data-ppf-key="present">
           <summary class="db-ppf-summary">
             <p class="db-card-eyebrow db-eyebrow--present">Present</p>
             <div class="db-ppf-summary-row">
@@ -291,32 +342,22 @@
               {% endif %}
             </div>
 
-            {% if present_summary.friction %}
-            <p class="db-card-body"><strong>Friction:</strong> {{ present_summary.friction|truncatechars:140 }}</p>
-            {% elif present_summary.recent_insight %}
-            <p class="db-card-body">{{ present_summary.recent_insight|truncatechars:140 }}</p>
-            {% elif reality.suggested_focus %}
-            <p class="db-card-body">{{ reality.suggested_focus|truncatechars:140 }}</p>
-            {% else %}
-            <p class="db-card-body">Capture a thought to see what needs attention.</p>
-            {% endif %}
-
             {% if present_summary.healing_step %}
-            <p class="db-meta">Core healing step: {{ present_summary.healing_step|truncatechars:90 }}</p>
-            {% elif reality.attention %}
-            <p class="db-meta">Active awareness: {{ reality.attention }}</p>
+            <p class="db-card-body">Next step: {{ present_summary.healing_step|truncatewords:18 }}</p>
+            {% else %}
+            <p class="db-card-body">Review your active friction and signals in Current Reality.</p>
             {% endif %}
 
-            <div class="db-card-actions">
-              <a href="{% url 'current_reality:index' %}" class="db-action-link db-action-link--primary"><span class="db-action-link-name">Current Reality</span><span class="db-action-link-desc">See what needs attention now.</span><span aria-hidden="true">→</span></a>
-              <a href="{% url 'core_healing_path:dashboard' %}" class="db-action-link"><span class="db-action-link-name">Core Healing</span><span class="db-action-link-desc">Work through this, step by step.</span><span aria-hidden="true">→</span></a>
+            <div class="db-card-actions--flat">
+              <a href="{% url 'current_reality:index' %}" class="db-flat-link">Current Reality →</a>
+              <a href="{% url 'core_healing_path:dashboard' %}" class="db-flat-link">Core Healing →</a>
             </div>
           </div>
         </details>
       </section>
 
       <section class="soul-card db-card db-card--future" aria-label="Future">
-        <details class="db-ppf-details" data-ppf-key="future" open>
+        <details class="db-ppf-details" data-ppf-key="future">
           <summary class="db-ppf-summary">
             <p class="db-card-eyebrow db-eyebrow--future">Future</p>
             <div class="db-ppf-summary-row">
@@ -332,7 +373,7 @@
             {% endif %}
 
             {% if desired_future.statement %}
-            <p class="db-card-body">{{ desired_future.statement }}</p>
+            <p class="db-card-body">{{ desired_future.statement|truncatewords:20 }}</p>
             {% endif %}
 
             {% with score=future_summary.alignment_score|default:alignment_info.score %}
@@ -356,9 +397,9 @@
               {% endif %}
             </div>
 
-            <div class="db-card-actions">
-              <a href="{% url 'daily_alignment:dashboard' %}" class="db-action-link db-action-link--primary"><span class="db-action-link-name">Daily Alignment</span><span class="db-action-link-desc">Take one step toward your future today.</span><span aria-hidden="true">→</span></a>
-              <a href="{% url 'soul_anticipate:dashboard' %}" class="db-action-link"><span class="db-action-link-name">Soul Anticipate</span><span class="db-action-link-desc">Look ahead and choose your direction.</span><span aria-hidden="true">→</span></a>
+            <div class="db-card-actions--flat">
+              <a href="{% url 'daily_alignment:dashboard' %}" class="db-flat-link">Daily Alignment →</a>
+              <a href="{% url 'soul_anticipate:dashboard' %}" class="db-flat-link">Soul Anticipate →</a>
             </div>
           </div>
         </details>
@@ -373,7 +414,7 @@
         <p class="db-card-body">Your evolution over time — where you came from, what needs attention, and where you are going, in one place.</p>
         <p class="db-timeline-steps" aria-label="Past, Present, Future">
           <span><strong>Past</strong>{% if past_themes %} · {{ past_themes|first }}{% endif %}</span><span aria-hidden="true">→</span>
-          <span><strong>Present</strong>{% if reality.attention %} · {{ reality.attention|truncatechars:32 }}{% endif %}</span><span aria-hidden="true">→</span>
+          <span><strong>Present</strong>{% if reality_preview.attention|default:reality.attention %} · {{ reality_preview.attention|default:reality.attention|truncatechars:32 }}{% endif %}</span><span aria-hidden="true">→</span>
           <span><strong>Future</strong>{% if desired_future.direction %} · {{ desired_future.direction|truncatechars:32 }}{% endif %}</span>
         </p>
       </div>
@@ -416,7 +457,7 @@
                 <span class="db-action-top"><span class="db-action-name">Analysis</span><span class="db-action-tag">Lens</span></span>
                 <span class="db-action-desc">Cross-module patterns, drift, and signals across your timeline.</span>
                 <span class="db-action-top">
-                    <span class="db-action-meta">{% if reality.friction %}Friction: {{ reality.friction|truncatechars:42 }}{% else %}Review patterns &amp; friction{% endif %}</span>
+                    <span class="db-action-meta">{% if reality_preview.friction|default:reality.friction %}Friction: {{ reality_preview.friction|default:reality.friction|truncatechars:42 }}{% else %}Review patterns &amp; friction{% endif %}</span>
                     <span class="db-action-arrow" aria-hidden="true">→</span>
                 </span>
             </a>
@@ -428,14 +469,14 @@
       <div class="db-footer-text">
         <p class="db-card-eyebrow">What should I do next?</p>
         <p class="db-footer-focus">
-          {% if reality.suggested_focus %}
+          {% if reality_preview.suggested_focus|default:reality.suggested_focus %}
             Turn your current focus into one small check-in or open Full Reality to break it down.
           {% else %}
             Capture a thought to see what needs attention.
           {% endif %}
         </p>
       </div>
-      {% if reality.suggested_focus %}
+      {% if reality_preview.suggested_focus|default:reality.suggested_focus %}
       <a href="{% url 'current_reality:index' %}" class="btn btn-primary db-footer-cta">Act on this focus <span aria-hidden="true">→</span></a>
       {% else %}
       <a href="{% url 'soullog:journal' %}" class="btn btn-primary db-footer-cta">Capture a thought <span aria-hidden="true">→</span></a>
@@ -447,7 +488,7 @@
 <script>
 (function () {
     'use strict';
-    var storageKey = 'soulos_ppf_open_state_v1';
+    var storageKey = 'soulos_ppf_open_state_v2';
     var detailsList = Array.prototype.slice.call(document.querySelectorAll('.db-ppf-details[data-ppf-key]'));
     if (!detailsList.length) return;
 

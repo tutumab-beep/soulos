@@ -1,23 +1,21 @@
 """SoulOS Universal Awareness Engine.
 
-Six universal human dimensions. Every module contributes signals; this engine
-turns those signals into a single, clear answer to "What should I know right now?"
+Six universal human dimensions + universal domain/state trigger tagging.
+Every module contributes signals with source provenance; this engine produces:
+- Dashboard preview items (capped at 3 sentences with triggers & why)
+- Full Reality triggered sentences (all sentences matching >= 1 trigger,
+  each with hover source metadata, dimension tags, and click-through entry_url)
+- Backward-compatible dimension keys (ATTENTION, MEANING, FRICTION,
+  DIRECTION, PATTERNS, CHANGE) with sentence-level anti-duplicate routing,
+  per-trigger source maps, and per-dimension buckets for collapsed details.
 
-Dimensions:
-    ATTENTION  - What keeps appearing?
-    MEANING    - What feels significant?
-    FRICTION   - What creates resistance?
-    DIRECTION  - Where am I moving?
-    PATTERNS   - What repeats?
-    CHANGE     - What is different?
-
-No AI, no APIs, no ML. Keyword/phrase matching only. Reuses the existing
-reality_engine THEMES as a signal source so nothing is lost, but presents the
-result in universal, non-clinical language.
+No AI, no APIs, no ML. Deterministic keyword/phrase matching only.
 """
 
 from datetime import timedelta
+import re
 
+from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 
 
@@ -39,7 +37,6 @@ SCOPE_DAYS = {
     "90d": 90,
 }
 
-
 # ── Universal dimension keyword signals ─────────────────────────────
 DIMENSION_SIGNALS = {
     "ATTENTION": [
@@ -59,12 +56,13 @@ DIMENSION_SIGNALS = {
         "doubt", "doubting", "tired", "tension", "stress", "stressed",
         "overwhelm", "overwhelmed", "procrastinat", "later", "tomorrow",
         "can't", "cannot", "blocked", "blocker", "struggle", "struggling",
-        "frustrat",
+        "frustrat", "debt", "no money", "policy", "savings",
     ],
     "DIRECTION": [
         "moving", "move", "toward", "towards", "direction", "goal", "goals",
         "plan", "planning", "future", "next", "step", "steps", "path", "aim",
         "intention", "intentional", "choose", "choosing", "decision", "decide",
+        "change my ways", "live with purpose",
     ],
     "PATTERNS": [
         "pattern", "patterns", "repeat", "repeating", "recurring", "cycle",
@@ -78,12 +76,154 @@ DIMENSION_SIGNALS = {
     ],
 }
 
+# ── Universal domain & inner-state triggers (shared across modules) ─
+UNIVERSAL_TRIGGERS = {
+    # Life domains
+    "Finance": [
+        "money", "finance", "financial", "budget", "debt", "income", "bank",
+        "bill", "bills", "cost", "pay", "invest", "save", "savings", "policy",
+        "funeral", "cent", "bread", "baccarat",
+    ],
+    "Relationships": [
+        "relationship", "relationships", "partner", "wife", "husband", "friend",
+        "friends", "trust", "conflict", "argument", "lied", "lie", "talk",
+    ],
+    "Family": [
+        "family", "mother", "mom", "father", "dad", "nephew", "aunty", "uncle",
+        "home", "household",
+    ],
+    "Work / Career": [
+        "work", "job", "career", "project", "client", "deploy", "code",
+        "deadline", "recruiter", "interview", "office",
+    ],
+    "Health / Body": [
+        "health", "sleep", "pain", "body", "workout", "recovery", "energy",
+        "sick", "ill",
+    ],
+    "Rest / Sleep": [
+        "tired", "exhausted", "fatigue", "rest", "sleep", "awake", "insomnia",
+    ],
+    "Learning": [
+        "learn", "learned", "learning", "study", "book", "read", "course",
+        "understand", "freud",
+    ],
+    "Identity / Self": [
+        "identity", "who i am", "man i want to be", "myself", "character",
+        "perception", "humble", "humbled",
+    ],
+    "Truth / Voice": [
+        "truth", "honest", "speak", "speaking", "voice", "lie", "lied", "secret",
+    ],
+    # Inner states & triggers
+    "Dreams / Subconscious": [
+        "dream", "dreams", "nightmare", "symbol", "subconscious",
+    ],
+    "Stress / Overwhelm": [
+        "stress", "stressed", "overwhelm", "overwhelmed", "pressure", "burnout",
+        "tension",
+    ],
+    "Fear / Anxiety": [
+        "fear", "fears", "afraid", "anxious", "anxiety", "worry", "worried",
+        "dangerous", "demonic",
+    ],
+    "Healing / Repair": [
+        "heal", "healing", "repair", "fixed", "forgive", "relief", "relieved",
+        "recover",
+    ],
+    "Boundaries": [
+        "boundary", "boundaries", "say no", "limit", "limits", "crossed",
+    ],
+    "Grief / Loss": [
+        "grief", "loss", "passed away", "funeral", "cry", "cried", "hurt",
+        "miss",
+    ],
+    "Meaning / Insight": [
+        "meaning", "meanings", "significant", "insight", "realized",
+        "connected", "purpose",
+    ],
+    "Decision / Choice": [
+        "decide", "decision", "choose", "choice", "option", "commit",
+    ],
+    "Alignment / Drift": [
+        "align", "alignment", "drift", "drifting", "off track", "intentional",
+    ],
+}
 
-def _match_dimension(text, keywords):
+DIMENSION_TRIGGER_PREFERENCE = {
+    "ATTENTION": ["Dreams / Subconscious", "Stress / Overwhelm", "Meaning / Insight"],
+    "MEANING": ["Meaning / Insight", "Identity / Self", "Dreams / Subconscious"],
+    "FRICTION": ["Finance", "Fear / Anxiety", "Grief / Loss", "Stress / Overwhelm", "Boundaries"],
+    "DIRECTION": ["Alignment / Drift", "Decision / Choice", "Truth / Voice", "Work / Career"],
+    "PATTERNS": ["Dreams / Subconscious", "Relationships", "Family", "Healing / Repair"],
+    "CHANGE": ["Identity / Self", "Healing / Repair", "Learning", "Truth / Voice"],
+}
+
+
+def _match_keywords(text, keywords):
     t = (text or "").lower()
     if not t:
-        return False
-    return any(kw in t for kw in keywords)
+        return []
+    hits = []
+    for kw in keywords:
+        if " " in kw:
+            if kw in t:
+                hits.append(kw)
+        else:
+            if re.search(r"\b" + re.escape(kw) + r"\w*\b", t):
+                hits.append(kw)
+    return hits
+
+
+def _match_dimension(text, keywords):
+    return bool(_match_keywords(text, keywords))
+
+
+def _detect_triggers(text):
+    matched = []
+    reasons = []
+    for tag, keywords in UNIVERSAL_TRIGGERS.items():
+        hits = _match_keywords(text, keywords)
+        if hits:
+            matched.append(tag)
+            reasons.append(f"{tag} ({', '.join(hits[:2])})")
+    return matched, reasons
+
+
+def _detect_dimensions(text, triggers=None):
+    matched = [
+        dim for dim, keywords in DIMENSION_SIGNALS.items()
+        if _match_dimension(text, keywords)
+    ]
+    trig_list = triggers if triggers is not None else _detect_triggers(text)[0]
+    for dim, pref_tags in DIMENSION_TRIGGER_PREFERENCE.items():
+        if any(tag in trig_list for tag in pref_tags) and dim not in matched:
+            matched.append(dim)
+    return matched
+
+
+def _strip_metadata_prefix(text):
+    cleaned = re.sub(
+        r"^\s*(time|date)\s*:\s*[^\n]+(\n|$)",
+        "",
+        str(text or "").strip(),
+        flags=re.IGNORECASE,
+    )
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
+def _split_sentences(text):
+    cleaned = _strip_metadata_prefix(text)
+    if not cleaned:
+        return []
+    parts = re.split(r"(?<=[.!?])\s+", cleaned)
+    return [p.strip() for p in parts if len(p.strip()) >= 3]
+
+
+def _safe_reverse(name, fallback, **kwargs):
+    try:
+        return reverse(name, kwargs=kwargs) if kwargs else reverse(name)
+    except NoReverseMatch:
+        return fallback
 
 
 def _scope_cutoff(scope):
@@ -104,15 +244,10 @@ def _filter_scope(qs, scope, date_field="created_at"):
     return qs.filter(**{f"{date_field}__gte": cutoff})
 
 
-def _collect_texts(user, scope="today", modules=None):
-    """Gather text signals across modules for the scope. Defensive.
-
-    If `modules` is given (a list of module keys), only those modules are
-    collected. None = all modules (default behaviour, used by Current Reality).
-    """
+def _collect_records(user, scope="today", modules=None):
+    """Gather structured records with module provenance across SoulOS."""
     want = set(modules) if modules else None
-
-    texts = []
+    records = []
 
     if want is None or "thought_capture" in want:
         try:
@@ -130,9 +265,19 @@ def _collect_texts(user, scope="today", modules=None):
                     scope,
                     "created_at",
                 )
-            texts += [
-                t for t in qs.values_list("title", flat=True) if (t or "").strip()
-            ]
+            base_url = _safe_reverse("daily_alignment:dashboard", "/daily-alignment/")
+            for row in qs.order_by("-created_at").values("id", "title", "created_at")[:60]:
+                title = (row.get("title") or "").strip()
+                if title:
+                    dt = row.get("created_at")
+                    date_str = timezone.localtime(dt).strftime("%d %b %Y") if dt else "Today"
+                    records.append({
+                        "text": title,
+                        "source_module": "thought_capture",
+                        "source_label": f"Daily Alignment · {date_str}",
+                        "entry_url": f"{base_url}#task-{row['id']}",
+                        "full_entry_id": f"thought_capture-{row['id']}",
+                    })
         except Exception:
             pass
 
@@ -147,10 +292,18 @@ def _collect_texts(user, scope="today", modules=None):
                 cutoff = _scope_cutoff(scope)
                 if cutoff is not None:
                     plans = plans.filter(date__gte=cutoff.date())
-            for p in plans.values_list("intention", "mantra"):
-                for val in p:
-                    if (val or "").strip():
-                        texts.append(val.strip())
+            base_url = _safe_reverse("daily_alignment:dashboard", "/daily-alignment/")
+            for p in plans.order_by("-date")[:20]:
+                for field_name in ("intention", "mantra"):
+                    val = (getattr(p, field_name, "") or "").strip()
+                    if val:
+                        records.append({
+                            "text": val,
+                            "source_module": "daily_alignment",
+                            "source_label": f"Daily Plan · {p.date}",
+                            "entry_url": f"{base_url}#plan-{p.id}",
+                            "full_entry_id": f"daily_alignment-{p.id}",
+                        })
 
             reflections = DailyReflection.objects.filter(user=user)
             if scope == "today":
@@ -159,64 +312,115 @@ def _collect_texts(user, scope="today", modules=None):
                 cutoff = _scope_cutoff(scope)
                 if cutoff is not None:
                     reflections = reflections.filter(date__gte=cutoff.date())
-            for r in reflections.values_list("wins", "lessons", "gratitude"):
-                for val in r:
-                    if (val or "").strip():
-                        texts.append(val.strip())
+            for r in reflections.order_by("-date")[:20]:
+                for field_name in ("wins", "lessons", "gratitude"):
+                    val = (getattr(r, field_name, "") or "").strip()
+                    if val:
+                        records.append({
+                            "text": val,
+                            "source_module": "daily_alignment",
+                            "source_label": f"Daily Reflection · {r.date}",
+                            "entry_url": f"{base_url}#reflection-{r.id}",
+                            "full_entry_id": f"daily_reflection-{r.id}",
+                        })
         except Exception:
             pass
 
-    # Enrich with SoulLog (expression) signals — universal, not clinical.
     if want is None or "soullog" in want:
         try:
             from soullog.models import SoulLog
 
-            logs = _filter_scope(SoulLog.objects.filter(user=user), scope, "created_at")
-            texts += [
-                c for c in logs.values_list("content", flat=True) if (c or "").strip()
-            ]
+            logs = _filter_scope(
+                SoulLog.objects.filter(user=user).order_by("-created_at"),
+                scope,
+                "created_at",
+            )[:40]
+            base_url = _safe_reverse("soullog:journal", "/soullog/")
+            for log in logs:
+                content = (getattr(log, "content", "") or "").strip()
+                if content:
+                    date_str = (
+                        timezone.localtime(log.created_at).strftime("%d %b %Y")
+                        if getattr(log, "created_at", None)
+                        else "Entry"
+                    )
+                    records.append({
+                        "text": content,
+                        "source_module": "soullog",
+                        "source_label": f"SoulLog · {date_str}",
+                        "entry_url": f"{base_url}#entry-{log.id}",
+                        "full_entry_id": f"soullog-{log.id}",
+                    })
         except Exception:
             pass
 
-    # Enrich with Soul Reflection (reflections, guided answers, insights, dreams).
     if want is None or "soul_reflection" in want:
         try:
             from soul_reflection.models import Dream, Insight, Reflection
 
+            base_url = _safe_reverse("soul_reflection:dashboard", "/soul-reflection/")
             reflections = _filter_scope(
                 Reflection.objects.for_user(user).prefetch_related("answers"),
                 scope,
                 "updated_at",
-            )
+            )[:25]
             for r in reflections:
-                if r.prompt:
-                    texts.append(r.prompt)
+                dt = getattr(r, "updated_at", None)
+                date_str = timezone.localtime(dt).strftime("%d %b %Y") if dt else f"#{r.id}"
                 for ans in r.answers.all():
-                    for val in (ans.answer, ans.evidence):
-                        if val:
-                            texts.append(val)
+                    val = (ans.answer or ans.evidence or "").strip()
+                    if val:
+                        records.append({
+                            "text": val,
+                            "source_module": "soul_reflection",
+                            "source_label": f"Soul Reflection · {date_str}",
+                            "entry_url": f"{base_url}#reflection-{r.id}",
+                            "full_entry_id": f"reflection-{r.id}-{ans.id}",
+                        })
 
             insights = _filter_scope(
-                Insight.objects.for_user(user), scope, "created_at"
-            )
-            texts += [
-                c for c in insights.values_list("content", flat=True) if (c or "").strip()
-            ]
+                Insight.objects.for_user(user).order_by("-created_at"),
+                scope,
+                "created_at",
+            )[:25]
+            for ins in insights:
+                content = (getattr(ins, "content", "") or "").strip()
+                if content:
+                    dt = getattr(ins, "created_at", None)
+                    date_str = timezone.localtime(dt).strftime("%d %b %Y") if dt else f"#{ins.id}"
+                    records.append({
+                        "text": content,
+                        "source_module": "soul_reflection",
+                        "source_label": f"Soul Reflection Insight · {date_str}",
+                        "entry_url": f"{base_url}#insight-{ins.id}",
+                        "full_entry_id": f"insight-{ins.id}",
+                    })
 
-            dreams = _filter_scope(Dream.objects.for_user(user), scope, "created_at")
+            dreams = _filter_scope(
+                Dream.objects.for_user(user).order_by("-created_at"),
+                scope,
+                "created_at",
+            )[:20]
             for d in dreams:
-                for val in (
-                    d.title,
-                    d.narrative,
-                    d.feelings_on_waking,
-                    d.waking_experience,
-                ):
-                    if val:
-                        texts.append(val)
+                narrative = (d.narrative or d.feelings_on_waking or d.title or "").strip()
+                if narrative:
+                    dt = getattr(d, "created_at", None)
+                    date_str = timezone.localtime(dt).strftime("%d %b %Y") if dt else f"#{d.id}"
+                    records.append({
+                        "text": narrative,
+                        "source_module": "soul_reflection",
+                        "source_label": f"Dream Log · {date_str}",
+                        "entry_url": f"{base_url}#dream-{d.id}",
+                        "full_entry_id": f"dream-{d.id}",
+                    })
         except Exception:
             pass
 
-    return texts
+    return records
+
+
+def _collect_texts(user, scope="today", modules=None):
+    return [r["text"] for r in _collect_records(user, scope, modules)]
 
 
 def _clean(texts):
@@ -231,16 +435,62 @@ def _clean(texts):
     return out
 
 
-def analyze_dimensions(user, scope="today", modules=None):
-    """Return the six universal dimensions with evidence.
+def _build_triggered_sentences(records, limit=120):
+    items = []
+    seen = set()
+    for rec in records:
+        raw_text = rec.get("text") or ""
+        for sent in _split_sentences(raw_text):
+            key = sent.lower()
+            if key in seen:
+                continue
+            triggers, reasons = _detect_triggers(sent)
+            if not triggers:
+                continue
+            seen.add(key)
+            dims_hit = _detect_dimensions(sent, triggers=triggers)
+            items.append({
+                "text": sent,
+                "triggers": triggers,
+                "dimensions": dims_hit,
+                "why": "; ".join(reasons[:2]),
+                "source_module": rec.get("source_module", "unknown"),
+                "source_label": rec.get("source_label", "SoulOS Entry"),
+                "entry_url": rec.get("entry_url", "/current-reality/"),
+                "full_entry_id": rec.get("full_entry_id", ""),
+                "full_text": _strip_metadata_prefix(raw_text),
+            })
+            if len(items) >= limit:
+                return items
+    return items
 
-    Each dimension: {value: str, evidence: [str], count: int}
-    One insight appears once. No dimension repeats another.
-    `modules` optionally restricts collection to the given module keys.
-    """
+
+def _build_trigger_sources(triggered_sentences, triggers):
+    """Map each trigger tag to its best matching source metadata (module + date + sentence)."""
+    sources = {}
+    for tag in triggers or []:
+        match = None
+        for item in triggered_sentences or []:
+            if tag in (item.get("triggers") or []):
+                match = {
+                    "tag": tag,
+                    "source_module": item.get("source_module", "unknown"),
+                    "source_label": item.get("source_label", "SoulOS Entry"),
+                    "entry_url": item.get("entry_url", "/current-reality/"),
+                    "sentence": item.get("text", ""),
+                }
+                break
+        if match:
+            sources[tag] = match
+    return sources
+
+
+def analyze_dimensions(user, scope="today", modules=None):
+    """Return the six universal dimensions with evidence."""
     texts = _clean(_collect_texts(user, scope, modules))
 
     result = {}
+    used_values = set()
     for dim, keywords in DIMENSION_SIGNALS.items():
         evidence = []
         for t in texts:
@@ -248,8 +498,17 @@ def analyze_dimensions(user, scope="today", modules=None):
                 evidence.append(t)
             if len(evidence) >= 3:
                 break
+        primary = ""
+        for ev in evidence:
+            if ev not in used_values:
+                primary = ev
+                break
+        if not primary and evidence:
+            primary = evidence[0]
+        if primary:
+            used_values.add(primary)
         result[dim] = {
-            "value": evidence[0] if evidence else "",
+            "value": primary,
             "evidence": evidence,
             "count": len(evidence),
         }
@@ -261,27 +520,102 @@ def _first(dims, key):
 
 
 def build_reality(user, scope="today", modules=None):
-    """Build the Current Reality answer: six dimensions + insight + focus.
+    """Build Current Reality with sentence-level dimensions, per-trigger
+    source maps, per-dimension buckets, 3-sentence dashboard preview, and provenance."""
+    records = [
+        r for r in _collect_records(user, scope, modules)
+        if len((r.get("text") or "").strip()) >= 3
+        and (r.get("text") or "").strip().lower() not in {"test", "asdf", "blah", "x", "xx", "n/a", "na"}
+    ]
 
-    Returns a dict ready for the template. Concise, useful, universal.
-    `modules` optionally restricts the analysis to the given module keys.
-    """
-    raw_texts = _collect_texts(user, scope, modules)
-    cleaned_texts = _clean(raw_texts)
+    triggered_sentences = _build_triggered_sentences(records)
 
+    dimension_buckets = {dim: [] for dim in DIMENSION_SIGNALS}
+    for item in triggered_sentences:
+        for dim in item.get("dimensions") or []:
+            if dim in dimension_buckets and len(dimension_buckets[dim]) < 12:
+                dimension_buckets[dim].append(item)
+
+    # Pick one distinct strongest triggering sentence per dimension when alternatives exist.
+    used_dim_sentences = set()
     dims = {}
     for dim, keywords in DIMENSION_SIGNALS.items():
-        evidence = []
-        for t in cleaned_texts:
-            if _match_dimension(t, keywords) and t not in evidence:
-                evidence.append(t)
-            if len(evidence) >= 3:
+        pref_tags = DIMENSION_TRIGGER_PREFERENCE.get(dim, [])
+        candidates = [
+            item for item in triggered_sentences
+            if any(t in item["triggers"] for t in pref_tags)
+        ] or [
+            item for item in triggered_sentences
+            if _match_dimension(item["text"], keywords)
+        ]
+
+        chosen = None
+        is_fallback = False
+        for item in candidates:
+            if item["text"] not in used_dim_sentences:
+                chosen = item
                 break
+        if chosen is None and candidates:
+            chosen = candidates[0]
+            is_fallback = True
+
+        if chosen:
+            used_dim_sentences.add(chosen["text"])
+            primary = chosen["text"]
+            triggers = chosen["triggers"]
+            why = chosen["why"]
+            evidence = [c["text"] for c in candidates[:3]]
+            source_label = chosen["source_label"]
+            source_module = chosen["source_module"]
+            entry_url = chosen["entry_url"]
+        else:
+            primary = ""
+            triggers = []
+            why = "No trigger match"
+            evidence = []
+            source_label = ""
+            source_module = ""
+            entry_url = "/current-reality/"
+
+        trigger_sources = _build_trigger_sources(triggered_sentences, triggers)
         dims[dim] = {
-            "value": evidence[0] if evidence else "",
+            "value": primary,
             "evidence": evidence,
             "count": len(evidence),
+            "triggers": triggers,
+            "trigger_sources": trigger_sources,
+            "source_label": source_label,
+            "source_module": source_module,
+            "entry_url": entry_url,
+            "why": why,
+            "is_fallback": is_fallback,
         }
+
+    # Dashboard preview: strictly capped at 3 sentences across Current Reality.
+    dashboard_preview = []
+    used_lanes = set()
+    for lane in ("ATTENTION", "FRICTION", "DIRECTION"):
+        pref = DIMENSION_TRIGGER_PREFERENCE.get(lane, [])
+        chosen = None
+        for item in triggered_sentences:
+            if item["text"] in {p["text"] for p in dashboard_preview}:
+                continue
+            if any(t in item["triggers"] for t in pref):
+                chosen = item
+                break
+        if chosen is None:
+            for item in triggered_sentences:
+                if item["text"] not in {p["text"] for p in dashboard_preview}:
+                    chosen = item
+                    break
+        if chosen:
+            entry = dict(chosen)
+            entry["lane"] = lane
+            entry["is_duplicate_lane"] = lane in used_lanes
+            used_lanes.add(lane)
+            dashboard_preview.append(entry)
+        if len(dashboard_preview) >= 3:
+            break
 
     attention = _first(dims, "ATTENTION")
     meaning = _first(dims, "MEANING")
@@ -290,16 +624,20 @@ def build_reality(user, scope="today", modules=None):
     patterns = _first(dims, "PATTERNS")
     change = _first(dims, "CHANGE")
 
-    recent_insight = meaning or change or attention or ""
+    recent_insight = (
+        triggered_sentences[0]["text"]
+        if triggered_sentences
+        else (_strip_metadata_prefix(meaning or change or attention or ""))
+    )
 
     if friction:
-        suggested_focus = f"Something difficult keeps showing up: {friction[:80]}"
+        suggested_focus = f"Something difficult keeps showing up: {_strip_metadata_prefix(friction)[:120]}"
     elif direction:
-        suggested_focus = f"You keep pointing toward: {direction[:80]}"
+        suggested_focus = f"You keep pointing toward: {_strip_metadata_prefix(direction)[:120]}"
     elif patterns:
-        suggested_focus = f"A pattern keeps repeating: {patterns[:80]}"
+        suggested_focus = f"A pattern keeps repeating: {_strip_metadata_prefix(patterns)[:120]}"
     elif meaning:
-        suggested_focus = f"What feels important keeps coming up: {meaning[:80]}"
+        suggested_focus = f"What feels important keeps coming up: {_strip_metadata_prefix(meaning)[:120]}"
     else:
         suggested_focus = "Capture a thought or two to see what is on your mind."
 
@@ -313,5 +651,8 @@ def build_reality(user, scope="today", modules=None):
         "recent_insight": recent_insight,
         "suggested_focus": suggested_focus,
         "dimensions": dims,
-        "text_count": len(raw_texts),
+        "dimension_buckets": dimension_buckets,
+        "triggered_sentences": triggered_sentences,
+        "dashboard_preview": dashboard_preview,
+        "text_count": len(records),
     }

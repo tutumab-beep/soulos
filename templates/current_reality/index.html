@@ -3,6 +3,122 @@
 {% block soulos_module %}current_reality{% endblock %}
 
 {% block content %}
+<style>
+    .cr-trigger-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+    }
+
+    .cr-trigger-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 0.76rem;
+        padding: 3px 9px;
+        border-radius: 999px;
+        border: 1px solid rgba(167, 139, 250, 0.35);
+        background: rgba(167, 139, 250, 0.12);
+        color: inherit;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .cr-trigger-chip:hover {
+        border-color: rgba(167, 139, 250, 0.8);
+        background: rgba(167, 139, 250, 0.22);
+    }
+
+    .cr-trigger-chip--active {
+        background: rgba(167, 139, 250, 0.35);
+        border-color: #c4b5fd;
+    }
+
+    .cr-dim-details {
+        margin-top: 8px;
+        font-size: 0.8rem;
+    }
+
+    .cr-dim-details summary {
+        cursor: pointer;
+        opacity: 0.82;
+        user-select: none;
+    }
+
+    .cr-dim-bucket-list {
+        margin: 6px 0 0;
+        padding-left: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        opacity: 0.9;
+    }
+
+    .cr-source-hover {
+        font-size: 0.82rem;
+        opacity: 0.85;
+        margin-bottom: 10px;
+    }
+
+    .cr-sentence-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 10px;
+    }
+
+    .cr-sentence-item {
+        padding: 12px 14px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.03);
+    }
+
+    .cr-sentence-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 8px;
+        font-size: 0.8rem;
+        opacity: 0.85;
+    }
+
+    .cr-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.72);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        z-index: 9999;
+    }
+
+    .cr-modal-backdrop.is-open {
+        display: flex;
+    }
+
+    .cr-modal {
+        width: 100%;
+        max-width: 720px;
+        max-height: 82vh;
+        overflow-y: auto;
+        border-radius: 14px;
+        padding: 20px;
+        background: #141222;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .cr-modal-body {
+        white-space: pre-wrap;
+        line-height: 1.55;
+        margin-top: 12px;
+    }
+</style>
+
 <div class="current-reality">
     <div class="page-header">
         <h1 class="page-title">Current Reality</h1>
@@ -13,123 +129,256 @@
         <div class="btn-group" style="flex-wrap: wrap;">
             {% for s in scopes %}
             <a href="?scope={{ s }}&source={{ source }}" class="btn btn-sm {% if scope == s %}btn-primary{% else %}btn-outline{% endif %}">
-                {% if s == 'today' %}Today{% elif s == '7d' %}7 Days{% elif s == '30d' %}30 Days{% elif s == '90d' %}90 Days{% else %}All Time{% endif %}
+                {% if s == 'today' %}Today{% elif s == '7d' %}7 Days{% elif s == '14d' %}14 Days{% elif s == '30d' %}30 Days{% elif s == '60d' %}60 Days{% elif s == '90d' %}90 Days{% else %}All Time{% endif %}
             </a>
             {% endfor %}
         </div>
     </div>
 
-    {# HERO: six universal dimensions — what should I know right now? #}
+    {# HERO: six universal dimensions — strongest sentence + collapsed details bucket #}
     <div class="card reality-hero">
+        <div class="cr-source-hover" id="cr-hero-hover-source">Dimension trigger source: hover any trigger chip</div>
         <div class="reality-dimensions">
+            {% for card in reality_dimension_cards %}
             <div class="reality-dimension">
-                <span class="snapshot-label">Attention</span>
-                <span class="reality-value">{{ reality.attention|default:"—" }}</span>
-                <span class="reality-q">What keeps appearing?</span>
+                <span class="snapshot-label">{{ card.label }}</span>
+                <span class="reality-value">{{ card.value|truncatechars:220|default:"—" }}</span>
+
+                {% if card.trigger_sources_list %}
+                <div class="cr-trigger-row">
+                    {% for src in card.trigger_sources_list|slice:":4" %}
+                    <a href="{{ src.entry_url|default:'/current-reality/' }}"
+                       class="cr-trigger-chip cr-hero-trigger"
+                       data-trigger-tag="{{ src.tag }}"
+                       data-source-label="{{ src.source_label }} ({{ src.source_module }})"
+                       title="{{ src.source_label }} ({{ src.source_module }})">
+                        {{ src.tag }} ↗
+                    </a>
+                    {% endfor %}
+                </div>
+                {% elif card.triggers %}
+                <div class="cr-trigger-row">
+                    {% for tag in card.triggers|slice:":4" %}
+                    <a href="{{ card.entry_url|default:'/current-reality/' }}"
+                       class="cr-trigger-chip cr-hero-trigger"
+                       data-trigger-tag="{{ tag }}"
+                       data-source-label="{{ card.source_label|default:'SoulOS Entry' }}"
+                       title="{{ card.source_label|default:'SoulOS Entry' }}">
+                        {{ tag }} ↗
+                    </a>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% if card.bucket_count > 1 %}
+                <details class="cr-dim-details">
+                    <summary>More in {{ card.label }} ({{ card.bucket_count }})</summary>
+                    <ul class="cr-dim-bucket-list">
+                        {% for b in card.bucket_items|slice:"1:6" %}
+                        <li>{{ b.text|truncatechars:140 }} <span class="text-muted">· {{ b.source_label }}</span></li>
+                        {% endfor %}
+                    </ul>
+                </details>
+                {% endif %}
+
+                {% if card.is_fallback %}
+                <span class="text-muted" style="font-size: 0.75rem;">Fallback signal (shared source)</span>
+                {% endif %}
+                <span class="reality-q">{{ card.question }}</span>
             </div>
-            <div class="reality-dimension">
-                <span class="snapshot-label">Meaning</span>
-                <span class="reality-value">{{ reality.meaning|default:"—" }}</span>
-                <span class="reality-q">What feels significant?</span>
-            </div>
-            <div class="reality-dimension">
-                <span class="snapshot-label">Friction</span>
-                <span class="reality-value">{{ reality.friction|default:"—" }}</span>
-                <span class="reality-q">What creates resistance?</span>
-            </div>
-            <div class="reality-dimension">
-                <span class="snapshot-label">Direction</span>
-                <span class="reality-value">{{ reality.direction|default:"—" }}</span>
-                <span class="reality-q">Where am I moving?</span>
-            </div>
-            <div class="reality-dimension">
-                <span class="snapshot-label">Patterns</span>
-                <span class="reality-value">{{ reality.patterns|default:"—" }}</span>
-                <span class="reality-q">What repeats?</span>
-            </div>
-            <div class="reality-dimension">
-                <span class="snapshot-label">Change</span>
-                <span class="reality-value">{{ reality.change|default:"—" }}</span>
-                <span class="reality-q">What is different?</span>
-            </div>
+            {% endfor %}
         </div>
 
         {% if reality.recent_insight %}
         <div class="insight-card" style="margin-top: var(--space-4);">
             <div class="insight-label">Recent Insight</div>
-            <p class="insight-text">{{ reality.recent_insight|truncatechars:180 }}</p>
+            <p class="insight-text">{{ reality.recent_insight|truncatechars:220 }}</p>
         </div>
         {% endif %}
 
         <div class="insight-card" style="margin-top: var(--space-3); border-left-color: var(--color-soul);">
             <div class="insight-label" style="color: var(--color-soul);">Suggested Focus</div>
-            <p class="insight-text">{{ reality.suggested_focus }}</p>
+            <p class="insight-text">{{ reality.suggested_focus|default:"Capture a thought or two to see what is on your mind."|truncatewords:26 }}</p>
         </div>
     </div>
 
-    {# DETAIL — progressive disclosure: hidden until requested #}
+    {# TRIGGERED SENTENCES: filter by dimension/trigger + sort + hover source #}
     <div class="card" style="margin-top: var(--space-4);">
-        <details class="reality-detail">
-            <summary>Patterns &amp; Themes</summary>
-            {% if breakdown %}
-            <ul class="list">
-                {% for item in breakdown %}
-                <li class="list-item">
-                    <div class="list-item-content"><span class="list-item-title">{{ item.theme }}</span></div>
-                    <span class="badge badge-primary">{{ item.count }}</span>
-                </li>
-                {% endfor %}
-            </ul>
-            {% else %}
-            <p class="text-muted">No themes detected yet. Capture more thoughts in Daily Alignment.</p>
-            {% endif %}
-        </details>
+        <h2>Triggered Sentences ({{ reality.triggered_sentences|length }})</h2>
+        <p class="text-muted">Hover a trigger to see its module source and date; click to open the source entry.</p>
+        <div class="cr-source-hover" id="cr-hover-source">Source preview: hover any trigger badge</div>
 
-        <details class="reality-detail">
-            <summary>Supporting Thoughts</summary>
-            <div class="form-group">
-                <label>Insight of the Moment</label>
-                <p id="insight-text">{{ moment_insight|default:"No thoughts captured yet." }}</p>
-                <button type="button" class="btn btn-primary btn-sm" id="next-insight-btn"
-                        data-url="{% url 'current_reality:next_insight' %}"
-                        data-scope="{{ scope }}">Next Insight</button>
-            </div>
-        </details>
+        <div class="cr-trigger-row" id="cr-filter-bar" role="group" aria-label="Filter by dimension or trigger">
+            <button type="button" class="cr-trigger-chip cr-trigger-chip--active" data-filter="ALL">All</button>
+            <button type="button" class="cr-trigger-chip" data-filter="DIM:ATTENTION">Attention</button>
+            <button type="button" class="cr-trigger-chip" data-filter="DIM:MEANING">Meaning</button>
+            <button type="button" class="cr-trigger-chip" data-filter="DIM:FRICTION">Friction</button>
+            <button type="button" class="cr-trigger-chip" data-filter="DIM:DIRECTION">Direction</button>
+            <button type="button" class="cr-trigger-chip" data-filter="DIM:PATTERNS">Patterns</button>
+            <button type="button" class="cr-trigger-chip" data-filter="DIM:CHANGE">Change</button>
+            {% for tag in analysis.universal_triggers %}
+            <button type="button" class="cr-trigger-chip" data-filter="{{ tag }}">{{ tag }}</button>
+            {% endfor %}
+
+            <select id="cr-sort-select" class="btn btn-outline btn-sm" aria-label="Sort triggered sentences" style="margin-left:auto;">
+                <option value="order">Sort: Default</option>
+                <option value="triggers-desc">Sort: Most triggers</option>
+                <option value="source-asc">Sort: Source A–Z</option>
+            </select>
+        </div>
+
+        {% if reality.triggered_sentences %}
+        <div class="cr-sentence-list" id="cr-sentence-list">
+            {% for item in reality.triggered_sentences %}
+            <article class="cr-sentence-item"
+                     data-order="{{ forloop.counter0 }}"
+                     data-trigger-count="{{ item.triggers|length }}"
+                     data-source-key="{{ item.source_label|lower }}"
+                     data-dimensions="{{ item.dimensions|join:'||' }}"
+                     data-triggers="{{ item.triggers|join:'||' }}">
+                <div>{{ item.text }}</div>
+                <div class="cr-trigger-row">
+                    {% for dim in item.dimensions %}
+                    <span class="cr-trigger-chip" title="Dimension lane">{{ dim }}</span>
+                    {% endfor %}
+                    {% for tag in item.triggers %}
+                    <a href="{{ item.entry_url }}"
+                       class="cr-trigger-chip cr-source-trigger"
+                       data-trigger-tag="{{ tag }}"
+                       data-source-label="{{ item.source_label }} ({{ item.source_module }})"
+                       title="{{ item.source_label }} ({{ item.source_module }})">
+                        {{ tag }} ↗
+                    </a>
+                    {% endfor %}
+                </div>
+                <div class="cr-sentence-meta">
+                    <span>Why: {{ item.why }}</span>
+                    <button type="button"
+                            class="btn btn-outline btn-sm cr-view-full-btn"
+                            data-title="{{ item.source_label }}"
+                            data-full-text="{{ item.full_text }}">
+                        View full entry
+                    </button>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-muted" style="margin-top: 10px;">No triggered sentences in this scope yet.</p>
+        {% endif %}
     </div>
 </div>
 
-<div class="card" style="max-width:720px;margin-top:var(--space-3);">
-  <h2>Past Influence</h2>
-  <p class="text-muted">What from your past is influencing today?</p>
-  {% if past_influence.themes %}<p>{% for t in past_influence.themes %}<span class="badge badge-secondary">{{ t }}</span> {% endfor %}</p>{% endif %}
-  {% for d in past_influence.diaries %}<p><a href="{% url 'soullog:diary_detail' d.id %}">{{ d.date|date:"d M Y" }}</a> — {{ d.summary|truncatechars:140 }}</p>{% empty %}<p class="text-muted">No recent diaries yet.</p>{% endfor %}
-  {% for h in past_influence.healing_insights %}<p class="text-muted">Healing: {{ h|truncatechars:160 }}</p>{% endfor %}
+<div class="cr-modal-backdrop" id="cr-full-modal" role="dialog" aria-modal="true" aria-labelledby="cr-modal-title">
+    <div class="cr-modal">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+            <h3 id="cr-modal-title" style="margin:0;">Full Entry</h3>
+            <button type="button" class="btn btn-outline btn-sm" id="cr-modal-close">Close</button>
+        </div>
+        <div class="cr-modal-body" id="cr-modal-body"></div>
+    </div>
 </div>
 
 <script>
 (function () {
     'use strict';
-    var btn = document.getElementById('next-insight-btn');
-    var output = document.getElementById('insight-text');
-    if (!btn || !output) return;
-    btn.addEventListener('click', function () {
-        var body = new URLSearchParams();
-        body.set('mode', btn.getAttribute('data-scope') || 'today');
-        body.set('scope', btn.getAttribute('data-scope') || 'today');
-        fetch(btn.getAttribute('data-url'), {
-            method: 'POST',
-            headers: {
-                'X-CSRFToken': '{{ csrf_token }}',
-                'Content-Type': 'application/x-www-form-urlencoded'
-            },
-            body: body.toString()
-        })
-        .then(function (r) { return r.json(); })
-        .then(function (data) {
-            if (data && data.text) output.textContent = data.text;
-        })
-        .catch(function () {});
+    var heroHoverBar = document.getElementById('cr-hero-hover-source');
+    document.querySelectorAll('.cr-hero-trigger').forEach(function (el) {
+        var show = function () {
+            if (!heroHoverBar) return;
+            var tag = el.getAttribute('data-trigger-tag') || el.textContent.replace('↗', '').trim();
+            var src = el.getAttribute('data-source-label') || '';
+            heroHoverBar.textContent = tag + (src ? ' — ' + src : '');
+        };
+        el.addEventListener('mouseenter', show);
+        el.addEventListener('focus', show);
     });
+
+    var hoverBar = document.getElementById('cr-hover-source');
+    document.querySelectorAll('.cr-source-trigger').forEach(function (el) {
+        var show = function () {
+            if (!hoverBar) return;
+            var tag = el.getAttribute('data-trigger-tag') || el.textContent.replace('↗', '').trim();
+            var src = el.getAttribute('data-source-label') || '';
+            hoverBar.textContent = tag + (src ? ' — ' + src : '');
+        };
+        el.addEventListener('mouseenter', show);
+        el.addEventListener('focus', show);
+    });
+
+    var filterBar = document.getElementById('cr-filter-bar');
+    var sentenceList = document.getElementById('cr-sentence-list');
+    var sentenceItems = Array.prototype.slice.call(document.querySelectorAll('.cr-sentence-item'));
+    var activeFilter = 'ALL';
+
+    function applyFilterAndSort() {
+        sentenceItems.forEach(function (card) {
+            var show = true;
+            if (activeFilter !== 'ALL') {
+                if (activeFilter.indexOf('DIM:') === 0) {
+                    var dim = activeFilter.slice(4);
+                    var dims = (card.getAttribute('data-dimensions') || '').split('||');
+                    show = dims.indexOf(dim) !== -1;
+                } else {
+                    var tags = (card.getAttribute('data-triggers') || '').split('||');
+                    show = tags.indexOf(activeFilter) !== -1;
+                }
+            }
+            card.style.display = show ? '' : 'none';
+        });
+
+        var sortSelect = document.getElementById('cr-sort-select');
+        if (!sentenceList || !sortSelect) return;
+        var mode = sortSelect.value;
+        var sorted = sentenceItems.slice().sort(function (a, b) {
+            if (mode === 'triggers-desc') {
+                return (Number(b.getAttribute('data-trigger-count')) || 0) - (Number(a.getAttribute('data-trigger-count')) || 0);
+            }
+            if (mode === 'source-asc') {
+                return (a.getAttribute('data-source-key') || '').localeCompare(b.getAttribute('data-source-key') || '');
+            }
+            return (Number(a.getAttribute('data-order')) || 0) - (Number(b.getAttribute('data-order')) || 0);
+        });
+        sorted.forEach(function (el) { sentenceList.appendChild(el); });
+    }
+
+    if (filterBar) {
+        filterBar.addEventListener('click', function (ev) {
+            var target = ev.target.closest('[data-filter]');
+            if (!target) return;
+            activeFilter = target.getAttribute('data-filter') || 'ALL';
+            filterBar.querySelectorAll('[data-filter]').forEach(function (b) {
+                b.classList.toggle('cr-trigger-chip--active', b === target);
+            });
+            applyFilterAndSort();
+        });
+    }
+
+    var sortSelect = document.getElementById('cr-sort-select');
+    if (sortSelect) {
+        sortSelect.addEventListener('change', applyFilterAndSort);
+    }
+
+    var modal = document.getElementById('cr-full-modal');
+    var modalTitle = document.getElementById('cr-modal-title');
+    var modalBody = document.getElementById('cr-modal-body');
+    var modalClose = document.getElementById('cr-modal-close');
+
+    document.querySelectorAll('.cr-view-full-btn').forEach(function (b) {
+        b.addEventListener('click', function () {
+            if (!modal) return;
+            modalTitle.textContent = b.getAttribute('data-title') || 'Full Entry';
+            modalBody.textContent = b.getAttribute('data-full-text') || '';
+            modal.classList.add('is-open');
+        });
+    });
+
+    if (modalClose && modal) {
+        modalClose.addEventListener('click', function () { modal.classList.remove('is-open'); });
+        modal.addEventListener('click', function (ev) {
+            if (ev.target === modal) modal.classList.remove('is-open');
+        });
+    }
 })();
 </script>
 {% endblock %}

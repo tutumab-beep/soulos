@@ -1,6 +1,6 @@
 import re
 
-"""Current Reality detection engine (V2).
+"""Current Reality detection engine (V2 + Universal Trigger Bridge).
 
 Universal, lightweight keyword/phrase matching over Thought Capture entries.
 No AI, no APIs, no machine learning.
@@ -151,6 +151,40 @@ BLOCKER_THEMES = {
     ],
 }
 
+# Bridge V2 themes -> universal domain & inner-state triggers
+THEME_TO_UNIVERSAL_TRIGGERS = {
+    "Awareness": ["Meaning / Insight", "Identity / Self"],
+    "Assumptions": ["Meaning / Insight", "Decision / Choice"],
+    "Confidence": ["Identity / Self", "Truth / Voice"],
+    "Discipline": ["Alignment / Drift", "Work / Career"],
+    "Growth": ["Healing / Repair", "Alignment / Drift"],
+    "Curiosity": ["Learning", "Meaning / Insight"],
+    "Learning": ["Learning", "Meaning / Insight"],
+    "Consistency": ["Alignment / Drift", "Health / Body"],
+    "Action": ["Decision / Choice", "Work / Career"],
+    "Reflection": ["Meaning / Insight", "Dreams / Subconscious"],
+    "Reality Checking": ["Truth / Voice", "Decision / Choice"],
+    "Communication": ["Relationships", "Truth / Voice", "Boundaries"],
+    "Patience": ["Healing / Repair", "Rest / Sleep"],
+    "Planning": ["Alignment / Drift", "Decision / Choice"],
+    "Avoidance": ["Fear / Anxiety", "Boundaries"],
+    "Fear": ["Fear / Anxiety", "Stress / Overwhelm"],
+    "Overthinking": ["Stress / Overwhelm", "Decision / Choice"],
+    "Self-Doubt": ["Identity / Self", "Fear / Anxiety"],
+    "Procrastination": ["Alignment / Drift", "Stress / Overwhelm"],
+    "Excuses": ["Boundaries", "Alignment / Drift"],
+    "Negative Thinking": ["Fear / Anxiety", "Grief / Loss"],
+    "Perfectionism": ["Stress / Overwhelm", "Identity / Self"],
+    "Distraction": ["Alignment / Drift", "Stress / Overwhelm"],
+    "Fatigue & Burnout": ["Rest / Sleep", "Health / Body", "Stress / Overwhelm"],
+    "Overwhelm": ["Stress / Overwhelm", "Fear / Anxiety"],
+    "Indecision": ["Decision / Choice", "Alignment / Drift"],
+    "Isolation": ["Relationships", "Family", "Grief / Loss"],
+    "Victim Mindset": ["Grief / Loss", "Healing / Repair"],
+    "Resentment": ["Relationships", "Boundaries", "Healing / Repair"],
+    "Comparison": ["Identity / Self", "Finance", "Work / Career"],
+}
+
 THEMES = {**GROWTH_THEMES, **BLOCKER_THEMES}
 GROWTH_NAMES = list(GROWTH_THEMES.keys())
 BLOCKER_NAMES = list(BLOCKER_THEMES.keys())
@@ -180,6 +214,57 @@ def _is_meaningless(text):
 
 def _clean(titles):
     return [t for t in titles if not _is_meaningless(t)]
+
+
+def _strip_metadata(text):
+    cleaned = re.sub(
+        r"^\s*(time|date)\s*:\s*[^\n]+(\n|$)",
+        "",
+        str(text or "").strip(),
+        flags=re.IGNORECASE,
+    )
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
+def map_themes_to_universal_triggers(themes):
+    """Map V2 theme names onto deduplicated universal trigger tags."""
+    out = []
+    for theme in themes or []:
+        for tag in THEME_TO_UNIVERSAL_TRIGGERS.get(theme, []):
+            if tag not in out:
+                out.append(tag)
+    return out
+
+
+def extract_triggered_sentences(titles, limit=120):
+    """Return sentence-level items that match >= 1 V2 theme/universal trigger."""
+    items = []
+    seen = set()
+    for raw in _clean(titles):
+        cleaned_full = _strip_metadata(raw)
+        sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", cleaned_full) if len(s.strip()) >= 3]
+        for sent in sentences:
+            key = sent.lower()
+            if key in seen:
+                continue
+            low = sent.lower()
+            matched_themes = []
+            for theme, keywords in THEMES.items():
+                if any(_keyword_matches(low, kw) for kw in keywords):
+                    matched_themes.append(theme)
+            triggers = map_themes_to_universal_triggers(matched_themes)
+            if not matched_themes and not triggers:
+                continue
+            seen.add(key)
+            items.append({
+                "text": sent,
+                "themes": matched_themes[:4],
+                "triggers": triggers[:4],
+                "why": ", ".join((triggers or matched_themes)[:2]),
+            })
+            if len(items) >= limit:
+                return items
+    return items
 
 
 def _count_themes(titles):
@@ -243,6 +328,9 @@ def analyze_thoughts(titles):
 
     emerging_strengths = [t for t, _ in growth_ranked[:3]]
     growth_blockers = [t for t, _ in blocker_ranked[:3]]
+    universal_triggers = map_themes_to_universal_triggers(
+        [dominant_theme, secondary_theme] + emerging_strengths + growth_blockers
+    )
 
     return {
         "dominant_theme": dominant_theme,
@@ -252,6 +340,8 @@ def analyze_thoughts(titles):
         "evidence": evidence,
         "emerging_strengths": emerging_strengths,
         "growth_blockers": growth_blockers,
+        "universal_triggers": universal_triggers,
+        "triggered_sentences": extract_triggered_sentences(titles),
         "summary": _build_summary(dominant_theme, emerging_strengths, growth_blockers),
     }
 
@@ -330,5 +420,6 @@ def build_rich_summary(analysis, titles):
         "most_common_challenge": most_common_challenge,
         "most_common_win": most_common_win,
         "suggested_reflection": suggested_reflection,
+        "universal_triggers": analysis.get("universal_triggers", []),
         "top_themes": recurring[:5],
     }

@@ -8,6 +8,7 @@ All functions are defensive: a missing module never breaks the page.
 
 from collections import Counter
 from datetime import timedelta
+import re
 
 from django.utils import timezone
 
@@ -17,6 +18,38 @@ def _safe(fn, default):
         return fn()
     except Exception:
         return default
+
+
+def _clean_text(text, max_sentences=3, max_chars=240):
+    if not text:
+        return ""
+    cleaned = re.sub(
+        r"^\s*(time|date)\s*:\s*[^\n]+(\n|$)",
+        "",
+        str(text).strip(),
+        flags=re.IGNORECASE,
+    )
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    if not cleaned:
+        return ""
+    sentences = re.split(r"(?<=[.!?])\s+", cleaned)
+    preview = " ".join(sentences[:max_sentences]).strip()
+    if len(preview) > max_chars:
+        preview = preview[:max_chars].rsplit(" ", 1)[0].rstrip(".,;:") + "…"
+    return preview
+
+
+def _map_themes_to_triggers(themes):
+    triggers = []
+    try:
+        from current_reality.services.reality_engine import (
+            map_themes_to_universal_triggers,
+        )
+
+        triggers = map_themes_to_universal_triggers(themes or [])
+    except Exception:
+        triggers = []
+    return triggers
 
 
 def get_desired_future(user):
@@ -139,9 +172,11 @@ def alignment_gap(user):
         gap_lines.append(
             f"You said you want: {future.get('direction') or future.get('statement')}"
         )
-    friction = (reality or {}).get("friction", "")
+    friction = _clean_text((reality or {}).get("friction", ""), max_sentences=2, max_chars=180)
+    friction_triggers = ((reality or {}).get("dimensions") or {}).get("FRICTION", {}).get("triggers") or []
     if friction:
-        gap_lines.append(f"Current Reality shows: {friction}")
+        tag_suffix = f" [{', '.join(friction_triggers[:2])}]" if friction_triggers else ""
+        gap_lines.append(f"Current Reality shows: {friction}{tag_suffix}")
     if score is not None:
         if score < 40:
             focus = "Start small: complete one aligned action today instead of aiming for perfection."
@@ -155,6 +190,7 @@ def alignment_gap(user):
         "score": score,
         "lines": gap_lines,
         "reality_friction": friction,
+        "reality_friction_triggers": friction_triggers,
     }
 
 
@@ -315,6 +351,8 @@ def build_timeline(user):
 
         return {
             "reality": reality,
+            "reality_preview": (reality or {}).get("dashboard_preview") or [],
+            "triggered_sentences": (reality or {}).get("triggered_sentences") or [],
             "plan": plan,
             "open_items": open_tasks,
             "healing_step": _safe(active_healing_step, ""),
@@ -324,6 +362,7 @@ def build_timeline(user):
     diaries = _safe(past_diaries, [])
     insights = _safe(recent_insights, [])
     healing_items = _safe(healing_insights, [])
+    past_theme_list = _themes(counter)
 
     latest_insight = ""
     if insights:
@@ -337,7 +376,8 @@ def build_timeline(user):
             "insights": insights,
             "healing_insights": healing_items,
             "latest_insight": latest_insight,
-            "themes": _themes(counter),
+            "themes": past_theme_list,
+            "theme_triggers": _map_themes_to_triggers(past_theme_list),
             "theme_counts": [
                 {"label": label, "count": count}
                 for label, count in counter.most_common(5)
@@ -388,8 +428,10 @@ def past_influence(user):
                 out.append(txt)
         return out
 
+    theme_list = _safe(themes, [])
     return {
         "diaries": _safe(diaries, []),
-        "themes": _safe(themes, []),
+        "themes": theme_list,
+        "theme_triggers": _map_themes_to_triggers(theme_list),
         "healing_insights": _safe(healing, []),
     }
